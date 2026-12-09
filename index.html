@@ -670,7 +670,11 @@
       const out = {};
       for (const [key, value] of Object.entries(obj || {})) {
         const column = RGA_FIELD_TO_DB[key] || key.replace(/[A-Z]/g, m => "_" + m.toLowerCase());
-        out[column] = column === "updated_at" && typeof value === "number" ? new Date(value).toISOString() : value;
+        if (key === "sdp" && value && typeof value === "object") {
+          out[column] = typeof value.toJSON === "function" ? value.toJSON() : { type: value.type, sdp: value.sdp };
+        } else {
+          out[column] = column === "updated_at" && typeof value === "number" ? new Date(value).toISOString() : value;
+        }
       }
       return out;
     }
