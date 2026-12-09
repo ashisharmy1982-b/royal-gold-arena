@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <meta name="theme-color" content="#09090b" />
   <title>ROYAL GOLD ARENA — Secret Admin</title>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -319,3 +319,15 @@
     $("search-btn").addEventListener("click",searchUsers);
     $("user-search").addEventListener("keydown",e=>{if(e.key==="Enter")searchUsers();});
     $("save-config-btn").addEventListener("click",()=>saveConfig("ads"));
+    $("save-update-btn").addEventListener("click",()=>saveConfig("update"));
+    $("load-rooms-btn").addEventListener("click",loadRooms);
+    const {data,error}=await client.auth.getSession();
+    if (error) { showLogin(error.message); return; }
+    await requireAdmin(data.session);
+    client.auth.onAuthStateChange((_event,session)=>{ if(session?.user) requireAdmin(session); else showLogin(); });
+  }
+  document.addEventListener("DOMContentLoaded",boot);
+})();
+</script>
+</body>
+</html>
