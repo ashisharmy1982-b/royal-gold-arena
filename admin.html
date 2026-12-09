@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="theme-color" content="#09090b" />
+  <title>ROYAL GOLD ARENA — Secret Admin</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.min.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root{color-scheme:dark;--gold:#f5c84c;--bg:#08080b;--panel:#14141b;--line:rgba(245,200,76,.22)}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at top,#211909 0%,#09090d 48%,#050507 100%);color:#f8f5ec;font-family:'Plus Jakarta Sans',sans-serif}
+    .royal{font-family:Cinzel,serif}.gold{background:linear-gradient(135deg,#fff4c4,#f5c84c 48%,#a87313);-webkit-background-clip:text;background-clip:text;color:transparent}
+    .panel{background:linear-gradient(155deg,rgba(32,28,20,.97),rgba(15,15,21,.98));border:1px solid var(--line);box-shadow:0 14px 32px #0008,inset 0 1px #fff1;border-radius:18px}
+    .field{width:100%;background:#09090d;border:1px solid rgba(245,200,76,.27);border-radius:11px;padding:10px 12px;color:#fff;outline:none}
+    .field:focus{border-color:#f5c84c;box-shadow:0 0 0 2px #f5c84c22}
+    .btn{border-radius:11px;padding:10px 14px;font-weight:800;font-size:12px;transition:.15s}.btn:disabled{opacity:.45;cursor:not-allowed}
+    .btn-gold{background:linear-gradient(135deg,#f9d976,#d49b24 60%,#9e6b0f);color:#090805;box-shadow:0 5px 18px #d49b2433}
+    .btn-soft{border:1px solid rgba(245,200,76,.35);background:#f5c84c12;color:#f8dfa0}.btn-red{border:1px solid #fb718555;background:#be123c22;color:#fda4af}
+    .muted{color:#a1a1aa}.stat{font-size:29px;font-weight:900;letter-spacing:-.04em;color:#f7d778;font-variant-numeric:tabular-nums}
+    .switch{accent-color:#f5c84c;width:17px;height:17px}.tag{border:1px solid var(--line);background:#f5c84c12;border-radius:999px;padding:4px 9px;font-size:10px;color:#f7d778;font-weight:800}
+    table{width:100%;border-collapse:collapse}th,td{padding:11px 10px;border-bottom:1px solid #ffffff10;text-align:left;font-size:12px}th{color:#e7c978;font-size:10px;text-transform:uppercase;letter-spacing:.1em}td{color:#e4e4e7}tr:last-child td{border-bottom:0}
+    .scroll-x{overflow-x:auto}.hidden{display:none!important}
+  </style>
+</head>
+<body>
+  <header class="sticky top-0 z-20 border-b border-amber-300/15 bg-[#09090d]/90 backdrop-blur-xl">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="min-w-0"><div class="text-[9px] tracking-[.28em] text-amber-400 font-extrabold">PRIVATE CONTROL CENTER</div><h1 class="royal text-lg sm:text-2xl font-black gold truncate">ROYAL GOLD ARENA</h1></div>
+      <div class="flex items-center gap-2"><span id="session-email" class="hidden sm:inline text-[11px] text-zinc-400"></span><button id="logout-btn" class="hidden btn btn-soft">Logout</button></div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 py-7">
+    <section id="login-view" class="max-w-md mx-auto panel p-6 sm:p-8 mt-8">
+      <div class="text-center"><div class="text-5xl">👑</div><p class="mt-3 text-[10px] tracking-[.25em] text-amber-400 font-extrabold">AUTHORIZED ADMIN ONLY</p><h2 class="royal text-2xl gold font-black mt-1">Secret Admin Login</h2><p class="text-xs text-zinc-400 mt-2">A secure sign-in link will be sent to the registered admin email.</p></div>
+      <label class="block text-[11px] text-amber-100 font-bold mt-6 mb-1.5">Admin email</label><input id="admin-email" class="field" type="email" readonly value="ashisharmy1982@gmail.com" />
+      <button id="send-link-btn" class="btn btn-gold w-full mt-4">Send Secure Login Link</button>
+      <p id="login-status" class="text-xs text-zinc-400 text-center mt-4" aria-live="polite">Only the configured admin email can open this dashboard.</p>
+      <div class="border-t border-amber-300/10 mt-5 pt-4 text-[10px] text-zinc-500 text-center">Protected by Supabase Auth + database Row Level Security.</div>
+    </section>
+
+    <section id="dashboard-view" class="hidden space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-2"><div><span class="tag">ADMIN SESSION VERIFIED</span><h2 class="royal text-xl sm:text-2xl font-bold text-amber-100 mt-2">Live Overview</h2><p class="text-xs text-zinc-500 mt-1">Royal Gold Arena control dashboard</p></div><button id="refresh-btn" class="btn btn-soft">↻ Refresh Data</button></div>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="panel p-5"><div class="text-[10px] tracking-widest text-zinc-400 font-bold">REGISTERED PLAYERS</div><div id="stat-users" class="stat mt-2">—</div><div class="text-[10px] text-zinc-500">Profiles in database</div></div>
+        <div class="panel p-5"><div class="text-[10px] tracking-widest text-zinc-400 font-bold">ACTIVE CHESS ROOMS</div><div id="stat-chess" class="stat mt-2">—</div><div class="text-[10px] text-zinc-500">Waiting + playing</div></div>
+        <div class="panel p-5"><div class="text-[10px] tracking-widest text-zinc-400 font-bold">LIVE VIDEO ROOMS</div><div id="stat-video" class="stat mt-2">—</div><div class="text-[10px] text-zinc-500">Currently live</div></div>
+      </div>
+
+      <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
+        <section class="panel p-5">
+          <div class="flex items-center justify-between gap-3"><div><h3 class="royal text-base text-amber-100 font-bold">User Manager</h3><p class="text-[11px] text-zinc-500 mt-1">Search players, manage VIP coins and account flags.</p></div><span class="tag">PLAYERS</span></div>
+          <div class="flex gap-2 mt-4"><input id="user-search" class="field min-w-0" placeholder="Search player name..." maxlength="40" /><button id="search-btn" class="btn btn-gold shrink-0">Search</button></div>
+          <div class="scroll-x mt-3"><table><thead><tr><th>Player</th><th>Coins</th><th>Status</th><th>Actions</th></tr></thead><tbody id="users-body"><tr><td colspan="4" class="text-center text-zinc-500">Search to load users.</td></tr></tbody></table></div>
+          <p class="text-[10px] text-zinc-500 mt-3">Coin adjustments and Blue Tick/Ban changes use admin-only database functions.</p>
+        </section>
+
+        <section class="panel p-5 space-y-4">
+          <div><h3 class="royal text-base text-amber-100 font-bold">Dynamic Monetization</h3><p class="text-[11px] text-zinc-500 mt-1">Manage in-app promotions without editing source code.</p></div>
+          <label class="flex items-center justify-between gap-3 py-2 border-b border-white/5"><span><b class="text-xs text-amber-100">Ads & Offers</b><small class="block text-[10px] text-zinc-500">Show banner and VIP offer</small></span><input id="ads-enabled" class="switch" type="checkbox" /></label>
+          <div><label class="text-[11px] text-amber-100 font-bold">Banner title</label><input id="banner-title" class="field mt-1" maxlength="90" /></div>
+          <div><label class="text-[11px] text-amber-100 font-bold">Banner text</label><textarea id="banner-text" class="field mt-1" rows="2" maxlength="400"></textarea></div>
+          <div><label class="text-[11px] text-amber-100 font-bold">Banner link</label><input id="banner-link" class="field mt-1" type="url" placeholder="https://..." /></div>
+          <div><label class="text-[11px] text-amber-100 font-bold">Banner image URL</label><input id="banner-image" class="field mt-1" type="url" placeholder="https://..." /></div>
+          <div><label class="text-[11px] text-amber-100 font-bold">VIP offer text</label><textarea id="vip-offer" class="field mt-1" rows="2" maxlength="300"></textarea></div>
+          <label class="flex items-center justify-between gap-3 py-2 border-t border-white/5"><span><b class="text-xs text-rose-200">Maintenance Mode</b><small class="block text-[10px] text-zinc-500">Show maintenance overlay to players</small></span><input id="maintenance-mode" class="switch" type="checkbox" /></label>
+          <button id="save-config-btn" class="btn btn-gold w-full">Save Monetization Settings</button>
+        </section>
+      </div>
+
+      <section class="panel p-5 space-y-4">
+        <div><h3 class="royal text-base text-amber-100 font-bold">Dynamic App Update</h3><p class="text-[11px] text-zinc-500 mt-1">Show an update announcement or force players to update.</p></div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3"><div><label class="text-[11px] text-amber-100 font-bold">Update title</label><input id="update-title" class="field mt-1" maxlength="90" /></div><div><label class="text-[11px] text-amber-100 font-bold">Update link</label><input id="update-url" class="field mt-1" type="url" placeholder="https://..." /></div><div class="md:col-span-2"><label class="text-[11px] text-amber-100 font-bold">Update message</label><textarea id="update-text" class="field mt-1" rows="2" maxlength="400"></textarea></div></div>
+        <label class="flex items-center gap-2 text-xs text-rose-200 font-bold"><input id="force-update" class="switch" type="checkbox" /> Force update (block app until update link is opened)</label>
+        <button id="save-update-btn" class="btn btn-soft">Save Update Controls</button>
+      </section>
+
+      <section class="panel p-5">
+        <div class="flex flex-wrap justify-between items-center gap-3"><div><h3 class="royal text-base text-amber-100 font-bold">Room Manager</h3><p class="text-[11px] text-zinc-500 mt-1">Remove stuck or abandoned rooms.</p></div><button id="load-rooms-btn" class="btn btn-soft">Load Active Rooms</button></div>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4"><div><div class="text-[10px] text-amber-300 tracking-widest font-extrabold mb-2">CHESS ROOMS</div><div id="chess-room-list" class="space-y-2 text-xs text-zinc-500">Not loaded.</div></div><div><div class="text-[10px] text-amber-300 tracking-widest font-extrabold mb-2">VIDEO ROOMS</div><div id="video-room-list" class="space-y-2 text-xs text-zinc-500">Not loaded.</div></div></div>
+      </section>
+      <p id="dashboard-status" class="text-center text-[11px] text-zinc-500" aria-live="polite">Connected to Royal Gold Arena Supabase project.</p>
+      <div class="text-center text-[10px] text-zinc-600 pb-5">ROYAL GOLD ARENA • ADMIN ACCESS IS VERIFIED AGAINST SUPABASE AUTH EMAIL</div>
+    </section>
+  </main>
+
+<script>
+(() => {
+  "use strict";
+  const SUPABASE_URL = "https://kmjfwvnblomeaqvnybbr.supabase.co";
+  const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_hkrLdKw9jretJI4ESrX2GQ_5cxKenGZ";
+  const ADMIN_EMAIL = "ashisharmy1982@gmail.com";
+  const { createClient } = window.supabase || {};
+  const $ = id => document.getElementById(id);
+  let client = null;
+  let currentConfig = null;
+  let realtimeStarted = false;
+
+  function status(message, isError = false) {
+    const el = $("dashboard-status");
+    if (el) { el.textContent = message; el.className = "text-center text-[11px] " + (isError ? "text-rose-300" : "text-zinc-500"); }
+    const login = $("login-status");
+    if (login && $("login-view").classList.contains("hidden") === false) login.textContent = message;
+  }
+  function esc(value) { return String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+  function safeUrl(value) {
+    if (!value) return "";
+    try { const u = new URL(value); return ["https:","http:"].includes(u.protocol) ? u.href : ""; } catch { return ""; }
+  }
+  function showLogin(message = "") {
+    $("login-view").classList.remove("hidden");
+    $("dashboard-view").classList.add("hidden");
+    $("logout-btn").classList.add("hidden");
+    $("session-email").classList.add("hidden");
+    if (message) $("login-status").textContent = message;
+  }
+  function startAdminRealtime() {
+    if (realtimeStarted || !client) return;
+    realtimeStarted = true;
+    client.channel("rga-admin-live-overview")
+      .on("postgres_changes", {event:"*",schema:"public",table:"profiles"}, () => refreshOverview())
+      .on("postgres_changes", {event:"*",schema:"public",table:"chess_rooms"}, () => refreshOverview())
+      .on("postgres_changes", {event:"*",schema:"public",table:"video_rooms"}, () => refreshOverview())
+      .on("postgres_changes", {event:"UPDATE",schema:"public",table:"app_config"}, () => loadConfig())
+      .subscribe();
+  }
+  function showDashboard(user) {
+    $("login-view").classList.add("hidden");
+    $("dashboard-view").classList.remove("hidden");
+    $("logout-btn").classList.remove("hidden");
+    $("session-email").classList.remove("hidden");
+    $("session-email").textContent = user.email || ADMIN_EMAIL;
+    startAdminRealtime();
+    refreshAll();
+  }
+  async function requireAdmin(session) {
+    const user = session?.user;
+    if (!user || String(user.email || "").toLowerCase() !== ADMIN_EMAIL) {
+      if (user) await client.auth.signOut();
+      showLogin("Access denied. Sign in with the authorized admin email only.");
+      return false;
+    }
+    showDashboard(user);
+    return true;
+  }
+  async function sendLoginLink() {
+    const btn = $("send-link-btn"); btn.disabled = true;
+    $("login-status").textContent = "Sending secure sign-in link...";
+    try {
+      const { error } = await client.auth.signInWithOtp({
+        email: ADMIN_EMAIL,
+        options: { emailRedirectTo: window.location.href, shouldCreateUser: true }
+      });
+      if (error) throw error;
+      $("login-status").textContent = "Login link sent. Open the email on this device to enter the Admin Panel.";
+    } catch (err) {
+      $("login-status").textContent = err.message || "Could not send login link.";
+    } finally { btn.disabled = false; }
+  }
+
+  async function refreshOverview() {
+    const [users, chess, video] = await Promise.all([
+      client.from("profiles").select("id", {count:"exact",head:true}),
+      client.from("chess_rooms").select("code", {count:"exact",head:true}).in("status", ["waiting","playing"]),
+      client.from("video_rooms").select("code", {count:"exact",head:true}).eq("status", "live")
+    ]);
+    for (const result of [users,chess,video]) if (result.error) throw result.error;
+    $("stat-users").textContent = (users.count ?? 0).toLocaleString();
+    $("stat-chess").textContent = (chess.count ?? 0).toLocaleString();
+    $("stat-video").textContent = (video.count ?? 0).toLocaleString();
+  }
+  async function loadConfig() {
+    const { data, error } = await client.from("app_config").select("*").eq("id",1).single();
+    if (error) throw error;
+    currentConfig = data;
+    $("ads-enabled").checked = !!data.ads_enabled;
+    $("banner-title").value = data.banner_title || "";
+    $("banner-text").value = data.banner_text || "";
+    $("banner-link").value = data.banner_link || "";
+    $("banner-image").value = data.banner_image_url || "";
+    $("vip-offer").value = data.vip_offer_text || "";
+    $("maintenance-mode").checked = !!data.maintenance_mode;
+    $("update-title").value = data.update_title || "";
+    $("update-text").value = data.update_text || "";
+    $("update-url").value = data.update_url || "";
+    $("force-update").checked = !!data.force_update;
+  }
+  async function refreshAll() {
+    try {
+      status("Refreshing live data...");
+      await Promise.all([refreshOverview(), loadConfig()]);
+      status("Dashboard synced • " + new Date().toLocaleTimeString());
+    } catch (err) { status(err.message || "Refresh failed", true); }
+  }
+  async function searchUsers() {
+    const body = $("users-body"); body.innerHTML = '<tr><td colspan="4" class="text-center text-zinc-500">Loading players...</td></tr>';
+    try {
+      let query = client.from("profiles").select("id,name,coins,elo,is_verified,is_banned,updated_at").order("updated_at", {ascending:false}).limit(100);
+      const term = $("user-search").value.trim();
+      if (term) query = query.ilike("name", `%${term}%`);
+      const { data, error } = await query;
+      if (error) throw error;
+      body.replaceChildren();
+      if (!data?.length) { body.innerHTML = '<tr><td colspan="4" class="text-center text-zinc-500">No matching players.</td></tr>'; return; }
+      for (const user of data) {
+        const row = document.createElement("tr");
+        const name = document.createElement("td");
+        const coin = document.createElement("td");
+        const flags = document.createElement("td");
+        const actions = document.createElement("td");
+        name.textContent = `${user.name || "Player"} · ${String(user.id).slice(0,8)}`;
+        coin.textContent = Number(user.coins || 0).toLocaleString();
+        flags.innerHTML = `${user.is_verified ? '<span class="tag">✓ VERIFIED</span>' : '<span class="text-zinc-500">Unverified</span>'}<br>${user.is_banned ? '<span class="text-rose-300 text-[10px]">BANNED</span>' : '<span class="text-emerald-300 text-[10px]">ACTIVE</span>'}`;
+        actions.className = "space-y-1.5";
+        const amount = document.createElement("input"); amount.type = "number"; amount.min = "1"; amount.max = "1000000"; amount.placeholder = "Coins"; amount.className = "field"; amount.style.width = "95px"; amount.style.padding = "6px";
+        const credit = document.createElement("button"); credit.className = "btn btn-soft"; credit.textContent = "+"; credit.title = "Credit coins";
+        const debit = document.createElement("button"); debit.className = "btn btn-soft"; debit.textContent = "−"; debit.title = "Debit coins";
+        const verify = document.createElement("button"); verify.className = "btn btn-soft"; verify.textContent = user.is_verified ? "Remove Tick" : "Blue Tick";
+        const ban = document.createElement("button"); ban.className = user.is_banned ? "btn btn-soft" : "btn btn-red"; ban.textContent = user.is_banned ? "Unban" : "Ban";
+        credit.addEventListener("click", () => adjustCoins(user.id, amount.value, 1));
+        debit.addEventListener("click", () => adjustCoins(user.id, amount.value, -1));
+        verify.addEventListener("click", () => setFlags(user, !user.is_verified, user.is_banned));
+        ban.addEventListener("click", () => setFlags(user, user.is_verified, !user.is_banned));
+        actions.append(amount, credit, debit, document.createElement("br"), verify, ban);
+        row.append(name,coin,flags,actions); body.append(row);
+      }
+    } catch (err) { body.innerHTML = `<tr><td colspan="4" class="text-rose-300">${esc(err.message || "Could not load users")}</td></tr>`; }
+  }
+  async function adjustCoins(userId, rawAmount, direction) {
+    const amount = Number(rawAmount);
+    if (!Number.isSafeInteger(amount) || amount < 1 || amount > 1000000) { status("Enter a whole coin amount from 1 to 1,000,000.", true); return; }
+    try {
+      const { data, error } = await client.rpc("rga_admin_adjust_coins", {p_user_id:userId,p_delta:amount*direction});
+      if (error) throw error;
+      status(`Coin balance updated: ${Number(data).toLocaleString()}`);
+      await searchUsers();
+    } catch (err) { status(err.message || "Coin adjustment failed", true); }
+  }
+  async function setFlags(user, verified, banned) {
+    const action = banned && !user.is_banned ? "ban" : (!banned && user.is_banned ? "unban" : "update flags");
+    if (!window.confirm(`Confirm ${action} for ${user.name || "this player"}?`)) return;
+    try {
+      const { error } = await client.rpc("rga_admin_set_user_flags", {p_user_id:user.id,p_is_verified:verified,p_is_banned:banned});
+      if (error) throw error;
+      status("Player permissions updated."); await searchUsers(); await refreshOverview();
+    } catch (err) { status(err.message || "Could not update player", true); }
+  }
+  async function saveConfig(kind) {
+    const payload = kind === "ads" ? {
+      ads_enabled: $("ads-enabled").checked,
+      banner_title: $("banner-title").value.trim(),
+      banner_text: $("banner-text").value.trim(),
+      banner_link: $("banner-link").value.trim(),
+      banner_image_url: $("banner-image").value.trim(),
+      vip_offer_text: $("vip-offer").value.trim(),
+      maintenance_mode: $("maintenance-mode").checked,
+      updated_at: new Date().toISOString()
+    } : {
+      update_title: $("update-title").value.trim(),
+      update_text: $("update-text").value.trim(),
+      update_url: $("update-url").value.trim(),
+      force_update: $("force-update").checked,
+      updated_at: new Date().toISOString()
+    };
+    for (const key of ["banner_link","banner_image_url","update_url"]) if (key in payload && payload[key] && !safeUrl(payload[key])) { status(`Invalid URL in ${key.replaceAll("_"," ")}. Use http:// or https://`, true); return; }
+    const btn = kind === "ads" ? $("save-config-btn") : $("save-update-btn"); btn.disabled = true;
+    try {
+      const { error } = await client.from("app_config").update(payload).eq("id",1);
+      if (error) throw error;
+      status("Settings saved. Player app will load the new controls from Supabase.");
+      await loadConfig();
+    } catch (err) { status(err.message || "Could not save settings", true); }
+    finally { btn.disabled = false; }
+  }
+  function renderRoomList(targetId, rows, table) {
+    const target = $(targetId); target.replaceChildren();
+    if (!rows.length) { target.textContent = "No active rooms."; return; }
+    for (const room of rows) {
+      const card = document.createElement("div"); card.className = "flex items-center justify-between gap-3 bg-black/30 border border-white/10 rounded-xl px-3 py-2";
+      const info = document.createElement("div"); info.className = "min-w-0";
+      const strong = document.createElement("div"); strong.className = "text-amber-100 font-bold"; strong.textContent = `${room.code} · ${room.status}`;
+      const detail = document.createElement("div"); detail.className = "text-[10px] text-zinc-500 truncate"; detail.textContent = room.title || (room.is_public ? "Public" : "Private");
+      info.append(strong,detail);
+      const del = document.createElement("button"); del.className = "btn btn-red shrink-0"; del.textContent = "Delete"; del.addEventListener("click", () => deleteRoom(table, room.code));
+      card.append(info,del); target.append(card);
+    }
+  }
+  async function loadRooms() {
+    try {
+      const [chess,video] = await Promise.all([
+        client.from("chess_rooms").select("code,status,is_public,updated_at").in("status",["waiting","playing"]).order("updated_at",{ascending:false}).limit(30),
+        client.from("video_rooms").select("code,status,is_public,title,updated_at").eq("status","live").order("updated_at",{ascending:false}).limit(30)
+      ]);
+      if (chess.error) throw chess.error; if (video.error) throw video.error;
+      renderRoomList("chess-room-list",chess.data || [],"chess_rooms");
+      renderRoomList("video-room-list",video.data || [],"video_rooms");
+      status("Active room lists loaded.");
+    } catch (err) { status(err.message || "Could not load rooms",true); }
+  }
+  async function deleteRoom(table, code) {
+    if (!window.confirm(`Permanently delete ${table === "chess_rooms" ? "chess" : "video"} room ${code}?`)) return;
+    try {
+      const { error } = await client.from(table).delete().eq("code",code);
+      if (error) throw error;
+      status(`Room ${code} deleted.`); await loadRooms(); await refreshOverview();
+    } catch (err) { status(err.message || "Room deletion failed",true); }
+  }
+
+  async function boot() {
+    if (!createClient) { showLogin("Supabase library failed to load. Refresh the page."); return; }
+    client = createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+    $("send-link-btn").addEventListener("click",sendLoginLink);
+    $("logout-btn").addEventListener("click",async()=>{await client.auth.signOut();showLogin("Signed out securely.");});
+    $("refresh-btn").addEventListener("click",refreshAll);
+    $("search-btn").addEventListener("click",searchUsers);
+    $("user-search").addEventListener("keydown",e=>{if(e.key==="Enter")searchUsers();});
+    $("save-config-btn").addEventListener("click",()=>saveConfig("ads"));
