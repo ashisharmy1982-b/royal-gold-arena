@@ -1318,6 +1318,7 @@
         const alreadyLinked = (currentAuthUser?.identities || []).some((identity) => identity.provider === "google");
         if (alreadyLinked) {
           setRgaAuthStatus("✅ Google is already connected to this account.");
+          setGoogleButtonsBusy(false);
           return;
         }
         const { error } = await auth.linkIdentity({
