@@ -938,6 +938,189 @@
             });
         }
 
+        let hillRace = {
+            active: false, host: false, roomCode: '', opponent: null,
+            started: false, finished: false, startAt: 0, lastSentAt: 0
+        };
+
+        function setHillRaceStatus(text, color = '#7dd3fc') {
+            const el = document.getElementById('hill-race-status');
+            if (el) { el.textContent = text; el.style.color = color; }
+        }
+
+        function updateHillRaceLobbyUI() {
+            const badge = document.getElementById('hill-race-badge');
+            const code = document.getElementById('hill-race-code');
+            const start = document.getElementById('hill-race-start');
+            const leave = document.getElementById('hill-race-leave');
+            const create = document.getElementById('hill-race-create');
+            const join = document.getElementById('hill-race-join');
+            if (badge) {
+                badge.textContent = hillRace.active ? (hillRace.opponent ? '2 RACERS READY' : 'ROOM ' + hillRace.roomCode) : 'SOLO';
+                badge.style.color = hillRace.active ? '#7dd3fc' : '#94a3b8';
+            }
+            if (code && hillRace.roomCode) code.value = hillRace.roomCode;
+            if (start) start.style.display = hillRace.active && hillRace.host && hillRace.opponent && !hillRace.started ? 'inline-flex' : 'none';
+            if (leave) leave.style.display = hillRace.active ? 'inline-flex' : 'none';
+            if (create) create.style.display = hillRace.active ? 'none' : 'inline-flex';
+            if (join) join.style.display = hillRace.active ? 'none' : 'inline-flex';
+        }
+
+        async function createHillRaceRoom() {
+            if (!rgaParentConnected) { setHillRaceStatus('Connect to Royal Arena first to create an online room.', '#fca5a5'); return; }
+            setHillRaceStatus('Creating your room…');
+            try {
+                const result = await requestParentAction('RGA_HILL_RACE_CREATE', {});
+                if (!result?.ok) throw new Error(result?.message || 'Could not create race room.');
+                hillRace = { ...hillRace, active: true, host: true, roomCode: result.roomCode, opponent: null, started: false, finished: false };
+                setHillRaceStatus('Room ' + result.roomCode + ' created. Share the code with one friend.');
+                updateHillRaceLobbyUI();
+            } catch (err) {
+                setHillRaceStatus(err.message || 'Could not create room.', '#fca5a5');
+            }
+        }
+
+        async function joinHillRaceRoom() {
+            if (!rgaParentConnected) { setHillRaceStatus('Connect to Royal Arena first to join an online room.', '#fca5a5'); return; }
+            const input = document.getElementById('hill-race-code');
+            const code = (input?.value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+            if (code.length !== 6) { setHillRaceStatus('Enter the full 6-character room code.', '#fca5a5'); return; }
+            setHillRaceStatus('Joining room ' + code + '…');
+            try {
+                const result = await requestParentAction('RGA_HILL_RACE_JOIN', { roomCode: code });
+                if (!result?.ok) throw new Error(result?.message || 'Room not found or already full.');
+                hillRace = { ...hillRace, active: true, host: false, roomCode: code, opponent: result.opponent || null, started: false, finished: false };
+                setHillRaceStatus('Connected to ' + code + '. Waiting for the host to start.');
+                updateHillRaceLobbyUI();
+            } catch (err) {
+                setHillRaceStatus(err.message || 'Could not join room.', '#fca5a5');
+            }
+        }
+
+        function sendHillRaceEvent(eventName, payload = {}) {
+            if (!hillRace.active || window.parent === window) return;
+            window.parent.postMessage({ type: 'RGA_HILL_RACE_SEND', event: eventName, payload }, location.origin);
+        }
+
+        function leaveHillClimbRace() {
+            if (hillRace.active && window.parent !== window) window.parent.postMessage({ type: 'RGA_HILL_RACE_LEAVE' }, location.origin);
+            hillRace = { active: false, host: false, roomCode: '', opponent: null, started: false, finished: false, startAt: 0, lastSentAt: 0 };
+            const hud = document.getElementById('hill-race-hud');
+            const result = document.getElementById('hill-race-result');
+            if (hud) hud.style.display = 'none';
+            if (result) result.style.display = 'none';
+            setHillRaceStatus('Online room left. Solo practice is ready.');
+            updateHillRaceLobbyUI();
+        }
+
+        function startHillClimbOnlineRace() {
+            if (!hillRace.active || !hillRace.host || !hillRace.opponent || hillRace.started) return;
+            const startAt = Date.now() + 4500;
+            const payload = { startAt, mapId: MAPS[selectedMapIdx].id, gameMode };
+            sendHillRaceEvent('race-start', payload);
+            startHillClimbRun(payload);
+        }
+
+        function startHillClimbRun(payload = {}) {
+            const mapIndex = MAPS.findIndex((m) => m.id === payload.mapId);
+            if (mapIndex >= 0) selectedMapIdx = mapIndex;
+            if (payload.gameMode === 'classic' || payload.gameMode === 'zone') setGameMode(payload.gameMode);
+            hillRace.active = true;
+            hillRace.started = true;
+            hillRace.finished = false;
+            hillRace.startAt = Number(payload.startAt) || Date.now() + 1000;
+            hillRace.lastSentAt = 0;
+            hillRace.opponent = hillRace.opponent || null;
+            updateHillRaceLobbyUI();
+            startRun({ online: true, startAt: hillRace.startAt });
+        }
+
+        function updateHillRacePresence(payload) {
+            if (!hillRace.active) return;
+            hillRace.opponent = payload?.opponent || null;
+            if (payload?.roomCode) hillRace.roomCode = payload.roomCode;
+            if (hillRace.opponent) {
+                setHillRaceStatus('Rival connected: ' + (hillRace.opponent.name || 'Player') + '. ' + (hillRace.host ? 'Host can start the race.' : 'Waiting for host to start.'));
+            } else {
+                setHillRaceStatus('Waiting for one rival to join room ' + hillRace.roomCode + '…');
+            }
+            updateHillRaceLobbyUI();
+            updateHillRaceHud();
+        }
+
+        function updateHillRaceHud() {
+            const hud = document.getElementById('hill-race-hud');
+            const txt = document.getElementById('hill-race-hud-text');
+            const result = document.getElementById('hill-race-result');
+            if (!hillRace.active) {
+                if (hud) hud.style.display = 'none';
+                if (result) result.style.display = 'none';
+                return;
+            }
+            if (hud) hud.style.display = 'block';
+            if (txt) {
+                if (!hillRace.opponent) txt.textContent = 'Rival disconnected • Room ' + hillRace.roomCode;
+                else txt.textContent = (hillRace.opponent.name || 'RIVAL') + ' • ' +
+                    Math.floor(Number(hillRace.opponent.distance || 0)) + ' m • ' +
+                    Math.round(Number(hillRace.opponent.speed || 0)) + ' km/h';
+            }
+            if (result && hillRace.finished) {
+                result.style.display = 'block';
+                if (!hillRace.opponent || !hillRace.opponent.finished) result.textContent = '🏁 Finish recorded. Waiting for your rival…';
+                else {
+                    const mine = Number(run.distMeters || 0);
+                    const theirs = Number(hillRace.opponent.distance || 0);
+                    result.textContent = mine > theirs ? '🏆 YOU WIN! ' + Math.floor(mine) + ' m vs ' + Math.floor(theirs) + ' m' :
+                        (mine < theirs ? 'RIVAL WINS • ' + Math.floor(theirs) + ' m vs ' + Math.floor(mine) + ' m' : '🤝 DRAW • Both reached ' + Math.floor(mine) + ' m');
+                }
+            }
+        }
+
+        function handleHillRaceEvent(eventName, payload) {
+            if (eventName === 'presence') {
+                if (payload?.roomCode) hillRace.roomCode = payload.roomCode;
+                if (!hillRace.active) hillRace.active = true;
+                hillRace.opponent = payload?.opponent || null;
+                updateHillRacePresence(payload);
+            } else if (eventName === 'race-start') {
+                if (hillRace.started) return;
+                hillRace.active = true;
+                hillRace.roomCode = payload?.roomCode || hillRace.roomCode;
+                setHillRaceStatus('Race starting! Get ready…');
+                startHillClimbRun(payload || {});
+            } else if (eventName === 'race-state') {
+                if (!payload || payload.user_id === profile?.id) return;
+                hillRace.opponent = { ...hillRace.opponent, ...payload };
+                updateHillRaceHud();
+            } else if (eventName === 'race-finish') {
+                if (!payload || payload.user_id === profile?.id) return;
+                hillRace.opponent = { ...hillRace.opponent, ...payload, finished: true };
+                updateHillRaceHud();
+            } else if (eventName === 'room-full' || eventName === 'room-closed' || eventName === 'room-error') {
+                const message = payload?.message || (eventName === 'room-full' ? 'This room already has two racers.' : 'The race room was closed.');
+                hillRace = { active: false, host: false, roomCode: '', opponent: null, started: false, finished: false, startAt: 0, lastSentAt: 0 };
+                setHillRaceStatus(message, '#fca5a5');
+                updateHillRaceLobbyUI();
+                updateHillRaceHud();
+            }
+        }
+
+        function sendHillRaceState(now) {
+            if (!hillRace.active || !hillRace.started || hillRace.finished || !car || now - hillRace.lastSentAt < 110) return;
+            hillRace.lastSentAt = now;
+            sendHillRaceEvent('race-state', {
+                vehicleId: car.v.id,
+                x: Number(car.x.toFixed(1)), y: Number(car.y.toFixed(1)),
+                angle: Number(car.angle.toFixed(3)), wheelRot: Number(car.wheelRot.toFixed(2)),
+                distance: Number(run.distMeters.toFixed(1)),
+                speed: Math.abs(car.vx) * 0.12,
+                nitro: Number(car.nitro.toFixed(1)),
+                isNitro: !!(keys.nitro && car.nitro > 1 && car.fuel > 0),
+                finished: false
+            });
+            updateHillRaceHud();
+        }
+
         window.addEventListener('message', (event) => {
             if (event.source !== window.parent || event.origin !== location.origin || !event.data) return;
             const msg = event.data;
@@ -960,6 +1143,8 @@
                 buildGarageUI();
                 setGameMode(gameMode);
                 refreshGarageState();
+            } else if (msg.type === 'RGA_HILL_RACE_EVENT') {
+                handleHillRaceEvent(msg.event, msg.payload || {});
             } else if (msg.type === 'RGA_HILL_RESPONSE' && msg.requestId && rgaParentRequests.has(msg.requestId)) {
                 const pending = rgaParentRequests.get(msg.requestId);
                 clearTimeout(pending.timer);
