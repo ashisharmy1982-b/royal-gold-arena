@@ -741,6 +741,26 @@
             </div>
         </div>
 
+        <div class="glass-panel" id="hill-race-panel" style="padding:10px 12px;border-color:rgba(56,189,248,.45);">
+            <div class="panel-title" style="margin-bottom:8px;">
+                <span>🌐 ONLINE HILL RACE • 2 PLAYERS</span>
+                <span id="hill-race-badge" style="color:#94a3b8;">SOLO</span>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;">
+                <div style="font-size:.72rem;color:#cbd5e1;line-height:1.45;">
+                    Create a private room code and invite one friend. Both racers use their selected cars on the same road.
+                    <div id="hill-race-status" style="color:#7dd3fc;font-weight:800;margin-top:4px;" aria-live="polite">Solo practice is ready. Online racing is optional.</div>
+                </div>
+                <button id="hill-race-create" onclick="createHillRaceRoom()" class="hud-icon-btn" style="background:linear-gradient(180deg,#0ea5e9,#1d4ed8);border-color:#7dd3fc;min-width:112px;">CREATE ROOM</button>
+            </div>
+            <div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:8px;">
+                <input id="hill-race-code" maxlength="6" autocomplete="off" placeholder="6-DIGIT CODE" style="flex:1;min-width:125px;background:rgba(2,6,23,.8);border:1px solid rgba(56,189,248,.45);color:#e0f2fe;border-radius:9px;padding:9px 10px;font-size:.78rem;font-weight:800;letter-spacing:2px;text-transform:uppercase;" />
+                <button id="hill-race-join" onclick="joinHillRaceRoom()" class="hud-icon-btn" style="border-color:#38bdf8;min-width:90px;">JOIN</button>
+                <button id="hill-race-start" onclick="startHillClimbOnlineRace()" class="hud-icon-btn" style="display:none;background:linear-gradient(180deg,#facc15,#d97706);border-color:#fde68a;color:#1c1000;min-width:110px;">🏁 START</button>
+                <button id="hill-race-leave" onclick="leaveHillClimbRace()" class="hud-icon-btn" style="display:none;border-color:#fb7185;">LEAVE</button>
+            </div>
+        </div>
+
         <div class="garage-grid">
             <!-- Left: Vehicle Preview + 7 Vehicles -->
             <div class="glass-panel">
@@ -789,6 +809,9 @@
          IN-GAME HUD
          ========================================= -->
     <div id="hud-ui" class="ui-layer">
+        <div id="hill-race-hud" style="display:none;position:absolute;top:82px;left:50%;transform:translateX(-50%);min-width:min(300px,80vw);max-width:88vw;background:rgba(2,6,23,.78);border:1px solid rgba(56,189,248,.55);border-radius:12px;padding:7px 12px;text-align:center;backdrop-filter:blur(8px);font-size:.72rem;font-weight:800;color:#e0f2fe;pointer-events:none;z-index:3;">
+            <span id="hill-race-hud-text">Waiting for rival…</span>
+        </div>
         <div class="hud-top">
             <div class="hud-left">
                 <div class="gauge-row">
@@ -869,6 +892,7 @@
                 <div class="sum-box"><span>Stunts / Flips</span><strong id="res-flips" class="ff-font">0</strong></div>
                 <div class="sum-box"><span>Best Record</span><strong id="res-best" class="ff-font">0m</strong></div>
             </div>
+            <div id="hill-race-result" style="display:none;padding:10px;margin:10px 0;border:1px solid rgba(56,189,248,.35);border-radius:12px;background:rgba(2,132,199,.12);color:#bae6fd;font-weight:800;font-size:.82rem;"></div>
             <div class="modal-btns">
                 <button class="play-btn ff-font" style="padding:11px 26px; font-size:1rem;" onclick="startRun()">PLAY AGAIN</button>
                 <button class="btn-sec ff-font" onclick="openGarage()">GARAGE (CAR / MAP)</button>
