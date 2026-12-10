@@ -4034,10 +4034,12 @@
         }
         if (msg.type === "RGA_HILL_AWARD") {
           const runId = String(msg.runId || "");
-          const distance = Math.floor(Number(msg.distance));
-          const collected = Math.floor(Number(msg.collected));
+          const rawDistance = Number(msg.distance);
+          const rawCollected = Number(msg.collected);
           if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(runId)) throw new Error("Invalid race receipt.");
-          if (!Number.isFinite(distance) || !Number.isFinite(collected)) throw new Error("Invalid race result.");
+          if (!Number.isFinite(rawDistance) || !Number.isFinite(rawCollected)) throw new Error("Invalid race result.");
+          const distance = Math.min(50000, Math.max(0, Math.floor(rawDistance)));
+          const collected = Math.min(1000, Math.max(0, Math.floor(rawCollected)));
           const previousBalance = Number(profile.coins || 0);
           const { data, error } = await supabaseClient.rpc("rga_award_racing_coins", {
             p_run_id: runId, p_distance: distance, p_coins_collected: collected
