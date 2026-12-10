@@ -1,9 +1,9 @@
 # ROYAL GOLD ARENA
 
-A single-page 3D chess and VIP video-call app with a separate protected admin dashboard.
+A single-page 3D chess, 2-player Gold Carrom, and group video-meeting app with a separate protected admin dashboard.
 
 ## Files
-- `index.html` — player app: 3D chess, online rooms, WebRTC video call, profile and stats.
+- `index.html` — player app: 3D chess, offline/online 2-player Carrom, WebRTC group call/Meet, profile and stats.
 - `admin.html` — protected administrator dashboard.
 - `.github/workflows/deploy-pages.yml` — deploys the repository to GitHub Pages on pushes to `main`.
 
@@ -14,10 +14,10 @@ The browser uses only the Supabase **publishable** key. Never put a Supabase sec
 
 The additive Royal Gold Arena schema has been applied to the connected Supabase project:
 - `app_config`, `profiles`
-- `chess_rooms`, `video_rooms`
+- `chess_rooms`, `video_rooms`, `carrom_rooms`
 - `video_signals`, `video_chat`, `chess_voice_signals`
 
-All seven tables have RLS enabled. Existing QR-app tables were not changed. Admin coin, verification and ban actions use database functions that verify the signed-in Supabase Auth email is `ashisharmy1982@gmail.com`.
+All eight tables have RLS enabled. `carrom_rooms` is limited to signed-in players and uses RLS-protected room membership. Existing QR-app tables were not changed. Admin coin, verification and ban actions use database functions that verify the signed-in Supabase Auth email is `ashisharmy1982@gmail.com`.
 
 ## First-time setup
 1. In GitHub, open **Settings → Pages** and select **GitHub Actions** as the deployment source. The first-time enablement must be done in repository settings; the connected GitHub workflow token cannot create the Pages site for this repository.
@@ -39,5 +39,7 @@ All seven tables have RLS enabled. Existing QR-app tables were not changed. Admi
 ## Notes
 - The schema is already applied to the connected Supabase project.
 - Camera and microphone access require HTTPS (GitHub Pages provides HTTPS).
-- STUN servers are configured. No TURN credentials are configured yet; some mobile networks may need a TURN provider for reliable peer-to-peer calls.
-- Gold Carrom and 8-Ball Pool remain the original Coming Soon slots.
+- Gold Carrom supports same-device offline play for two players and online two-player rooms using 6-character room codes. Online Carrom needs Supabase connectivity.
+- Royal Meet opens the existing four-person WebRTC room in its dedicated meeting mode, with room codes and live room chat.
+- TURN relay uses Metered. Open the Admin panel and set the Metered app name, credential API key, and India region under **Video Call TURN Relay**. The Metered credential API key (not the account Secret Key) is used by the browser to retrieve ICE server configuration. Until those settings are filled, calls fall back to STUN only.
+- The credential API key belongs to one Metered TURN credential; never enter Metered's account Secret Key in the Admin panel or public app.
