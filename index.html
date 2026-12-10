@@ -3996,6 +3996,185 @@
       source.postMessage({ type: "RGA_HILL_RESPONSE", requestId, ...payload }, location.origin);
     }
 
+    let hillClimbRaceChannel = null;
+    let hillClimbRaceRoomCode = "";
+    let hillClimbRaceIsHost = false;
+    let hillClimbRaceJoinTimer = null;
+    let hillClimbRaceJoinAcked = false;
+
+    function sendHillClimbRaceToFrame(eventName, payload = {}) {
+      const frame = document.getElementById("nitro-game-frame");
+      if (!frame?.contentWindow) return;
+      frame.contentWindow.postMessage({ type: "RGA_HILL_RACE_EVENT", event: eventName, payload }, location.origin);
+    }
+
+    async function closeHillClimbRaceChannel(notifyFrame = false) {
+      if (hillClimbRaceJoinTimer) clearTimeout(hillClimbRaceJoinTimer);
+      hillClimbRaceJoinTimer = null;
+      hillClimbRaceJoinAcked = false;
+      const oldChannel = hillClimbRaceChannel;
+      hillClimbRaceChannel = null;
+      hillClimbRaceRoomCode = "";
+      hillClimbRaceIsHost = false;
+      if (oldChannel && supabaseClient) {
+        try { await supabaseClient.removeChannel(oldChannel); } catch (err) { console.warn("Race room cleanup:", err); }
+      }
+      if (notifyFrame) sendHillClimbRaceToFrame("room-closed", { message: "The online race room has closed." });
+    }
+
+    function hillClimbRacePresence() {
+      if (!hillClimbRaceChannel) return [];
+      const state = hillClimbRaceChannel.presenceState() || {};
+      return Object.values(state).flat().filter(Boolean);
+    }
+
+    function hillClimbRacePresenceSync() {
+      if (!hillClimbRaceChannel) return;
+      const players = hillClimbRacePresence();
+      const others = players.filter((player) => player.user_id && player.user_id !== profile.id);
+      const opponent = others[0] ? {
+        user_id: others[0].user_id,
+        name: String(others[0].name || "Racer").slice(0, 32),
+        avatar: String(others[0].avatar || "👑").slice(0, 8)
+      } : null;
+      sendHillClimbRaceToFrame("presence", {
+        roomCode: hillClimbRaceRoomCode,
+        count: players.length,
+        opponent,
+        host: hillClimbRaceIsHost
+      });
+
+      if (players.length > 2) {
+        const ch = hillClimbRaceChannel;
+        ch.send({ type: "broadcast", event: "room-full", payload: { message: "This race room already has two racers." } }).catch(() => {});
+        sendHillClimbRaceToFrame("room-full", { message: "This race room already has two racers." });
+        setTimeout(() => { if (hillClimbRaceChannel === ch) closeHillClimbRaceChannel(false); }, 150);
+        return;
+      }
+
+      if (!hillClimbRaceIsHost && !hillClimbRaceJoinAcked && opponent) {
+        hillClimbRaceJoinAcked = true;
+        if (hillClimbRaceJoinTimer) clearTimeout(hillClimbRaceJoinTimer);
+        hillClimbRaceJoinTimer = null;
+        // The host's presence record confirms this code belongs to an active room.
+        const frame = document.getElementById("nitro-game-frame");
+        if (frame?.contentWindow) {
+          frame.contentWindow.postMessage({
+            type: "RGA_HILL_RESPONSE",
+            requestId: window.__rgaHillRaceJoinRequestId,
+            ok: true,
+            roomCode: hillClimbRaceRoomCode,
+            host: false,
+            opponent
+          }, location.origin);
+        }
+        window.__rgaHillRaceJoinRequestId = null;
+      }
+    }
+
+    async function connectHillClimbRace(roomCode, isHost, source, requestId) {
+      if (!cloudReady || !supabaseClient || profile.isBanned) {
+        respondHillClimbFrame(source, requestId, { ok: false, message: "Online account is not ready or is restricted." });
+        return;
+      }
+      if (!/^[A-Z0-9]{6}$/.test(roomCode)) {
+        respondHillClimbFrame(source, requestId, { ok: false, message: "Enter a valid 6-character room code." });
+        return;
+      }
+      await closeHillClimbRaceChannel(false);
+      hillClimbRaceRoomCode = roomCode;
+      hillClimbRaceIsHost = isHost;
+      hillClimbRaceJoinAcked = false;
+      const channel = supabaseClient.channel("rga-hill-race-" + roomCode, {
+        config: { presence: { key: profile.id }, broadcast: { self: false } }
+      });
+      hillClimbRaceChannel = channel;
+
+      channel
+        .on("presence", { event: "sync" }, () => hillClimbRacePresenceSync())
+        .on("broadcast", { event: "race-start" }, ({ payload }) => {
+          if (payload?.user_id === profile.id) return;
+          sendHillClimbRaceToFrame("race-start", { ...payload, roomCode });
+        })
+        .on("broadcast", { event: "race-state" }, ({ payload }) => {
+          if (!payload?.user_id || payload.user_id === profile.id) return;
+          sendHillClimbRaceToFrame("race-state", payload);
+        })
+        .on("broadcast", { event: "race-finish" }, ({ payload }) => {
+          if (!payload?.user_id || payload.user_id === profile.id) return;
+          sendHillClimbRaceToFrame("race-finish", payload);
+        })
+        .on("broadcast", { event: "room-full" }, ({ payload }) => {
+          sendHillClimbRaceToFrame("room-full", payload || {});
+        })
+        .subscribe(async (status) => {
+          if (status === "SUBSCRIBED") {
+            try {
+              const result = await channel.track({
+                user_id: profile.id,
+                name: String(profile.name || "Racer").slice(0, 32),
+                avatar: profile.avatar || "👑",
+                joined_at: new Date().toISOString()
+              });
+              if (result !== "ok") throw new Error("Could not register your presence in this race room.");
+              if (isHost) {
+                respondHillClimbFrame(source, requestId, { ok: true, roomCode, host: true });
+              } else {
+                window.__rgaHillRaceJoinRequestId = requestId;
+                hillClimbRaceJoinTimer = setTimeout(async () => {
+                  if (hillClimbRaceJoinAcked || hillClimbRaceChannel !== channel) return;
+                  respondHillClimbFrame(source, requestId, { ok: false, message: "Room not found. Ask your friend to create the room first." });
+                  window.__rgaHillRaceJoinRequestId = null;
+                  await closeHillClimbRaceChannel(false);
+                }, 5500);
+              }
+              hillClimbRacePresenceSync();
+            } catch (err) {
+              respondHillClimbFrame(source, requestId, { ok: false, message: err.message || "Could not join the race room." });
+              await closeHillClimbRaceChannel(false);
+            }
+          } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+            if (isHost || !hillClimbRaceJoinAcked) {
+              respondHillClimbFrame(source, requestId, { ok: false, message: "Realtime connection failed. Check internet and try again." });
+            }
+            sendHillClimbRaceToFrame("room-error", { message: "Race room connection was lost." });
+            if (hillClimbRaceChannel === channel) closeHillClimbRaceChannel(false);
+          }
+        });
+    }
+
+    function sendHillClimbRaceBroadcast(eventName, payload) {
+      if (!hillClimbRaceChannel || !hillClimbRaceRoomCode) return;
+      if (!["race-start", "race-state", "race-finish"].includes(eventName)) return;
+      if (eventName === "race-start" && !hillClimbRaceIsHost) return;
+      const clean = payload && typeof payload === "object" ? { ...payload } : {};
+      if (eventName === "race-start") {
+        clean.startAt = Math.max(Date.now() + 1000, Math.min(Date.now() + 15000, Number(clean.startAt) || Date.now() + 4500));
+        clean.mapId = String(clean.mapId || "bermuda").slice(0, 24);
+        clean.gameMode = clean.gameMode === "zone" ? "zone" : "classic";
+      } else {
+        clean.user_id = profile.id;
+        clean.name = String(profile.name || "Racer").slice(0, 32);
+        clean.distance = Math.min(50000, Math.max(0, Number(clean.distance) || 0));
+        clean.speed = Math.min(2000, Math.max(0, Number(clean.speed) || 0));
+        if (eventName === "race-state") {
+          clean.vehicleId = String(clean.vehicleId || "cobra").slice(0, 24);
+          clean.x = Math.min(500000, Math.max(-5000, Number(clean.x) || 0));
+          clean.y = Math.min(10000, Math.max(-10000, Number(clean.y) || 0));
+          clean.angle = Math.min(12, Math.max(-12, Number(clean.angle) || 0));
+          clean.wheelRot = Math.min(100000, Math.max(-100000, Number(clean.wheelRot) || 0));
+          clean.nitro = Math.min(100, Math.max(0, Number(clean.nitro) || 0));
+          clean.isNitro = !!clean.isNitro;
+        } else {
+          clean.finished = true;
+          clean.reason = String(clean.reason || "FINISH").slice(0, 48);
+        }
+      }
+      hillClimbRaceChannel.send({ type: "broadcast", event: eventName, payload: clean }).catch((err) => {
+        console.warn("Hill Climb race broadcast failed:", err);
+      });
+    }
+
     async function handleHillClimbMessage(event) {
       const frame = document.getElementById("nitro-game-frame");
       if (!frame || event.source !== frame.contentWindow || event.origin !== location.origin || !event.data) return;
@@ -4005,13 +4184,28 @@
         if (cloudReady) await sendHillClimbGameInit();
         return;
       }
-      if (msg.type === "RGA_NITRO_EXIT") {
-        switchTab("lobby");
+      if (msg.type === "RGA_NITRO_EXIT" || msg.type === "RGA_HILL_RACE_LEAVE") {
+        await closeHillClimbRaceChannel(false);
+        if (msg.type === "RGA_NITRO_EXIT") switchTab("lobby");
+        return;
+      }
+      if (msg.type === "RGA_HILL_RACE_SEND") {
+        sendHillClimbRaceBroadcast(String(msg.event || ""), msg.payload || {});
         return;
       }
       if (!msg.requestId) return;
       try {
         if (!cloudReady || !supabaseClient || profile.isBanned) throw new Error("Online account is not ready or is restricted.");
+        if (msg.type === "RGA_HILL_RACE_CREATE") {
+          const roomCode = Array.from({length:6}, () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random()*32)]).join("");
+          await connectHillClimbRace(roomCode, true, event.source, msg.requestId);
+          return;
+        }
+        if (msg.type === "RGA_HILL_RACE_JOIN") {
+          const roomCode = String(msg.roomCode || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
+          await connectHillClimbRace(roomCode, false, event.source, msg.requestId);
+          return;
+        }
         if (msg.type === "RGA_HILL_SAVE") {
           const gameData = msg.gameData && typeof msg.gameData === "object" ? msg.gameData : {};
           const { error } = await supabaseClient.from("rga_game_progress").upsert({
