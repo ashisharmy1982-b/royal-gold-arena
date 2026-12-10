@@ -1204,6 +1204,8 @@
       }
       if (tab === "stats") loadLeaderboard();
       if (tab === "carrom") { loadCarromRooms(); setTimeout(drawCarromBoard, 50); }
+      if (tab === "chat") loadDmUsers();
+      if (tab === "nitro") nitroBindKeyboard();
       if (tab === "video") { ensureMeteredTurnServers(); if (!vcRoomCode) listenPublicVideoRooms(); }
     }
 
