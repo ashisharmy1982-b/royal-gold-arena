@@ -1330,6 +1330,7 @@
           if (insertError) throw insertError;
         }
         cloudReady = true;
+        if (currentTab === "chat") loadDmUsers();
         supabaseClient.channel("rga-app-config-live")
           .on("postgres_changes", { event: "UPDATE", schema: "public", table: "app_config", filter: "id=eq.1" }, () => loadAppConfig())
           .subscribe();
@@ -3888,8 +3889,9 @@
               };
               document.getElementById("nitro-opponent-label").textContent = nitroOpponent.name.toUpperCase();
               document.getElementById("nitro-opponent-score").textContent = Math.floor(nitroOpponent.progress) + " m • " + Math.round(nitroOpponent.speed) + " km/h";
-              if (nitroOpponent.finished && !nitroFinishedText && nitroState?.finished) {
-                nitroFinishRace();
+              if (nitroOpponent.finished && nitroState?.finished) {
+                const won = Number(nitroState.progress) >= Number(nitroOpponent.progress);
+                document.getElementById("nitro-status").textContent = won ? "🏆 You win the race!" : "Race finished — opponent wins.";
               }
             }
           })
@@ -4039,7 +4041,14 @@
       nitroFinishedText = "FINISH";
       let result = "FINISH! You reached 100 m.";
       if (nitroMode === "online" && nitroOpponent) {
-        result = nitroOpponent.finished && nitroOpponent.progress > nitroState.progress ? "Race finished — opponent wins." : "You crossed the finish line!";
+        result = nitroOpponent.finished
+          ? (nitroOpponent.progress > nitroState.progress ? "Race finished — opponent wins." : "🏆 You win the race!")
+          : "Finish reached! Waiting for your opponent...";
+        if (nitroChannel) nitroChannel.send({
+          type: "broadcast",
+          event: "race-state",
+          payload: { user_id: profile.id, name: profile.name || "Racer", progress: nitroState.progress, speed: nitroState.speed, lane: nitroState.lane, nitro: nitroState.nitro, finished: true }
+        }).catch(() => {});
       } else if (nitroMode === "offline") {
         result = "Practice complete! Great driving.";
       }
