@@ -960,7 +960,12 @@
                 badge.style.color = hillRace.active ? '#7dd3fc' : '#94a3b8';
             }
             if (code && hillRace.roomCode) code.value = hillRace.roomCode;
-            if (start) start.style.display = hillRace.active && hillRace.host && hillRace.opponent && !hillRace.started ? 'inline-flex' : 'none';
+            if (start) {
+                const canStart = hillRace.active && hillRace.host && hillRace.opponent &&
+                    (!hillRace.started || (hillRace.finished && hillRace.opponent.finished));
+                start.style.display = canStart ? 'inline-flex' : 'none';
+                start.textContent = hillRace.finished && hillRace.opponent?.finished ? '↻ REMATCH' : '🏁 START';
+            }
             if (leave) leave.style.display = hillRace.active ? 'inline-flex' : 'none';
             if (create) create.style.display = hillRace.active ? 'none' : 'inline-flex';
             if (join) join.style.display = hillRace.active ? 'none' : 'inline-flex';
@@ -1014,7 +1019,7 @@
         }
 
         function startHillClimbOnlineRace() {
-            if (!hillRace.active || !hillRace.host || !hillRace.opponent || hillRace.started) return;
+            if (!hillRace.active || !hillRace.host || !hillRace.opponent || (hillRace.started && (!hillRace.finished || !hillRace.opponent.finished))) return;
             const startAt = Date.now() + 4500;
             const payload = { startAt, mapId: MAPS[selectedMapIdx].id, gameMode };
             sendHillRaceEvent('race-start', payload);
@@ -1083,7 +1088,7 @@
                 hillRace.opponent = payload?.opponent || null;
                 updateHillRacePresence(payload);
             } else if (eventName === 'race-start') {
-                if (hillRace.started) return;
+                if (hillRace.started && !hillRace.finished) return;
                 hillRace.active = true;
                 hillRace.roomCode = payload?.roomCode || hillRace.roomCode;
                 setHillRaceStatus('Race starting! Get ready…');
@@ -1093,9 +1098,10 @@
                 hillRace.opponent = { ...hillRace.opponent, ...payload };
                 updateHillRaceHud();
             } else if (eventName === 'race-finish') {
-                if (!payload || payload.user_id === profile?.id) return;
+                if (!payload) return;
                 hillRace.opponent = { ...hillRace.opponent, ...payload, finished: true };
                 updateHillRaceHud();
+                updateHillRaceLobbyUI();
             } else if (eventName === 'room-full' || eventName === 'room-closed' || eventName === 'room-error') {
                 const message = payload?.message || (eventName === 'room-full' ? 'This room already has two racers.' : 'The race room was closed.');
                 hillRace = { active: false, host: false, roomCode: '', opponent: null, started: false, finished: false, startAt: 0, lastSentAt: 0 };
@@ -2624,6 +2630,7 @@
                     finished: true
                 });
                 updateHillRaceHud();
+                updateHillRaceLobbyUI();
             }
             AudioSys.updateEngine(0, car.v.engineType, false, false, false);
 
