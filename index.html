@@ -649,7 +649,7 @@
 
   <!-- PROFILE & CUSTOM PFP MODAL -->
   <div id="profile-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
-    <div class="vip-card rounded-2xl p-5 w-full max-w-sm space-y-4">
+    <div class="vip-card rounded-2xl p-5 w-full max-w-sm max-h-[90vh] overflow-y-auto space-y-4">
       <div class="flex items-center justify-between">
         <h3 class="font-royal text-lg font-bold gold-text">VIP PROFILE &amp; PFP</h3>
         <button onclick="closeProfileModal()" class="w-8 h-8 rounded-full bg-zinc-800 text-zinc-300 text-sm font-bold">✕</button>
@@ -686,6 +686,20 @@
         </div>
       </div>
 
+      <div class="vip-pill rounded-xl p-3 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="text-xs font-extrabold text-amber-200">🔐 ACCOUNT LOGIN & BACKUP</div>
+          <span class="text-[9px] text-emerald-300 font-bold">GOOGLE</span>
+        </div>
+        <div id="rga-auth-status" class="text-[11px] leading-relaxed text-zinc-300" aria-live="polite">Checking account status…</div>
+        <button id="rga-google-link-btn" onclick="linkCurrentAccountToGoogle()" class="w-full rounded-xl bg-white text-zinc-900 py-2.5 text-xs font-extrabold flex items-center justify-center gap-2">
+          <span class="text-base font-black">G</span> Save this account with Google
+        </button>
+        <button id="rga-google-login-btn" onclick="signInWithExistingGoogle()" class="w-full rounded-xl border border-amber-400/35 bg-black/25 text-amber-100 py-2.5 text-xs font-bold">
+          Sign in with an existing Google account
+        </button>
+        <div class="text-[10px] text-zinc-500 leading-relaxed">Link Google to preserve this Guest ID, Coins and progress. When using an existing Google account on another device, choose the second button.</div>
+      </div>
       <button onclick="saveProfile()" class="w-full gold-btn py-2.5 rounded-xl text-sm">Save VIP Profile</button>
     </div>
   </div>
@@ -750,6 +764,8 @@
     let appConfig = null;
     let soundEnabled = true;
     let tempPfpData = null;
+    let currentAuthUser = null;
+    let rgaGoogleBusy = false;
 
     // Firestore-shaped adapter over Supabase tables keeps the chess/WebRTC game logic intact.
     const RGA_TABLES = {
@@ -1179,6 +1195,7 @@
         profile.avatar
       );
       document.getElementById("profile-modal").classList.remove("hidden");
+      refreshRgaAuthStatus();
     }
 
     function closeProfileModal() {
@@ -1237,6 +1254,133 @@
       reader.readAsDataURL(file);
     }
 
+    function getRgaAuthRedirectUrl() {
+      const path = window.location.pathname.replace(/index\.html$/i, "");
+      return window.location.origin + (path.endsWith("/") ? path : path + "/");
+    }
+
+    function setRgaAuthStatus(message, isError = false) {
+      const box = document.getElementById("rga-auth-status");
+      if (!box) return;
+      box.textContent = message;
+      box.className = "text-[11px] leading-relaxed " + (isError ? "text-rose-300" : "text-zinc-300");
+    }
+
+    async function refreshRgaAuthStatus() {
+      const box = document.getElementById("rga-auth-status");
+      if (!box) return;
+      if (!auth) {
+        box.textContent = "Connecting to the account service…";
+        return;
+      }
+      try {
+        const { data, error } = await auth.getUser();
+        if (error) throw error;
+        currentAuthUser = data?.user || null;
+        const hasGoogle = (currentAuthUser?.identities || []).some((identity) => identity.provider === "google");
+        if (hasGoogle) {
+          setRgaAuthStatus("✅ Google connected. Your account ID, Coins and saved game progress are linked to this Google account.");
+        } else if (currentAuthUser?.is_anonymous) {
+          setRgaAuthStatus("Guest account active. It is tied to this browser for now. Link Google to restore the same account on another device.");
+        } else if (currentAuthUser) {
+          setRgaAuthStatus("A permanent account is active. Link Google as another sign-in method to make future access easier.");
+        } else {
+          setRgaAuthStatus("No active account session found. Connect Google to sign in.");
+        }
+      } catch (err) {
+        setRgaAuthStatus(err.message || "Could not check account status.", true);
+      }
+    }
+
+    function setGoogleButtonsBusy(busy) {
+      rgaGoogleBusy = busy;
+      ["rga-google-link-btn", "rga-google-login-btn"].forEach((id) => {
+        const button = document.getElementById(id);
+        if (button) {
+          button.disabled = busy;
+          button.classList.toggle("opacity-50", busy);
+        }
+      });
+    }
+
+    async function linkCurrentAccountToGoogle() {
+      if (rgaGoogleBusy) return;
+      if (!cloudReady || !auth) {
+        setRgaAuthStatus("Supabase account service is not ready. Refresh the app and try again.", true);
+        return;
+      }
+      setGoogleButtonsBusy(true);
+      setRgaAuthStatus("Opening Google… Complete the Google permission screen to link this same account.");
+      try {
+        const { data, error: userError } = await auth.getUser();
+        if (userError) throw userError;
+        currentAuthUser = data?.user || null;
+        const alreadyLinked = (currentAuthUser?.identities || []).some((identity) => identity.provider === "google");
+        if (alreadyLinked) {
+          setRgaAuthStatus("✅ Google is already connected to this account.");
+          return;
+        }
+        const { error } = await auth.linkIdentity({
+          provider: "google",
+          options: {
+            redirectTo: getRgaAuthRedirectUrl(),
+            queryParams: { prompt: "select_account" }
+          }
+        });
+        if (error) throw error;
+        // Supabase redirects the browser to Google's consent screen for the link flow.
+        setRgaAuthStatus("Continue on Google's screen. You will return here after linking.");
+      } catch (err) {
+        const message = String(err?.message || "Google linking failed.");
+        if (/manual linking.*disabled|manual_linking_disabled/i.test(message)) {
+          setRgaAuthStatus("Supabase setting is off: open Authentication → Sign In / Providers → User Signups and turn on Allow manual linking.", true);
+        } else if (/already linked|identity_already_exists|identity.*exists/i.test(message)) {
+          setRgaAuthStatus("This Google account already belongs to another Arena profile. Use “Sign in with an existing Google account” on this device instead. Guest progress is not automatically merged.", true);
+        } else if (/provider.*not enabled|unsupported provider|google.*not enabled/i.test(message)) {
+          setRgaAuthStatus("Google provider is not configured yet. Add the Google Client ID and Client Secret in Supabase → Authentication → Sign In / Providers → Google.", true);
+        } else {
+          setRgaAuthStatus(message, true);
+        }
+        setGoogleButtonsBusy(false);
+      }
+    }
+
+    async function signInWithExistingGoogle() {
+      if (rgaGoogleBusy) return;
+      if (!cloudReady || !auth) {
+        setRgaAuthStatus("Supabase account service is not ready. Refresh the app and try again.", true);
+        return;
+      }
+      const { data, error: userError } = await auth.getUser();
+      if (userError) {
+        setRgaAuthStatus(userError.message || "Could not check the current account.", true);
+        return;
+      }
+      currentAuthUser = data?.user || null;
+      if (currentAuthUser?.is_anonymous) {
+        const confirmed = window.confirm(
+          "Sign in to an existing Google Arena account? This temporary Guest account will be replaced. Its Coins/progress are not merged into the other Google account. To keep this Guest account, use “Save this account with Google” instead."
+        );
+        if (!confirmed) return;
+      }
+      setGoogleButtonsBusy(true);
+      setRgaAuthStatus("Opening Google sign-in…");
+      try {
+        const { error } = await auth.signInWithOAuth({
+          provider: "google",
+          options: {
+            redirectTo: getRgaAuthRedirectUrl(),
+            queryParams: { prompt: "select_account" }
+          }
+        });
+        if (error) throw error;
+        setRgaAuthStatus("Continue with Google. Your saved profile will load when you return.");
+      } catch (err) {
+        setRgaAuthStatus(err.message || "Google sign-in failed.", true);
+        setGoogleButtonsBusy(false);
+      }
+    }
+
     function saveProfile() {
       const newName = document.getElementById("modal-name-input").value.trim();
       if (newName) profile.name = newName;
@@ -1267,6 +1411,7 @@
           user = data.user;
         }
         if (!user?.id) throw new Error("Supabase did not return a user ID");
+        currentAuthUser = user;
         profile.id = user.id;
         const { data: saved, error: readError } = await supabaseClient.from("profiles").select("id,name,avatar,pfp_url,coins,elo,wins,losses,draws,is_verified,is_banned").eq("id", user.id).maybeSingle();
         if (readError) throw readError;
@@ -1282,6 +1427,8 @@
           profile.isVerified = !!saved.is_verified;
           profile.isBanned = !!saved.is_banned;
         } else {
+          const googleName = user.user_metadata?.full_name || user.user_metadata?.name || user.user_metadata?.preferred_username;
+          if (googleName) profile.name = String(googleName).trim().slice(0, 20) || profile.name;
           const { error: insertError } = await supabaseClient.from("profiles").insert({
             id: user.id, name: profile.name, avatar: profile.avatar, pfp_url: profile.pfpUrl || "",
             elo: profile.elo, wins: profile.wins, losses: profile.losses, draws: profile.draws
@@ -1289,6 +1436,7 @@
           if (insertError) throw insertError;
         }
         cloudReady = true;
+        if (document.getElementById("profile-modal") && !document.getElementById("profile-modal").classList.contains("hidden")) refreshRgaAuthStatus();
         if (currentTab === "chat") loadDmUsers();
         if (hillClimbFrameReady) sendHillClimbGameInit();
         supabaseClient.channel("rga-app-config-live")
