@@ -1089,7 +1089,7 @@
                 setHillRaceStatus('Race starting! Get ready…');
                 startHillClimbRun(payload || {});
             } else if (eventName === 'race-state') {
-                if (!payload || payload.user_id === profile?.id) return;
+                if (!payload) return;
                 hillRace.opponent = { ...hillRace.opponent, ...payload };
                 updateHillRaceHud();
             } else if (eventName === 'race-finish') {
@@ -2426,7 +2426,12 @@
             });
         }
 
-        function startRun() {
+        function startRun(options = {}) {
+            if (hillRace.active && !options.online) {
+                if (hillRace.started && hillRace.host && state === 'GAMEOVER') startHillClimbOnlineRace();
+                else alert('You are in an online room. The room host must press START RACE.');
+                return;
+            }
             AudioSys.init();
             rgaCurrentRunId = makeHillRunUuid();
             const v = VEHICLES[selectedVehicleIdx];
@@ -2480,7 +2485,14 @@
             cam.y = car.y - 30;
             cam.shake = 0;
 
-            state = 'PLAYING';
+            state = options.online ? 'COUNTDOWN' : 'PLAYING';
+            if (options.online) {
+                hillRace.startAt = Number(options.startAt) || Date.now() + 1000;
+                hillRace.finished = false;
+                hillRace.started = true;
+                const raceResult = document.getElementById('hill-race-result');
+                if (raceResult) raceResult.style.display = 'none';
+            }
             document.getElementById('garage-ui').style.display = 'none';
             document.getElementById('pause-modal').style.display = 'none';
             document.getElementById('result-modal').style.display = 'none';
@@ -2489,6 +2501,7 @@
         }
 
         function exitToArena() {
+            if (hillRace.active) leaveHillClimbRace();
             state = 'GARAGE';
             AudioSys.updateEngine(0, car?.v?.engineType || 'turbo', false, false, false);
             if (window.parent !== window) window.parent.postMessage({ type: 'RGA_NITRO_EXIT' }, location.origin);
@@ -2602,6 +2615,16 @@
             state = 'GAMEOVER';
             run.endReason = reason;
             run.slowMo = 0.25;
+            if (hillRace.active && hillRace.started && !hillRace.finished) {
+                hillRace.finished = true;
+                sendHillRaceEvent('race-finish', {
+                    distance: Number(run.distMeters || 0),
+                    speed: Math.abs(car?.vx || 0) * 0.12,
+                    reason: String(reason || 'FINISH').slice(0, 48),
+                    finished: true
+                });
+                updateHillRaceHud();
+            }
             AudioSys.updateEngine(0, car.v.engineType, false, false, false);
 
             const mId = MAPS[selectedMapIdx].id;
@@ -3068,6 +3091,29 @@
             drawVehicleBody(ctx, car.v, car.wheelRot, car.rearComp, car.frontComp, isNitro, car.headBob, m.night);
             ctx.restore();
 
+            // Online rival car is drawn on the shared hill track when it is in view.
+            if (hillRace.active && hillRace.started && hillRace.opponent && Number.isFinite(Number(hillRace.opponent.x))) {
+                const rival = hillRace.opponent;
+                const rivalVehicle = VEHICLES.find((v) => v.id === rival.vehicleId) || VEHICLES[0];
+                const visibleWorld = w / Math.max(0.4, cam.zoom);
+                if (Math.abs(Number(rival.x) - cam.x) < visibleWorld * 0.9) {
+                    ctx.save();
+                    ctx.globalAlpha = 0.92;
+                    ctx.translate(Number(rival.x), Number(rival.y));
+                    ctx.rotate(Number(rival.angle) || 0);
+                    drawVehicleBody(ctx, rivalVehicle, Number(rival.wheelRot) || 0, 0, 0, !!rival.isNitro, 0, m.night);
+                    ctx.restore();
+                    ctx.save();
+                    ctx.font = 'bold 14px Inter';
+                    ctx.textAlign = 'center';
+                    ctx.fillStyle = '#e0f2fe';
+                    ctx.shadowColor = '#020617';
+                    ctx.shadowBlur = 6;
+                    ctx.fillText(String(rival.name || 'RIVAL').slice(0, 18), Number(rival.x), Number(rival.y) - 58);
+                    ctx.restore();
+                }
+            }
+
             // 7. Particles & Floating Popups
             for (let i = particles.length - 1; i >= 0; i--) {
                 const p = particles[i];
@@ -3203,8 +3249,24 @@
                 const bounce = Math.sin(prevSpin * 1.4) * 2.5;
                 drawVehicleBody(prevCtx, VEHICLES[selectedVehicleIdx], prevSpin, bounce, -bounce, false, 0, false);
                 prevCtx.restore();
+            } else if (state === 'COUNTDOWN') {
+                renderGame(0);
+                const remaining = Math.max(0, Math.ceil((hillRace.startAt - Date.now()) / 1000));
+                ctx.save();
+                ctx.fillStyle = 'rgba(2,6,23,.72)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.font = 'italic 900 ' + Math.max(58, Math.min(120, canvas.width * 0.18)) + 'px Chakra Petch';
+                ctx.fillStyle = '#fde047';
+                ctx.shadowColor = '#f59e0b';
+                ctx.shadowBlur = 28;
+                ctx.fillText(remaining > 0 ? String(remaining) : 'GO!', canvas.width / 2, canvas.height / 2);
+                ctx.restore();
+                if (Date.now() >= hillRace.startAt) state = 'PLAYING';
             } else if (state === 'PLAYING') {
                 updatePhysics(rawDt);
+                sendHillRaceState(now);
                 renderGame(rawDt);
             } else if (state === 'GAMEOVER') {
                 renderGame(rawDt * run.slowMo);
