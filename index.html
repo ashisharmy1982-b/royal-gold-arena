@@ -3552,18 +3552,23 @@
 
 
     /* =========================================================================
-       13. ROYAL PRIVATE CHAT — PRIVATE PARTICIPANT MESSAGES
+       13. ROYAL PRIVATE CHAT — EMOJI, STICKERS, MEDIA, VOICE & REACTIONS
        ========================================================================= */
     let dmUsers = [];
     let dmSelectedUser = null;
     let dmChannel = null;
     let dmSending = false;
+    let dmRecording = null;
+    let dmRecordingStream = null;
+    let dmRecordChunks = [];
+    const DM_EMOJIS = ["😀","😃","😄","😁","😆","🥹","😂","🤣","😊","😍","🥰","😘","😎","🤩","🥳","😭","😡","🙏","👏","👍","👎","❤️","🧡","💛","💚","💙","💜","🔥","✨","🎉","💯","✅","🤝","👑","🚗","🏎️","🎮","⚡","💪","🌹"];
+    const DM_STICKERS = ["😂","🤣","🥹","😍","🥰","😎","🤩","🥳","😭","😡","🙏","👏","👍","❤️","🔥","👑","🏎️","🚀","💯","🎉","🫡","🤝","🦁","💎"];
 
     async function loadDmUsers() {
       const box = document.getElementById("dm-users");
       if (!box) return;
       if (!cloudReady || !supabaseClient) {
-        box.textContent = "Connect to the online service first, then reopen Private Chat.";
+        box.textContent = "Online service connect hone ke baad players yahan dikhenge.";
         return;
       }
       box.textContent = "Loading players...";
@@ -3571,6 +3576,7 @@
         const { data, error } = await supabaseClient.from("profiles")
           .select("id,name,avatar,pfp_url")
           .neq("id", profile.id)
+          .eq("is_banned", false)
           .order("name", { ascending: true })
           .limit(100);
         if (error) throw error;
@@ -3588,7 +3594,7 @@
       const list = dmUsers.filter((u) => String(u.name || "Player").toLowerCase().includes(query));
       box.replaceChildren();
       if (!list.length) {
-        box.textContent = dmUsers.length ? "No player matches this search." : "No other profiles found yet. Ask a friend to open the Arena once.";
+        box.textContent = dmUsers.length ? "No player matches this search." : "Abhi koi aur player profile nahi mili. Friend se Arena ek baar open karne ko kahen.";
         return;
       }
       list.forEach((u) => {
@@ -3605,7 +3611,7 @@
         name.textContent = u.name || "Player";
         const sub = document.createElement("span");
         sub.className = "block text-[10px] text-zinc-500 mt-0.5";
-        sub.textContent = "Tap to open private chat";
+        sub.textContent = "Open private chat";
         info.append(name, sub);
         const arrow = document.createElement("span");
         arrow.className = "text-amber-300 text-sm";
@@ -3625,20 +3631,63 @@
       document.getElementById("dm-thread-panel").classList.remove("hidden");
       document.getElementById("dm-thread-name").textContent = user.name || "Player";
       document.getElementById("dm-thread-avatar").textContent = user.avatar || "👑";
-      document.getElementById("dm-messages").innerHTML = '<div class="text-center text-xs text-zinc-500 py-6">Loading messages...</div>';
+      document.getElementById("dm-messages").textContent = "Loading messages...";
       if (dmChannel) { await supabaseClient.removeChannel(dmChannel); dmChannel = null; }
       const topicIds = [profile.id, user.id].sort();
       dmChannel = supabaseClient.channel("rga-dm-" + topicIds[0] + "-" + topicIds[1])
-        .on("postgres_changes", { event: "INSERT", schema: "public", table: "private_messages" }, (payload) => {
-          const m = payload.new || {};
+        .on("postgres_changes", { event: "*", schema: "public", table: "private_messages" }, (payload) => {
+          const m = payload.new || payload.old || {};
           if ((m.sender_id === profile.id && m.receiver_id === user.id) ||
               (m.sender_id === user.id && m.receiver_id === profile.id)) loadDmMessages();
         })
+        .on("postgres_changes", { event: "*", schema: "public", table: "private_message_reactions" }, () => loadDmMessages())
         .subscribe((status) => {
           if (status === "SUBSCRIBED") loadDmMessages();
         });
       await loadDmMessages();
+      buildDmPickers();
       setTimeout(() => document.getElementById("dm-message-input")?.focus(), 80);
+    }
+
+    function buildDmPickers() {
+      const emojiPanel = document.getElementById("dm-emoji-panel");
+      const stickerPanel = document.getElementById("dm-sticker-panel");
+      if (emojiPanel && !emojiPanel.dataset.built) {
+        emojiPanel.dataset.built = "1";
+        DM_EMOJIS.forEach((emoji) => {
+          const b = document.createElement("button");
+          b.type = "button"; b.className = "rounded-lg py-1 text-xl hover:bg-white/10";
+          b.textContent = emoji; b.addEventListener("click", () => insertDmEmoji(emoji));
+          emojiPanel.append(b);
+        });
+      }
+      if (stickerPanel && !stickerPanel.dataset.built) {
+        stickerPanel.dataset.built = "1";
+        DM_STICKERS.forEach((sticker) => {
+          const b = document.createElement("button");
+          b.type = "button"; b.className = "rounded-xl bg-white/5 border border-white/10 p-2 text-3xl hover:border-amber-400/50";
+          b.textContent = sticker; b.addEventListener("click", () => sendDmSticker(sticker));
+          stickerPanel.append(b);
+        });
+      }
+    }
+
+    function toggleDmPanel(which) {
+      const emoji = document.getElementById("dm-emoji-panel");
+      const sticker = document.getElementById("dm-sticker-panel");
+      const target = which === "emoji" ? emoji : sticker;
+      const other = which === "emoji" ? sticker : emoji;
+      if (!target || !other) return;
+      target.classList.toggle("hidden");
+      other.classList.add("hidden");
+      buildDmPickers();
+    }
+
+    function insertDmEmoji(emoji) {
+      const input = document.getElementById("dm-message-input");
+      if (!input) return;
+      input.value += emoji;
+      input.focus();
     }
 
     async function loadDmMessages() {
@@ -3649,66 +3698,258 @@
       const filter = "and(sender_id.eq." + profile.id + ",receiver_id.eq." + otherId + "),and(sender_id.eq." + otherId + ",receiver_id.eq." + profile.id + ")";
       try {
         const { data, error } = await supabaseClient.from("private_messages")
-          .select("id,sender_id,receiver_id,body,created_at")
+          .select("id,sender_id,receiver_id,body,message_type,attachment_path,attachment_name,attachment_mime,attachment_size,created_at")
           .or(filter)
-          .order("created_at", { ascending: false })
+          .order("created_at", { ascending: true })
           .limit(100);
         if (error) throw error;
-        const messages = (data || []).reverse();
+        const messages = data || [];
+        const ids = messages.map((m) => m.id);
+        let reactions = [];
+        if (ids.length) {
+          const reactionResult = await supabaseClient.from("private_message_reactions")
+            .select("message_id,user_id,emoji").in("message_id", ids);
+          if (!reactionResult.error) reactions = reactionResult.data || [];
+        }
         area.replaceChildren();
         if (!messages.length) {
           const empty = document.createElement("div");
-          empty.className = "text-center text-xs text-zinc-500 py-6";
-          empty.textContent = "Say hello! This conversation is private to both players.";
+          empty.className = "text-center text-xs text-zinc-500 py-8";
+          empty.textContent = "👋 Say hello! This chat is private between you and this player.";
           area.append(empty);
           return;
         }
-        messages.forEach((m) => {
+        for (const m of messages) {
           const mine = m.sender_id === profile.id;
           const wrap = document.createElement("div");
           wrap.className = "flex " + (mine ? "justify-end" : "justify-start");
+          const stack = document.createElement("div");
+          stack.className = "max-w-[88%] min-w-[80px]";
           const bubble = document.createElement("div");
-          bubble.className = "max-w-[86%] rounded-2xl px-3 py-2 " + (mine ? "bg-amber-500/20 border border-amber-400/25" : "bg-zinc-800 border border-white/10");
-          const body = document.createElement("div");
-          body.className = "text-xs text-zinc-100 whitespace-pre-wrap break-words";
-          body.textContent = m.body || "";
-          const time = document.createElement("div");
-          time.className = "text-[9px] text-zinc-500 text-right mt-1";
-          time.textContent = m.created_at ? new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
-          bubble.append(body, time);
-          wrap.append(bubble);
+          bubble.className = "rounded-2xl px-3 py-2 shadow " + (mine ? "bg-emerald-900/70 border border-emerald-400/20 rounded-br-md" : "bg-zinc-800 border border-white/10 rounded-bl-md");
+          if (m.message_type === "sticker") {
+            const sticker = document.createElement("div");
+            sticker.className = "text-6xl text-center py-2";
+            sticker.textContent = m.body || "❤️";
+            bubble.append(sticker);
+          } else if (m.body) {
+            const body = document.createElement("div");
+            body.className = "text-xs text-zinc-100 whitespace-pre-wrap break-words";
+            body.textContent = m.body;
+            bubble.append(body);
+          }
+          if (m.attachment_path) {
+            const signed = await supabaseClient.storage.from("rga-private-chat").createSignedUrl(m.attachment_path, 3600);
+            const url = signed.data?.signedUrl;
+            if (url) {
+              if ((m.attachment_mime || "").startsWith("image/")) {
+                const img = document.createElement("img");
+                img.src = url; img.alt = m.attachment_name || "Chat image";
+                img.loading = "lazy"; img.className = "max-w-full rounded-xl mt-1";
+                img.style.maxHeight = "240px";
+                bubble.append(img);
+              } else if ((m.attachment_mime || "").startsWith("video/")) {
+                const video = document.createElement("video");
+                video.src = url; video.controls = true; video.playsInline = true;
+                video.className = "max-w-full rounded-xl mt-1"; video.style.maxHeight = "240px";
+                bubble.append(video);
+              } else if ((m.attachment_mime || "").startsWith("audio/")) {
+                const audio = document.createElement("audio");
+                audio.src = url; audio.controls = true; audio.className = "max-w-full mt-1";
+                bubble.append(audio);
+              } else {
+                const link = document.createElement("a");
+                link.href = url; link.target = "_blank"; link.rel = "noopener noreferrer";
+                link.className = "text-xs text-sky-300 underline break-all";
+                link.textContent = "📎 " + (m.attachment_name || "Open attachment");
+                bubble.append(link);
+              }
+            } else {
+              const unavailable = document.createElement("div");
+              unavailable.className = "text-[10px] text-zinc-400";
+              unavailable.textContent = "Attachment unavailable";
+              bubble.append(unavailable);
+            }
+          }
+          const meta = document.createElement("div");
+          meta.className = "flex items-center justify-end gap-2 text-[9px] text-zinc-400 mt-1";
+          meta.textContent = m.created_at ? new Date(m.created_at).toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"}) : "";
+          if (mine) {
+            const del = document.createElement("button");
+            del.type = "button"; del.className = "text-zinc-500 hover:text-red-300";
+            del.textContent = "Delete"; del.addEventListener("click", () => deletePrivateMessage(m.id));
+            meta.append(del);
+          }
+          bubble.append(meta);
+          stack.append(bubble);
+
+          const messageReactions = reactions.filter((r) => Number(r.message_id) === Number(m.id));
+          const reactionBar = document.createElement("div");
+          reactionBar.className = "flex flex-wrap gap-1 mt-1 px-1";
+          ["❤️","😂","🔥","👍","😍"].forEach((emoji) => {
+            const selected = messageReactions.some((r) => r.user_id === profile.id && r.emoji === emoji);
+            const count = messageReactions.filter((r) => r.emoji === emoji).length;
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "rounded-full px-2 py-0.5 text-[10px] border " + (selected ? "border-amber-300/60 bg-amber-300/10" : "border-white/10 bg-black/20");
+            btn.textContent = count ? emoji + " " + count : emoji;
+            btn.addEventListener("click", () => toggleDmReaction(m.id, emoji));
+            reactionBar.append(btn);
+          });
+          stack.append(reactionBar);
+          wrap.append(stack);
           area.append(wrap);
-        });
+        }
         area.scrollTop = area.scrollHeight;
       } catch (err) {
         area.textContent = err.message || "Could not load messages.";
       }
     }
 
+    async function toggleDmReaction(messageId, emoji) {
+      if (!ensureOnlineAllowed()) return;
+      try {
+        const { data, error } = await supabaseClient.from("private_message_reactions")
+          .select("id,emoji").eq("message_id", messageId).eq("user_id", profile.id).maybeSingle();
+        if (error) throw error;
+        if (data?.emoji === emoji) {
+          const removed = await supabaseClient.from("private_message_reactions").delete()
+            .eq("message_id", messageId).eq("user_id", profile.id);
+          if (removed.error) throw removed.error;
+        } else {
+          const saved = await supabaseClient.from("private_message_reactions").upsert(
+            { message_id: messageId, user_id: profile.id, emoji },
+            { onConflict: "message_id,user_id" }
+          );
+          if (saved.error) throw saved.error;
+        }
+        await loadDmMessages();
+      } catch (err) { showToast(err.message || "Reaction could not be saved."); }
+    }
+
+    async function deletePrivateMessage(messageId) {
+      if (!ensureOnlineAllowed() || !window.confirm("Delete this message?")) return;
+      const { data: message } = await supabaseClient.from("private_messages").select("attachment_path")
+        .eq("id", messageId).eq("sender_id", profile.id).maybeSingle();
+      const { error } = await supabaseClient.from("private_messages").delete()
+        .eq("id", messageId).eq("sender_id", profile.id);
+      if (error) showToast(error.message || "Message could not be deleted.");
+      else {
+        if (message?.attachment_path) await supabaseClient.storage.from("rga-private-chat").remove([message.attachment_path]);
+        await loadDmMessages();
+      }
+    }
+
+    async function insertPrivateMessage(body, messageType = "text", file = null) {
+      if (!dmSelectedUser || !ensureOnlineAllowed()) return;
+      const row = { sender_id: profile.id, receiver_id: dmSelectedUser.id, body: body || "", message_type: messageType };
+      let uploadedPath = null;
+      if (file) {
+        if (file.size > 20 * 1024 * 1024) throw new Error("File size limit is 20 MB.");
+        const mime = (file.type || "application/octet-stream").split(";")[0].toLowerCase();
+        const allowed = mime.startsWith("image/") || mime.startsWith("video/") || mime.startsWith("audio/") || mime === "application/pdf";
+        if (!allowed) throw new Error("This file type is not supported.");
+        const rawExtension = (file.name || "").split(".").pop();
+        const extension = (rawExtension && rawExtension.length <= 8 ? rawExtension : (mime.split("/")[1] || "bin")).replace(/[^a-z0-9]/gi,"").toLowerCase() || "bin";
+        uploadedPath = profile.id + "/" + dmSelectedUser.id + "/" + Date.now() + "-" + (window.crypto?.randomUUID?.() || Math.random().toString(36).slice(2)) + "." + extension;
+        const { error: uploadError } = await supabaseClient.storage.from("rga-private-chat").upload(uploadedPath, file, { contentType: mime, upsert: false });
+        if (uploadError) throw uploadError;
+        row.attachment_path = uploadedPath;
+        row.attachment_name = file.name || "Attachment";
+        row.attachment_mime = mime;
+        row.attachment_size = file.size;
+        row.message_type = mime.startsWith("image/") ? "image" : (mime.startsWith("video/") ? "video" : (mime.startsWith("audio/") ? "audio" : "file"));
+      }
+      const { error } = await supabaseClient.from("private_messages").insert(row);
+      if (error) {
+        if (uploadedPath) await supabaseClient.storage.from("rga-private-chat").remove([uploadedPath]).catch(() => {});
+        throw error;
+      }
+      await loadDmMessages();
+    }
+
     async function sendPrivateMessage(event) {
       event?.preventDefault();
-      if (dmSending || !dmSelectedUser || !ensureOnlineAllowed()) return;
+      if (dmSending || !dmSelectedUser) return;
       const input = document.getElementById("dm-message-input");
       const body = (input?.value || "").trim();
       if (!body) return;
       dmSending = true;
       try {
-        const { error } = await supabaseClient.from("private_messages").insert({
-          sender_id: profile.id,
-          receiver_id: dmSelectedUser.id,
-          body: body
-        });
-        if (error) throw error;
+        await insertPrivateMessage(body, "text");
         input.value = "";
-        await loadDmMessages();
-      } catch (err) {
-        showToast(err.message || "Message could not be sent.");
-      } finally {
-        dmSending = false;
+        document.getElementById("dm-emoji-panel").classList.add("hidden");
+        document.getElementById("dm-sticker-panel").classList.add("hidden");
+      } catch (err) { showToast(err.message || "Message could not be sent."); }
+      finally { dmSending = false; }
+    }
+
+    async function sendDmSticker(sticker) {
+      if (dmSending || !dmSelectedUser) return;
+      dmSending = true;
+      try {
+        await insertPrivateMessage(sticker, "sticker");
+        document.getElementById("dm-sticker-panel").classList.add("hidden");
+      } catch (err) { showToast(err.message || "Sticker could not be sent."); }
+      finally { dmSending = false; }
+    }
+
+    async function handleDmAttachment(event) {
+      const file = event.target.files?.[0];
+      event.target.value = "";
+      if (!file || dmSending || !dmSelectedUser) return;
+      const status = document.getElementById("dm-upload-status");
+      status.textContent = "Uploading " + (file.name || "attachment") + "...";
+      status.classList.remove("hidden");
+      dmSending = true;
+      try {
+        await insertPrivateMessage("", "file", file);
+        status.textContent = "Sent ✓";
+        setTimeout(() => status.classList.add("hidden"), 1600);
+      } catch (err) { status.textContent = err.message || "Upload failed."; }
+      finally { dmSending = false; }
+    }
+
+    async function toggleDmRecording() {
+      if (dmRecording && dmRecording.state === "recording") {
+        dmRecording.stop();
+        document.getElementById("dm-voice-btn").textContent = "🎙️";
+        document.getElementById("dm-upload-status").textContent = "Preparing voice note...";
+        document.getElementById("dm-upload-status").classList.remove("hidden");
+        return;
       }
+      if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+        showToast("Voice notes need a browser with microphone recording support.");
+        return;
+      }
+      if (!dmSelectedUser || !ensureOnlineAllowed()) return;
+      try {
+        dmRecordingStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        dmRecordChunks = [];
+        dmRecording = new MediaRecorder(dmRecordingStream);
+        dmRecording.ondataavailable = (event) => { if (event.data?.size) dmRecordChunks.push(event.data); };
+        dmRecording.onstop = async () => {
+          dmRecordingStream?.getTracks().forEach((track) => track.stop());
+          dmRecordingStream = null;
+          const blob = new Blob(dmRecordChunks, { type: "audio/webm" });
+          dmRecording = null;
+          if (!blob.size) return;
+          const file = new File([blob], "voice-note-" + Date.now() + ".webm", { type: "audio/webm" });
+          try { await insertPrivateMessage("", "audio", file); }
+          catch (err) { showToast(err.message || "Voice note could not be sent."); }
+          finally { document.getElementById("dm-upload-status").classList.add("hidden"); }
+        };
+        dmRecording.start();
+        document.getElementById("dm-voice-btn").textContent = "⏹️";
+        document.getElementById("dm-upload-status").textContent = "Recording voice note… Tap ⏹ to send.";
+        document.getElementById("dm-upload-status").classList.remove("hidden");
+      } catch (err) { showToast(err.message || "Microphone permission denied."); }
     }
 
     async function closePrivateChat() {
+      if (dmRecording && dmRecording.state === "recording") dmRecording.stop();
+      if (dmRecordingStream) dmRecordingStream.getTracks().forEach((track) => track.stop());
+      dmRecordingStream = null;
       if (dmChannel && supabaseClient) {
         await supabaseClient.removeChannel(dmChannel);
         dmChannel = null;
@@ -3716,6 +3957,8 @@
       dmSelectedUser = null;
       document.getElementById("dm-thread-panel").classList.add("hidden");
       document.getElementById("dm-people-panel").classList.remove("hidden");
+      document.getElementById("dm-emoji-panel").classList.add("hidden");
+      document.getElementById("dm-sticker-panel").classList.add("hidden");
       loadDmUsers();
     }
 
