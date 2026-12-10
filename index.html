@@ -554,85 +554,44 @@
     </section>
 
 
-    <!-- ==================== SLOT 5: ROYAL PRIVATE CHAT ==================== -->
-    <section id="tab-chat" class="hidden h-full scroll-area p-4 pb-24 space-y-4">
-      <div class="flex items-center justify-between gap-3">
-        <div><div class="text-[10px] tracking-[0.2em] text-emerald-300 font-bold">SLOT #5 • ONE-TO-ONE</div><h2 class="font-royal text-xl font-black gold-text">ROYAL PRIVATE CHAT</h2></div>
+    <!-- ==================== SLOT 5: WHATSAPP-STYLE ROYAL PRIVATE CHAT ==================== -->
+    <section id="tab-chat" class="hidden h-full min-h-0 p-3 pb-16 flex flex-col gap-3">
+      <div class="flex items-center justify-between gap-3 shrink-0">
+        <div><div class="text-[10px] tracking-[0.2em] text-emerald-300 font-bold">SLOT #5 • PRIVATE MESSENGER</div><h2 class="font-royal text-xl font-black gold-text">ROYAL CHAT</h2></div>
         <button onclick="switchTab('lobby')" class="vip-pill px-3 py-2 rounded-xl text-xs font-bold text-amber-100">← Arena</button>
       </div>
-      <div id="dm-people-panel" class="space-y-3">
-        <div class="vip-card rounded-2xl p-3 space-y-2">
-          <div class="text-xs font-bold text-amber-200">Find a player</div>
+      <div id="dm-people-panel" class="flex-1 min-h-0 space-y-3">
+        <div class="vip-card rounded-2xl p-3 space-y-2 h-full">
+          <div class="flex items-center justify-between"><div class="text-xs font-bold text-amber-200">Your Arena contacts</div><button onclick="loadDmUsers()" class="text-[10px] text-amber-300">↻ Refresh</button></div>
           <input id="dm-search" type="search" oninput="filterDmUsers()" placeholder="Search player name..." class="w-full bg-zinc-950 border border-amber-400/30 rounded-xl px-3 py-2.5 text-xs text-white outline-none focus:border-amber-400" />
-          <div id="dm-users" class="space-y-2 max-h-[55vh] overflow-y-auto text-xs text-zinc-500">Loading players...</div>
+          <div id="dm-users" class="space-y-2 overflow-y-auto text-xs text-zinc-500" style="max-height:calc(100% - 80px)">Loading players...</div>
         </div>
       </div>
-      <div id="dm-thread-panel" class="hidden vip-card rounded-2xl p-3 flex flex-col gap-3" style="min-height:58vh;max-height:72vh">
-        <div class="flex items-center justify-between gap-2 border-b border-amber-400/15 pb-2">
-          <div class="flex items-center gap-2 min-w-0">
-            <div id="dm-thread-avatar" class="w-9 h-9 rounded-full bg-zinc-900 border border-amber-400/40 flex items-center justify-center text-xl shrink-0">👑</div>
-            <div class="min-w-0"><div id="dm-thread-name" class="text-sm font-bold text-amber-100 truncate">Player</div><div class="text-[10px] text-emerald-300">Private conversation</div></div>
-          </div>
+      <div id="dm-thread-panel" class="hidden vip-card rounded-2xl p-3 flex-1 min-h-0 flex flex-col gap-2">
+        <div class="flex items-center justify-between gap-2 border-b border-amber-400/15 pb-2 shrink-0">
+          <div class="flex items-center gap-2 min-w-0"><div id="dm-thread-avatar" class="w-10 h-10 rounded-full bg-zinc-900 border border-amber-400/40 flex items-center justify-center text-xl shrink-0">👑</div><div class="min-w-0"><div id="dm-thread-name" class="text-sm font-bold text-amber-100 truncate">Player</div><div class="text-[10px] text-emerald-300">🔒 Private conversation</div></div></div>
           <button onclick="closePrivateChat()" class="vip-pill px-3 py-2 rounded-lg text-[10px] font-bold text-amber-100 shrink-0">← People</button>
         </div>
-        <div id="dm-messages" class="flex-1 min-h-0 overflow-y-auto space-y-2 py-1" aria-live="polite">
-          <div class="text-center text-xs text-zinc-500 py-6">Your private messages will appear here.</div>
-        </div>
-        <form onsubmit="sendPrivateMessage(event)" class="flex items-center gap-2 border-t border-amber-400/15 pt-2">
+        <div id="dm-messages" class="flex-1 min-h-0 overflow-y-auto space-y-2 py-2 px-1" aria-live="polite"><div class="text-center text-xs text-zinc-500 py-6">Your private messages will appear here.</div></div>
+        <div id="dm-emoji-panel" class="hidden rounded-xl border border-amber-400/20 bg-zinc-950 p-2 grid grid-cols-8 gap-1 shrink-0"></div>
+        <div id="dm-sticker-panel" class="hidden rounded-xl border border-amber-400/20 bg-zinc-950 p-2 grid grid-cols-4 gap-2 shrink-0"></div>
+        <div id="dm-upload-status" class="hidden text-[10px] text-amber-200 px-1" aria-live="polite"></div>
+        <form onsubmit="sendPrivateMessage(event)" class="flex items-center gap-1.5 border-t border-amber-400/15 pt-2 shrink-0">
+          <button type="button" onclick="toggleDmPanel('emoji')" class="vip-pill w-9 h-10 rounded-xl text-lg shrink-0" title="Emoji">😊</button>
+          <button type="button" onclick="toggleDmPanel('sticker')" class="vip-pill w-9 h-10 rounded-xl text-lg shrink-0" title="Stickers">🧸</button>
+          <button type="button" onclick="document.getElementById('dm-file-input').click()" class="vip-pill w-9 h-10 rounded-xl text-lg shrink-0" title="Photo / Video / File">＋</button>
+          <input id="dm-file-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,application/pdf" class="hidden" onchange="handleDmAttachment(event)" />
           <input id="dm-message-input" type="text" maxlength="2000" autocomplete="off" placeholder="Message..." class="flex-1 min-w-0 bg-zinc-950 border border-amber-400/30 rounded-xl px-3 py-2.5 text-xs text-white outline-none focus:border-amber-400" />
-          <button type="submit" class="gold-btn px-4 py-2.5 rounded-xl text-xs">Send</button>
+          <button type="button" id="dm-voice-btn" onclick="toggleDmRecording()" class="vip-pill w-9 h-10 rounded-xl text-lg shrink-0" title="Voice note">🎙️</button>
+          <button type="submit" class="gold-btn px-3 py-2.5 rounded-xl text-xs font-bold shrink-0">Send</button>
         </form>
+        <div class="text-[9px] text-zinc-500 text-center shrink-0">Private messages • Emoji • Stickers • Photos • Videos • Voice notes</div>
       </div>
     </section>
 
-    <!-- ==================== SLOT 6: NITRO CAR RACING ==================== -->
-    <section id="tab-nitro" class="hidden h-full scroll-area p-4 pb-24 space-y-4">
-      <div class="flex items-center justify-between gap-3">
-        <div><div class="text-[10px] tracking-[0.2em] text-rose-300 font-bold">SLOT #6 • ONLINE SPEED ARENA</div><h2 class="font-royal text-xl font-black gold-text">NITRO CAR RACING</h2></div>
-        <button onclick="leaveNitroRace()" class="vip-pill px-3 py-2 rounded-xl text-xs font-bold text-amber-100">← Arena</button>
-      </div>
-      <div id="nitro-lobby" class="space-y-3">
-        <div class="vip-card rounded-2xl p-4 space-y-3">
-          <div class="text-center">
-            <div class="text-6xl">🏎️💨</div>
-            <div class="font-royal text-base font-bold text-amber-100 mt-2">ROYAL NITRO RUSH</div>
-            <p class="text-[11px] text-zinc-400 mt-1">Race your friend live. Steer, accelerate and hit Nitro to take the lead!</p>
-          </div>
-          <button onclick="startNitroOffline()" class="gold-btn w-full py-3 rounded-xl text-xs font-extrabold">🏁 Solo Practice</button>
-          <div class="grid grid-cols-2 gap-2">
-            <button onclick="createNitroRoom()" class="vip-pill py-3 rounded-xl text-xs font-bold text-amber-200 border border-amber-400/30">🌐 Create Online Race</button>
-            <button onclick="joinNitroRoom()" class="vip-pill py-3 rounded-xl text-xs font-bold text-amber-200 border border-amber-400/30">Join Race</button>
-          </div>
-          <div class="flex gap-2">
-            <input id="nitro-join-code" maxlength="6" autocomplete="off" placeholder="6-CHARACTER ROOM CODE" class="flex-1 min-w-0 bg-zinc-950 border border-amber-400/30 rounded-xl px-3 py-2.5 text-xs font-mono uppercase tracking-widest text-amber-100 outline-none focus:border-amber-400" />
-            <button onclick="joinNitroRoom()" class="gold-btn px-4 rounded-xl text-xs">Join</button>
-          </div>
-          <div id="nitro-lobby-status" class="text-center text-[11px] text-zinc-400" aria-live="polite">Online race uses a live room code. Both players must stay connected.</div>
-        </div>
-      </div>
-      <div id="nitro-game" class="hidden space-y-3">
-        <div class="vip-card rounded-2xl p-3 space-y-2">
-          <div class="flex items-center justify-between gap-2">
-            <div class="min-w-0"><div class="text-[10px] text-rose-300 font-bold tracking-widest">LIVE NITRO RACE</div><div id="nitro-room-label" class="text-xs text-amber-100 font-bold truncate">Solo Practice</div></div>
-            <button id="nitro-start-btn" onclick="startNitroOnlineRace()" class="gold-btn px-3 py-2 rounded-lg text-[10px] font-bold shrink-0 hidden">Start Race</button>
-          </div>
-          <div class="grid grid-cols-2 gap-2 text-[11px]">
-            <div class="rounded-xl bg-black/30 p-2"><div class="text-zinc-500">YOU</div><div id="nitro-you-score" class="font-bold text-amber-200">0 m • 0 km/h</div></div>
-            <div class="rounded-xl bg-black/30 p-2"><div id="nitro-opponent-label" class="text-zinc-500">OPPONENT</div><div id="nitro-opponent-score" class="font-bold text-sky-200">Waiting...</div></div>
-          </div>
-          <div id="nitro-status" class="text-center text-xs font-bold text-amber-200" aria-live="polite">Get ready!</div>
-        </div>
-        <div class="vip-card rounded-2xl p-2 overflow-hidden">
-          <canvas id="nitro-canvas" width="900" height="500" aria-label="Two-lane nitro racing game" class="block w-full rounded-xl" style="height:auto;max-height:58vh;touch-action:none"></canvas>
-        </div>
-        <div class="grid grid-cols-4 gap-2">
-          <button onpointerdown="nitroPress('left')" onpointerup="nitroRelease('left')" onpointercancel="nitroRelease('left')" class="vip-pill rounded-xl py-4 text-xl font-black text-amber-100">⬅️</button>
-          <button onpointerdown="nitroPress('right')" onpointerup="nitroRelease('right')" onpointercancel="nitroRelease('right')" class="vip-pill rounded-xl py-4 text-xl font-black text-amber-100">➡️</button>
-          <button onpointerdown="nitroPress('gas')" onpointerup="nitroRelease('gas')" onpointerleave="nitroRelease('gas')" onpointercancel="nitroRelease('gas')" class="vip-pill rounded-xl py-3 text-[10px] font-black text-emerald-200">ACCELERATE</button>
-          <button onpointerdown="nitroPress('boost')" onpointerup="nitroRelease('boost')" onpointerleave="nitroRelease('boost')" onpointercancel="nitroRelease('boost')" class="gold-btn rounded-xl py-3 text-[10px] font-black">⚡ NITRO</button>
-        </div>
-        <p class="text-center text-[10px] text-zinc-500">Keyboard: ← → steer • Space = Nitro • Hold accelerate for speed. Race progress syncs live with your opponent.</p>
-      </div>
+    <!-- ==================== SLOT 6: GEMINI HILL CLIMB / BOOYAH RACING ==================== -->
+    <section id="tab-nitro" class="hidden h-full min-h-0 p-0 overflow-hidden">
+      <iframe id="nitro-game-frame" src="./ff-hill-climb-racing.html" title="FF Hill Climb Booyah Racing" class="block w-full h-full border-0" style="height:100%;min-height:0" allow="autoplay"></iframe>
     </section>
 
     <!-- ==================== TAB 5: STATS & LEADERBOARD ==================== -->
