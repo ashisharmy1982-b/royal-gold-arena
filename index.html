@@ -668,8 +668,8 @@
       iceServers: [
         { urls: "stun:stun.l.google.com:19302" },
         { urls: "stun:stun1.l.google.com:19302" }
-        // Add Metered.ca / Twilio Free TURN server credentials here for Jio/Airtel mobile data reliability:
-        // { urls: "turn:a.relay.metered.ca:80", username: "YOUR_USERNAME", credential: "YOUR_CREDENTIAL" }
+        // Metered relay servers are added from the admin-configured credential API key at call setup.
+        // Never place the Metered Secret Key or Supabase secret key in this public file.
       ]
     };
 
@@ -2563,6 +2563,7 @@
     }
 
     async function startChessVoiceSignaling() {
+      await ensureMeteredTurnServers();
       const sigCol = db.collection("chess_rooms").doc(chessRoomCode).collection("voice_signals");
       chessVoicePC = new RTCPeerConnection(RTC_CONFIG);
       chessVoiceStream.getTracks().forEach((t) => chessVoicePC.addTrack(t, chessVoiceStream));
