@@ -1030,13 +1030,19 @@
             const mapIndex = MAPS.findIndex((m) => m.id === payload.mapId);
             if (mapIndex >= 0) selectedMapIdx = mapIndex;
             if (payload.gameMode === 'classic' || payload.gameMode === 'zone') setGameMode(payload.gameMode);
+            const rivalIdentity = hillRace.opponent ? {
+                user_id: hillRace.opponent.user_id,
+                name: hillRace.opponent.name || 'RIVAL',
+                avatar: hillRace.opponent.avatar || '👑'
+            } : null;
             hillRace.active = true;
             hillRace.started = true;
             hillRace.finished = false;
+            hillRace.opponent = rivalIdentity;
             hillRace.startAt = Number(payload.startAt) || Date.now() + 1000;
             hillRace.lastSentAt = 0;
-            hillRace.opponent = hillRace.opponent || null;
             updateHillRaceLobbyUI();
+            updateHillRaceHud();
             startRun({ online: true, startAt: hillRace.startAt });
         }
 
