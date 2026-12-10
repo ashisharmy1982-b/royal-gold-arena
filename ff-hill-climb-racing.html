@@ -1,0 +1,2992 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ROYAL ARENA • FF HILL CLIMB BOOYAH RACING</title>
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,600;0,700;1,700&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            touch-action: manipulation;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #090d16;
+            font-family: 'Inter', sans-serif;
+            color: #f8fafc;
+        }
+
+        .ff-font {
+            font-family: 'Chakra Petch', sans-serif;
+        }
+
+        #game-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+            z-index: 1;
+        }
+
+        .ui-layer {
+            position: fixed;
+            inset: 0;
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        .interactive {
+            pointer-events: auto;
+        }
+
+        /* =========================================
+           LOBBY / GARAGE UI
+           ========================================= */
+        #garage-ui {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: clamp(10px, 2vw, 20px);
+            background: radial-gradient(circle at 50% 20%, rgba(15, 23, 42, 0.72), rgba(7, 10, 18, 0.96));
+            overflow-y: auto;
+            gap: 12px;
+        }
+
+        .garage-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .brand-title {
+            font-size: clamp(1.35rem, 3.6vw, 2.3rem);
+            font-weight: 800;
+            font-style: italic;
+            letter-spacing: 1px;
+            background: linear-gradient(180deg, #fffbeb 0%, #fbbf24 55%, #ea580c 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 3px 10px rgba(245, 158, 11, 0.45));
+            line-height: 1.05;
+        }
+
+        .brand-sub {
+            font-size: 0.7rem;
+            color: #94a3b8;
+            letter-spacing: 2px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .currency-bar {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .curr-pill {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid rgba(251, 191, 36, 0.4);
+            padding: 6px 12px;
+            border-radius: 999px;
+            font-size: 0.85rem;
+            font-weight: 800;
+            color: #fef08a;
+        }
+
+        .curr-pill.diamonds {
+            border-color: rgba(56, 189, 248, 0.5);
+            color: #7dd3fc;
+        }
+
+        .garage-grid {
+            display: grid;
+            grid-template-columns: 1.15fr 1fr;
+            gap: 14px;
+            align-items: start;
+        }
+
+        @media (max-width: 860px) {
+            .garage-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.78);
+            border: 1px solid rgba(255, 255, 255, 0.13);
+            backdrop-filter: blur(12px);
+            border-radius: 16px;
+            padding: 12px 14px;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+        }
+
+        .panel-title {
+            font-size: 0.74rem;
+            font-weight: 800;
+            letter-spacing: 1.4px;
+            color: #fbbf24;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* Vehicle Preview Stage */
+        .preview-stage {
+            position: relative;
+            width: 100%;
+            height: 150px;
+            border-radius: 12px;
+            background: radial-gradient(ellipse at 50% 75%, rgba(56, 189, 248, 0.16), rgba(9, 13, 22, 0.92));
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            overflow: hidden;
+            margin-bottom: 10px;
+        }
+
+        #preview-canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .preview-name-tag {
+            position: absolute;
+            top: 8px;
+            left: 10px;
+            font-size: 1rem;
+            font-weight: 800;
+            color: #ffffff;
+            text-shadow: 0 2px 6px rgba(0,0,0,0.8);
+        }
+
+        .preview-desc-tag {
+            position: absolute;
+            top: 28px;
+            left: 10px;
+            font-size: 0.68rem;
+            color: #cbd5e1;
+        }
+
+        /* Vehicle Cards Carousel */
+        .vehicle-strip {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
+            gap: 8px;
+            max-height: 270px;
+            overflow-y: auto;
+            padding: 2px;
+        }
+        .veh-thumb.is-locked { border-style: dashed; opacity: .88; }
+        .veh-lock-price, .map-lock-price {
+            display: inline-block; margin-top: 4px; padding: 2px 6px;
+            border-radius: 999px; background: rgba(245,158,11,.16);
+            border: 1px solid rgba(251,191,36,.34); color: #fde68a;
+            font-size: .58rem; font-weight: 800;
+        }
+        .map-card.locked { border-style: dashed; filter: saturate(.72); }
+
+        .veh-thumb {
+            background: rgba(255, 255, 255, 0.04);
+            border: 2px solid rgba(255, 255, 255, 0.12);
+            border-radius: 12px;
+            padding: 6px;
+            cursor: pointer;
+            transition: all 0.16s ease;
+            text-align: center;
+        }
+
+        .veh-thumb:hover {
+            border-color: rgba(251, 191, 36, 0.55);
+            transform: translateY(-2px);
+        }
+
+        .veh-thumb.active {
+            background: linear-gradient(135deg, rgba(245, 158, 11, 0.25), rgba(15, 23, 42, 0.9));
+            border-color: #fbbf24;
+            box-shadow: 0 0 14px rgba(251, 191, 36, 0.3);
+        }
+
+        .veh-thumb canvas {
+            width: 100%;
+            height: 46px;
+            display: block;
+        }
+
+        .veh-thumb-label {
+            font-size: 0.66rem;
+            font-weight: 800;
+            color: #f1f5f9;
+            margin-top: 2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* Stat Bars */
+        .stats-mini-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 6px 12px;
+            margin-top: 10px;
+        }
+
+        .stat-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.68rem;
+            color: #cbd5e1;
+            font-weight: 700;
+        }
+
+        .stat-row span {
+            width: 56px;
+        }
+
+        .stat-track {
+            flex: 1;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.12);
+            border-radius: 99px;
+            overflow: hidden;
+        }
+
+        .stat-fill {
+            height: 100%;
+            border-radius: 99px;
+            background: linear-gradient(90deg, #f59e0b, #fde047);
+            transition: width 0.25s ease;
+        }
+
+        /* Map Selector */
+        .map-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+            margin-bottom: 10px;
+            max-height: 285px;
+            overflow-y: auto;
+            padding: 2px;
+        }
+
+        .map-card {
+            position: relative;
+            border-radius: 12px;
+            padding: 10px;
+            border: 2px solid rgba(255, 255, 255, 0.14);
+            cursor: pointer;
+            transition: all 0.16s ease;
+            overflow: hidden;
+        }
+
+        .map-card.active {
+            border-color: #fbbf24;
+            box-shadow: 0 0 14px rgba(251, 191, 36, 0.35);
+        }
+
+        .map-card-title {
+            font-size: 0.8rem;
+            font-weight: 800;
+            color: #ffffff;
+            text-shadow: 0 1px 4px rgba(0,0,0,0.85);
+        }
+
+        .map-card-sub {
+            font-size: 0.64rem;
+            color: #e2e8f0;
+            margin-top: 2px;
+            text-shadow: 0 1px 3px rgba(0,0,0,0.85);
+        }
+
+        /* Mode Toggle */
+        .mode-toggle-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .mode-pill {
+            padding: 8px 10px;
+            border-radius: 10px;
+            border: 1.5px solid rgba(255, 255, 255, 0.18);
+            background: rgba(255, 255, 255, 0.05);
+            color: #cbd5e1;
+            font-size: 0.72rem;
+            font-weight: 800;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.16s ease;
+        }
+
+        .mode-pill.active-classic {
+            background: rgba(245, 158, 11, 0.25);
+            border-color: #fbbf24;
+            color: #fef08a;
+        }
+
+        .mode-pill.active-zone {
+            background: rgba(14, 165, 233, 0.28);
+            border-color: #38bdf8;
+            color: #e0f2fe;
+            box-shadow: 0 0 12px rgba(56, 189, 248, 0.35);
+        }
+
+        /* Upgrades Grid */
+        .upgrade-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+        }
+
+        .upg-card {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 10px;
+            padding: 8px 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .upg-info strong {
+            display: block;
+            font-size: 0.74rem;
+            color: #f8fafc;
+        }
+
+        .upg-info span {
+            font-size: 0.64rem;
+            color: #94a3b8;
+        }
+
+        .upg-btn {
+            background: linear-gradient(180deg, #fbbf24, #d97706);
+            color: #1c1000;
+            border: none;
+            border-radius: 8px;
+            padding: 6px 10px;
+            font-size: 0.68rem;
+            font-weight: 800;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .upg-btn:disabled {
+            background: rgba(148, 163, 184, 0.25);
+            color: #94a3b8;
+            cursor: default;
+        }
+
+        /* Garage Footer */
+        .garage-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .controls-tip {
+            font-size: 0.72rem;
+            color: #94a3b8;
+        }
+
+        .play-btn {
+            background: linear-gradient(180deg, #fde047 0%, #f59e0b 55%, #d97706 100%);
+            color: #1c1000;
+            border: 2px solid #fef08a;
+            border-radius: 14px;
+            padding: 13px 40px;
+            font-size: clamp(1rem, 2.2vw, 1.35rem);
+            font-weight: 800;
+            letter-spacing: 1.5px;
+            cursor: pointer;
+            box-shadow: 0 5px 0 #92400e, 0 10px 26px rgba(245, 158, 11, 0.45);
+            transition: transform 0.1s ease;
+        }
+
+        .play-btn:active {
+            transform: translateY(3px);
+        }
+
+        /* =========================================
+           IN-GAME HUD
+           ========================================= */
+        #hud-ui {
+            display: none;
+        }
+
+        .hud-top {
+            position: absolute;
+            top: 10px;
+            left: 12px;
+            right: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .hud-left {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            min-width: 155px;
+        }
+
+        .gauge-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .gauge-icon {
+            font-size: 0.85rem;
+            width: 18px;
+            text-align: center;
+        }
+
+        .gauge-bar {
+            width: clamp(110px, 18vw, 156px);
+            height: 13px;
+            background: rgba(15, 23, 42, 0.82);
+            border: 1.5px solid rgba(255, 255, 255, 0.3);
+            border-radius: 999px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .gauge-fill {
+            height: 100%;
+            width: 100%;
+            border-radius: 999px;
+            transition: width 0.08s linear;
+        }
+
+        #fuel-fill {
+            background: linear-gradient(90deg, #ef4444, #f59e0b, #22c55e);
+        }
+
+        #fuel-bar.low-fuel {
+            animation: pulseRed 0.45s infinite alternate;
+        }
+
+        @keyframes pulseRed {
+            from { border-color: #ef4444; box-shadow: 0 0 6px #ef4444; }
+            to { border-color: #ffffff; box-shadow: 0 0 14px #ef4444; }
+        }
+
+        #nitro-fill {
+            background: linear-gradient(90deg, #0284c7, #38bdf8, #e0f2fe);
+        }
+
+        #hp-fill {
+            background: linear-gradient(90deg, #22c55e, #84cc16);
+        }
+
+        .hud-coins-row {
+            display: flex;
+            gap: 8px;
+            font-size: 0.78rem;
+            font-weight: 800;
+        }
+
+        .hud-coin-tag {
+            background: rgba(15, 23, 42, 0.78);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            padding: 3px 9px;
+            border-radius: 999px;
+        }
+
+        /* Center Distance & Speed */
+        .hud-center {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .dist-box {
+            background: rgba(15, 23, 42, 0.78);
+            border: 1.5px solid rgba(251, 191, 36, 0.5);
+            backdrop-filter: blur(6px);
+            padding: 4px 16px;
+            border-radius: 12px;
+            text-align: center;
+        }
+
+        #hud-dist {
+            font-size: clamp(1.1rem, 2.8vw, 1.55rem);
+            font-weight: 800;
+            color: #fef08a;
+            line-height: 1.05;
+        }
+
+        .hud-speed-pill {
+            font-size: 0.7rem;
+            font-weight: 800;
+            color: #cbd5e1;
+            letter-spacing: 0.8px;
+        }
+
+        /* Top Right Tools */
+        .hud-right {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+        }
+
+        .hud-icon-btn {
+            height: 36px;
+            min-width: 36px;
+            padding: 0 9px;
+            border-radius: 10px;
+            background: rgba(15, 23, 42, 0.78);
+            border: 1px solid rgba(255, 255, 255, 0.24);
+            color: #ffffff;
+            font-size: 0.74rem;
+            font-weight: 800;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            backdrop-filter: blur(6px);
+        }
+
+        .hud-icon-btn:active {
+            transform: scale(0.92);
+            border-color: #fbbf24;
+        }
+
+        /* Mobile Ergonomic Pedals */
+        .pedal-left {
+            position: absolute;
+            bottom: 18px;
+            left: 18px;
+        }
+
+        .pedal-right {
+            position: absolute;
+            bottom: 18px;
+            right: 18px;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 12px;
+        }
+
+        .pedal-btn {
+            width: clamp(86px, 16vw, 118px);
+            height: clamp(72px, 13vw, 92px);
+            border-radius: 18px;
+            border: 2.5px solid rgba(255, 255, 255, 0.45);
+            color: #ffffff;
+            font-weight: 800;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+            transition: transform 0.06s ease, filter 0.06s ease;
+            backdrop-filter: blur(4px);
+        }
+
+        .pedal-btn span {
+            font-size: 0.62rem;
+            opacity: 0.85;
+            margin-top: 2px;
+        }
+
+        .pedal-brake {
+            background: linear-gradient(180deg, rgba(220, 38, 38, 0.82), rgba(127, 29, 29, 0.92));
+            border-color: #fca5a5;
+            font-size: 0.95rem;
+        }
+
+        .pedal-gas {
+            background: linear-gradient(180deg, rgba(22, 163, 74, 0.84), rgba(20, 83, 45, 0.94));
+            border-color: #86efac;
+            font-size: 0.98rem;
+        }
+
+        .pedal-nitro {
+            width: clamp(68px, 12vw, 82px);
+            height: clamp(68px, 12vw, 82px);
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, #38bdf8, #1d4ed8);
+            border: 2.5px solid #bae6fd;
+            font-size: 0.78rem;
+            box-shadow: 0 0 22px rgba(56, 189, 248, 0.6);
+        }
+
+        .pedal-btn.pressed {
+            transform: scale(0.92) translateY(3px);
+            filter: brightness(1.25);
+        }
+
+        /* Modals */
+        .modal-overlay {
+            display: none;
+            background: rgba(7, 10, 18, 0.84);
+            backdrop-filter: blur(10px);
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            text-align: center;
+            z-index: 25;
+        }
+
+        .modal-card {
+            background: rgba(15, 23, 42, 0.94);
+            border: 1.5px solid rgba(251, 191, 36, 0.45);
+            border-radius: 22px;
+            padding: 24px;
+            width: min(440px, 94vw);
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+        }
+
+        .modal-title {
+            font-size: clamp(1.7rem, 5vw, 2.4rem);
+            font-weight: 800;
+            font-style: italic;
+            margin-bottom: 4px;
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin: 16px 0 22px;
+        }
+
+        .sum-box {
+            background: rgba(255, 255, 255, 0.06);
+            border-radius: 12px;
+            padding: 10px;
+        }
+
+        .sum-box span {
+            display: block;
+            font-size: 0.64rem;
+            color: #94a3b8;
+            text-transform: uppercase;
+        }
+
+        .sum-box strong {
+            font-size: 1.25rem;
+            color: #fbbf24;
+        }
+
+        .modal-btns {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn-sec {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1.5px solid rgba(255, 255, 255, 0.25);
+            color: #ffffff;
+            border-radius: 12px;
+            padding: 12px 22px;
+            font-size: 0.9rem;
+            font-weight: 800;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="game-canvas"></canvas>
+
+    <!-- =========================================
+         GARAGE / LOBBY SCREEN
+         ========================================= -->
+    <div id="garage-ui" class="ui-layer interactive">
+        <div class="garage-header">
+            <div>
+                <div class="brand-title ff-font">FF HILL CLIMB: BOOYAH RACING</div>
+                <div class="brand-sub">10 Cars • 10 Battle Roads • Hill Physics • Nitro Boost</div>
+            </div>
+            <div class="currency-bar">
+                <button class="hud-icon-btn" onclick="exitToArena()" title="Back to Royal Arena">🏛️ ARENA</button>
+                <div class="curr-pill">🪙 <span id="g-coins">5000</span></div>
+                <div class="curr-pill diamonds">💎 <span id="g-diamonds">0</span></div>
+                <div class="curr-pill" style="border-color: rgba(255,255,255,0.25); color:#fff;">🏆 <span id="g-best">0m</span></div>
+            </div>
+        </div>
+
+        <div class="garage-grid">
+            <!-- Left: Vehicle Preview + 7 Vehicles -->
+            <div class="glass-panel">
+                <div class="panel-title">
+                    <span>GARAGE • 10 VEHICLES</span>
+                    <span id="veh-tag-badge" style="color:#38bdf8;">SPORTS</span>
+                </div>
+                <div class="preview-stage">
+                    <canvas id="preview-canvas"></canvas>
+                    <div class="preview-name-tag ff-font" id="prev-name">FF Cobra Sports</div>
+                    <div class="preview-desc-tag" id="prev-desc">Black & Red Convertible • Fast Speed & Nitro</div>
+                </div>
+                <div class="vehicle-strip" id="vehicle-strip"></div>
+                <div class="stats-mini-grid">
+                    <div class="stat-row"><span>SPEED</span><div class="stat-track"><div class="stat-fill" id="st-speed"></div></div></div>
+                    <div class="stat-row"><span>TORQUE</span><div class="stat-track"><div class="stat-fill" id="st-torque"></div></div></div>
+                    <div class="stat-row"><span>SUSP.</span><div class="stat-track"><div class="stat-fill" id="st-susp"></div></div></div>
+                    <div class="stat-row"><span>FUEL</span><div class="stat-track"><div class="stat-fill" id="st-fuel"></div></div></div>
+                </div>
+            </div>
+
+            <!-- Right: Maps, Mode & Upgrades -->
+            <div class="glass-panel">
+                <div class="panel-title"><span>10 ROADS • COIN UNLOCKS & MODE</span></div>
+                <div class="map-grid" id="map-grid"></div>
+
+                <div class="mode-toggle-row">
+                    <button class="mode-pill active-classic ff-font" id="mode-classic" onclick="setGameMode('classic')">🏁 CLASSIC MODE</button>
+                    <button class="mode-pill ff-font" id="mode-zone" onclick="setGameMode('zone')">⚡ BLUE ZONE SURVIVAL</button>
+                </div>
+
+                <div class="panel-title" style="margin-top:4px;"><span>VEHICLE UPGRADES (LV.1 - LV.5)</span></div>
+                <div class="upgrade-grid" id="upgrade-grid"></div>
+            </div>
+        </div>
+
+        <div class="garage-footer">
+            <div class="controls-tip">
+                <strong>Controls:</strong> Mobile Pedals (Gas/Brake/Nitro) • PC: <b>→/D</b> Gas/Backflip, <b>←/A</b> Brake/Frontflip, <b>Space/Shift</b> Nitro, <b>R</b> Restart
+            </div>
+            <button class="play-btn ff-font" onclick="startRun()">BOOYAH RACE!</button>
+        </div>
+    </div>
+
+    <!-- =========================================
+         IN-GAME HUD
+         ========================================= -->
+    <div id="hud-ui" class="ui-layer">
+        <div class="hud-top">
+            <div class="hud-left">
+                <div class="gauge-row">
+                    <span class="gauge-icon">⛽</span>
+                    <div class="gauge-bar" id="fuel-bar"><div class="gauge-fill" id="fuel-fill"></div></div>
+                </div>
+                <div class="gauge-row">
+                    <span class="gauge-icon">🔥</span>
+                    <div class="gauge-bar"><div class="gauge-fill" id="nitro-fill"></div></div>
+                </div>
+                <div class="gauge-row" id="hp-row" style="display:none;">
+                    <span class="gauge-icon">🛡️</span>
+                    <div class="gauge-bar"><div class="gauge-fill" id="hp-fill"></div></div>
+                </div>
+                <div class="hud-coins-row">
+                    <div class="hud-coin-tag" style="color:#fde047;">🪙 <span id="hud-coins">0</span></div>
+                    <div class="hud-coin-tag" style="color:#7dd3fc;">💎 <span id="hud-diamonds">0</span></div>
+                </div>
+            </div>
+
+            <div class="hud-center">
+                <div class="dist-box">
+                    <div id="hud-dist" class="ff-font">0m</div>
+                    <div class="hud-speed-pill ff-font" id="hud-speed">0 KM/H</div>
+                </div>
+            </div>
+
+            <div class="hud-right interactive">
+                <button class="hud-icon-btn" id="btn-zoom" onclick="cycleZoom()">🔍 AUTO</button>
+                <button class="hud-icon-btn" id="btn-sound" onclick="toggleMute()">🔊</button>
+                <button class="hud-icon-btn" onclick="startRun()" title="Quick Restart (R)">↻</button>
+                <button class="hud-icon-btn" onclick="togglePause()">⏸</button>
+                <button class="hud-icon-btn" onclick="exitToArena()" title="Back to Royal Arena">🏛️</button>
+            </div>
+        </div>
+
+        <!-- Mobile Multi-Touch Pedals -->
+        <div class="pedal-left interactive">
+            <button class="pedal-btn pedal-brake ff-font" id="touch-brake">
+                BRAKE
+                <span>TILT DOWN</span>
+            </button>
+        </div>
+
+        <div class="pedal-right interactive">
+            <button class="pedal-btn pedal-nitro ff-font" id="touch-nitro">NITRO</button>
+            <button class="pedal-btn pedal-gas ff-font" id="touch-gas">
+                GAS
+                <span>TILT UP</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- =========================================
+         PAUSE MODAL
+         ========================================= -->
+    <div id="pause-modal" class="ui-layer modal-overlay interactive">
+        <div class="modal-card">
+            <div class="modal-title ff-font" style="color:#fbbf24;">PAUSED</div>
+            <p style="color:#94a3b8; font-size:0.85rem; margin-bottom:20px;">Keep your balance in mid-air to land backflips & frontflips!</p>
+            <div class="modal-btns">
+                <button class="play-btn ff-font" style="padding:11px 28px; font-size:1rem;" onclick="togglePause()">RESUME</button>
+                <button class="btn-sec ff-font" onclick="openGarage()">GARAGE</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================
+         RESULTS / BOOYAH SUMMARY MODAL
+         ========================================= -->
+    <div id="result-modal" class="ui-layer modal-overlay interactive">
+        <div class="modal-card">
+            <div class="modal-title ff-font" id="res-title" style="color:#f87171;">DRIVER DOWN!</div>
+            <div id="res-record" style="display:none; color:#fde047; font-size:0.82rem; font-weight:800; letter-spacing:1px;">★ NEW BEST DISTANCE! ★</div>
+            <div class="summary-grid">
+                <div class="sum-box"><span>Distance</span><strong id="res-dist" class="ff-font">0m</strong></div>
+                <div class="sum-box"><span>Coins Earned</span><strong id="res-coins" class="ff-font">+0</strong></div>
+                <div class="sum-box"><span>Stunts / Flips</span><strong id="res-flips" class="ff-font">0</strong></div>
+                <div class="sum-box"><span>Best Record</span><strong id="res-best" class="ff-font">0m</strong></div>
+            </div>
+            <div class="modal-btns">
+                <button class="play-btn ff-font" style="padding:11px 26px; font-size:1rem;" onclick="startRun()">PLAY AGAIN</button>
+                <button class="btn-sec ff-font" onclick="openGarage()">GARAGE (CAR / MAP)</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================
+        // 1. PERSISTENT DATA, VEHICLES & MAPS DEFINITIONS
+        // ============================================================
+        const SAVE_KEY = 'rga_ff_hill_climb_save_v2';
+        let saveData = {
+            coins: 5000,
+            diamonds: 0,
+            bestDist: {},
+            unlockedVehicles: ['cobra'],
+            unlockedMaps: ['bermuda'],
+            upgrades: { engine: 1, suspension: 1, tires: 1, nitro: 1 }
+        };
+
+        try {
+            const raw = localStorage.getItem(SAVE_KEY);
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                saveData = { ...saveData, ...parsed, upgrades: { ...saveData.upgrades, ...(parsed.upgrades || {}) } };
+                saveData.unlockedVehicles = Array.isArray(saveData.unlockedVehicles) ? saveData.unlockedVehicles : ['cobra'];
+                saveData.unlockedMaps = Array.isArray(saveData.unlockedMaps) ? saveData.unlockedMaps : ['bermuda'];
+            }
+        } catch (e) {}
+
+        let rgaParentConnected = false;
+        const rgaParentRequests = new Map();
+        let rgaCurrentRunId = null;
+
+        function requestParentAction(type, payload = {}) {
+            if (!rgaParentConnected || window.parent === window) return Promise.resolve(null);
+            const requestId = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : ('req-' + Date.now() + '-' + Math.random());
+            return new Promise((resolve) => {
+                const timer = setTimeout(() => { rgaParentRequests.delete(requestId); resolve({ ok: false, message: 'Main arena did not respond. Check connection.' }); }, 12000);
+                rgaParentRequests.set(requestId, { resolve, timer });
+                window.parent.postMessage({ type, requestId, ...payload }, location.origin);
+            });
+        }
+
+        window.addEventListener('message', (event) => {
+            if (event.source !== window.parent || event.origin !== location.origin || !event.data) return;
+            const msg = event.data;
+            if (msg.type === 'RGA_HILL_INIT') {
+                rgaParentConnected = true;
+                if (msg.gameData && typeof msg.gameData === 'object') {
+                    saveData = { ...saveData, ...msg.gameData, upgrades: { ...saveData.upgrades, ...(msg.gameData.upgrades || {}) } };
+                    saveData.unlockedVehicles = Array.isArray(saveData.unlockedVehicles) ? saveData.unlockedVehicles : ['cobra'];
+                    saveData.unlockedMaps = Array.isArray(saveData.unlockedMaps) ? saveData.unlockedMaps : ['bermuda'];
+                }
+                saveData.coins = Number(msg.coins ?? saveData.coins);
+                persistSave();
+                buildGarageUI();
+                refreshGarageState();
+            } else if (msg.type === 'RGA_HILL_RESPONSE' && msg.requestId && rgaParentRequests.has(msg.requestId)) {
+                const pending = rgaParentRequests.get(msg.requestId);
+                clearTimeout(pending.timer);
+                rgaParentRequests.delete(msg.requestId);
+                pending.resolve(msg);
+            }
+        });
+
+        function persistSave() {
+            try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData)); } catch (e) {}
+            if (rgaParentConnected) {
+                const { bestDist, unlockedVehicles, unlockedMaps, upgrades } = saveData;
+                requestParentAction('RGA_HILL_SAVE', { gameData: {
+                    bestDist, unlockedVehicles, unlockedMaps, upgrades,
+                    selectedVehicleIdx, selectedMapIdx, gameMode
+                } }).catch(() => {});
+            }
+        }
+
+        const VEHICLES = [
+            {
+                id: 'cobra',
+                name: 'FF Cobra Sports',
+                tag: 'SPORTS',
+                desc: 'Black & Red Convertible • Fast Speed & Nitro',
+                wheelBase: 86,
+                wheelRadius: 21,
+                suspRest: 24,
+                suspStiff: 170,
+                suspDamp: 16,
+                maxSpeed: 840,
+                torque: 960,
+                airPitch: 6.2,
+                grip: 1.05,
+                fuelCap: 100,
+                downforce: 0.14,
+                engineType: 'turbo',
+                stats: { speed: 92, torque: 84, susp: 72, fuel: 76 }
+            },
+            {
+                id: 'monster',
+                unlockCost: 5000,
+                name: 'FF Monster Truck',
+                tag: 'OFF-ROAD',
+                desc: 'Lifted Red 4x4 • Huge Tires & Barrel Crusher',
+                wheelBase: 94,
+                wheelRadius: 31,
+                suspRest: 38,
+                suspStiff: 155,
+                suspDamp: 14,
+                maxSpeed: 690,
+                torque: 1080,
+                airPitch: 5.5,
+                grip: 1.25,
+                fuelCap: 115,
+                downforce: 0.05,
+                engineType: 'v8',
+                stats: { speed: 74, torque: 96, susp: 98, fuel: 88 }
+            },
+            {
+                id: 'shirou',
+                unlockCost: 10000,
+                name: 'FF Shirou Bike',
+                tag: 'STUNT BIKE',
+                desc: 'Matte Black & Neon Green • Crazy Flip Agility',
+                wheelBase: 72,
+                wheelRadius: 22,
+                suspRest: 26,
+                suspStiff: 165,
+                suspDamp: 14,
+                maxSpeed: 800,
+                torque: 1020,
+                airPitch: 8.6,
+                grip: 1.08,
+                fuelCap: 92,
+                downforce: 0.04,
+                engineType: 'bike',
+                stats: { speed: 86, torque: 90, susp: 88, fuel: 70 }
+            },
+            {
+                id: 'jeep',
+                unlockCost: 15000,
+                name: 'FF Military Jeep',
+                tag: '4x4 CLIMBER',
+                desc: 'Olive Willys Jeep • High Climbing Torque',
+                wheelBase: 84,
+                wheelRadius: 24,
+                suspRest: 30,
+                suspStiff: 160,
+                suspDamp: 15,
+                maxSpeed: 710,
+                torque: 980,
+                airPitch: 5.8,
+                grip: 1.18,
+                fuelCap: 112,
+                downforce: 0.06,
+                engineType: 'jeep',
+                stats: { speed: 76, torque: 88, susp: 86, fuel: 86 }
+            },
+            {
+                id: 'pickup',
+                unlockCost: 20000,
+                name: 'FF Blue Pickup',
+                tag: 'ENDURANCE',
+                desc: 'Steel-Blue Truck • Ultra Stable & Extra Fuel',
+                wheelBase: 96,
+                wheelRadius: 24,
+                suspRest: 28,
+                suspStiff: 168,
+                suspDamp: 16,
+                maxSpeed: 740,
+                torque: 940,
+                airPitch: 5.2,
+                grip: 1.14,
+                fuelCap: 135,
+                downforce: 0.07,
+                engineType: 'jeep',
+                stats: { speed: 78, torque: 82, susp: 84, fuel: 100 }
+            },
+            {
+                id: 'f1',
+                unlockCost: 25000,
+                name: 'F1 Red Racer',
+                tag: 'FORMULA 1',
+                desc: 'Crimson Open-Wheel • Extreme Speed & Downforce',
+                wheelBase: 98,
+                wheelRadius: 21,
+                suspRest: 19,
+                suspStiff: 215,
+                suspDamp: 20,
+                maxSpeed: 980,
+                torque: 1120,
+                airPitch: 5.8,
+                grip: 1.32,
+                fuelCap: 95,
+                downforce: 0.32,
+                engineType: 'f1',
+                stats: { speed: 100, torque: 98, susp: 68, fuel: 74 }
+            },
+            {
+                id: 'gt3',
+                unlockCost: 30000,
+                name: 'Gold GT3 Supercar',
+                tag: 'GT3 TRACK',
+                desc: 'Metallic Gold & Carbon • Blazing Acceleration',
+                wheelBase: 90,
+                wheelRadius: 21,
+                suspRest: 22,
+                suspStiff: 195,
+                suspDamp: 18,
+                maxSpeed: 930,
+                torque: 1090,
+                airPitch: 6.4,
+                grip: 1.26,
+                fuelCap: 102,
+                downforce: 0.24,
+                engineType: 'turbo',
+                stats: { speed: 96, torque: 95, susp: 76, fuel: 80 }
+            },
+            {
+                id: 'buggy', unlockCost: 35000, name: 'FF Desert Buggy', tag: 'RALLY BUGGY',
+                desc: 'Open Roll Cage • Big Off-Road Tires', wheelBase: 92, wheelRadius: 27,
+                suspRest: 34, suspStiff: 152, suspDamp: 13, maxSpeed: 770, torque: 1060,
+                airPitch: 7.1, grip: 1.22, fuelCap: 108, downforce: 0.03, engineType: 'v8',
+                stats: { speed: 82, torque: 94, susp: 96, fuel: 82 }
+            },
+            {
+                id: 'armored', unlockCost: 40000, name: 'FF Armored 4x4', tag: 'ARMORED',
+                desc: 'Heavy Tactical Truck • Strong Suspension', wheelBase: 104, wheelRadius: 27,
+                suspRest: 36, suspStiff: 178, suspDamp: 17, maxSpeed: 660, torque: 1160,
+                airPitch: 4.8, grip: 1.3, fuelCap: 142, downforce: 0.08, engineType: 'jeep',
+                stats: { speed: 68, torque: 100, susp: 100, fuel: 98 }
+            },
+            {
+                id: 'muscle', unlockCost: 45000, name: 'FF Night Muscle', tag: 'STREET MUSCLE',
+                desc: 'Black & Crimson Street Racer • Turbo Power', wheelBase: 96, wheelRadius: 22,
+                suspRest: 24, suspStiff: 188, suspDamp: 18, maxSpeed: 900, torque: 1140,
+                airPitch: 5.9, grip: 1.2, fuelCap: 104, downforce: 0.2, engineType: 'turbo',
+                stats: { speed: 94, torque: 99, susp: 74, fuel: 82 }
+            }
+        ];
+
+        const MAPS = [
+            {
+                id: 'bermuda',
+                name: 'BERMUDA HILLS',
+                sub: 'Sunny Grass • Rolling Hills',
+                skyTop: '#1d4ed8',
+                skyMid: '#38bdf8',
+                skyBot: '#bae6fd',
+                topColor: '#4ca638',
+                topStroke: '#2d6a1f',
+                soilTop: '#7c4a24',
+                soilBot: '#3d2210',
+                particleColor: '#5c3a21',
+                gripMult: 1.0,
+                gravity: 920,
+                night: false,
+                cardBg: 'linear-gradient(135deg, #2563eb, #16a34a)'
+            },
+            {
+                id: 'kalahari',
+                unlockCost: 5000,
+                name: 'KALAHARI DESERT',
+                sub: 'Sunset Dunes • Sand Plumes',
+                skyTop: '#7c2d12',
+                skyMid: '#ea580c',
+                skyBot: '#fde047',
+                topColor: '#eab308',
+                topStroke: '#b45309',
+                soilTop: '#b45309',
+                soilBot: '#5c2808',
+                particleColor: '#f59e0b',
+                gripMult: 0.86,
+                gravity: 910,
+                night: false,
+                cardBg: 'linear-gradient(135deg, #c2410c, #eab308)'
+            },
+            {
+                id: 'circuit',
+                unlockCost: 10000,
+                name: 'RACE CIRCUIT',
+                sub: 'Asphalt Curbs • Mega Ramps',
+                skyTop: '#0f172a',
+                skyMid: '#334155',
+                skyBot: '#64748b',
+                topColor: '#334155',
+                topStroke: '#ef4444',
+                soilTop: '#1e293b',
+                soilBot: '#090d16',
+                particleColor: '#cbd5e1',
+                gripMult: 1.24,
+                gravity: 950,
+                night: false,
+                cardBg: 'linear-gradient(135deg, #1e293b, #dc2626)'
+            },
+            {
+                id: 'purgatory',
+                unlockCost: 15000,
+                name: 'PURGATORY NIGHT',
+                sub: 'Starry Cliffs • Headlights On',
+                skyTop: '#020617', skyMid: '#0f172a', skyBot: '#1e3a8a',
+                topColor: '#475569', topStroke: '#38bdf8', soilTop: '#1e293b', soilBot: '#020617',
+                particleColor: '#94a3b8', gripMult: 0.94, gravity: 890, night: true,
+                cardBg: 'linear-gradient(135deg, #020617, #1d4ed8)'
+            },
+            {
+                id: 'alpine', unlockCost: 20000, name: 'ALPINE SNOW PASS', sub: 'Frozen Ridges • Icy Road',
+                skyTop: '#dbeafe', skyMid: '#7dd3fc', skyBot: '#f8fafc', topColor: '#e0f2fe', topStroke: '#60a5fa',
+                soilTop: '#64748b', soilBot: '#1e293b', particleColor: '#e0f2fe', gripMult: 0.78, gravity: 900, night: false,
+                cardBg: 'linear-gradient(135deg, #0ea5e9, #e0f2fe)'
+            },
+            {
+                id: 'neon', unlockCost: 25000, name: 'NEON CITY RUN', sub: 'Night Highway • Neon Skyline',
+                skyTop: '#020617', skyMid: '#312e81', skyBot: '#701a75', topColor: '#334155', topStroke: '#22d3ee',
+                soilTop: '#1e1b4b', soilBot: '#09090b', particleColor: '#67e8f9', gripMult: 1.16, gravity: 940, night: true,
+                cardBg: 'linear-gradient(135deg, #312e81, #db2777)'
+            },
+            {
+                id: 'volcano', unlockCost: 30000, name: 'VOLCANO RIDGE', sub: 'Lava Cliffs • Hot Rock Track',
+                skyTop: '#450a0a', skyMid: '#9a3412', skyBot: '#f97316', topColor: '#292524', topStroke: '#f97316',
+                soilTop: '#7c2d12', soilBot: '#1c1917', particleColor: '#fb923c', gripMult: 0.92, gravity: 960, night: false,
+                cardBg: 'linear-gradient(135deg, #7f1d1d, #f97316)'
+            },
+            {
+                id: 'jungle', unlockCost: 35000, name: 'JUNGLE RUINS', sub: 'Deep Forest • Ancient Bridges',
+                skyTop: '#064e3b', skyMid: '#15803d', skyBot: '#a3e635', topColor: '#166534', topStroke: '#84cc16',
+                soilTop: '#854d0e', soilBot: '#292524', particleColor: '#65a30d', gripMult: 1.08, gravity: 915, night: false,
+                cardBg: 'linear-gradient(135deg, #14532d, #84cc16)'
+            },
+            {
+                id: 'harbor', unlockCost: 40000, name: 'HARBOR DOCKS', sub: 'Port Cranes • Steel Ramps',
+                skyTop: '#0c4a6e', skyMid: '#0284c7', skyBot: '#bae6fd', topColor: '#64748b', topStroke: '#facc15',
+                soilTop: '#475569', soilBot: '#0f172a', particleColor: '#94a3b8', gripMult: 1.12, gravity: 930, night: false,
+                cardBg: 'linear-gradient(135deg, #0e7490, #334155)'
+            },
+            {
+                id: 'wasteland', unlockCost: 45000, name: 'WASTELAND CANYON', sub: 'Dust Storm • Rocky Ravines',
+                skyTop: '#78350f', skyMid: '#b45309', skyBot: '#fde68a', topColor: '#a16207', topStroke: '#fbbf24',
+                soilTop: '#713f12', soilBot: '#292524', particleColor: '#d97706', gripMult: 0.88, gravity: 950, night: false,
+                cardBg: 'linear-gradient(135deg, #92400e, #fbbf24)'
+            }
+        ];
+
+        let selectedVehicleIdx = 0;
+        let selectedMapIdx = 0;
+        let gameMode = 'classic'; // 'classic' | 'zone'
+        let zoomMode = 0; // 0: AUTO, 1: WIDE, 2: CLOSE
+        const ZOOM_LABELS = ['AUTO', 'WIDE', 'CLOSE'];
+
+        // ============================================================
+        // 2. SYNTHESIZED WEB AUDIO ENGINE
+        // ============================================================
+        const AudioSys = {
+            ctx: null,
+            ready: false,
+            muted: false,
+            master: null,
+            noiseBuf: null,
+            osc1: null,
+            osc2: null,
+            engFilter: null,
+            engGain: null,
+            nitroGain: null,
+            beepTimer: 0,
+
+            init() {
+                if (this.ready) {
+                    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+                    return;
+                }
+                try {
+                    const AC = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AC();
+                    this.master = this.ctx.createGain();
+                    this.master.gain.value = this.muted ? 0 : 0.4;
+                    this.master.connect(this.ctx.destination);
+
+                    const len = this.ctx.sampleRate * 2;
+                    this.noiseBuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+                    const d = this.noiseBuf.getChannelData(0);
+                    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+
+                    this.engFilter = this.ctx.createBiquadFilter();
+                    this.engFilter.type = 'lowpass';
+                    this.engFilter.frequency.value = 340;
+                    this.engGain = this.ctx.createGain();
+                    this.engGain.gain.value = 0;
+
+                    this.osc1 = this.ctx.createOscillator();
+                    this.osc1.type = 'sawtooth';
+                    this.osc2 = this.ctx.createOscillator();
+                    this.osc2.type = 'triangle';
+
+                    this.osc1.connect(this.engFilter);
+                    this.osc2.connect(this.engFilter);
+                    this.engFilter.connect(this.engGain);
+                    this.engGain.connect(this.master);
+                    this.osc1.start();
+                    this.osc2.start();
+
+                    const nSrc = this.ctx.createBufferSource();
+                    nSrc.buffer = this.noiseBuf;
+                    nSrc.loop = true;
+                    const nFil = this.ctx.createBiquadFilter();
+                    nFil.type = 'bandpass';
+                    nFil.frequency.value = 1100;
+                    this.nitroGain = this.ctx.createGain();
+                    this.nitroGain.gain.value = 0;
+                    nSrc.connect(nFil);
+                    nFil.connect(this.nitroGain);
+                    this.nitroGain.connect(this.master);
+                    nSrc.start();
+
+                    this.ready = true;
+                } catch (e) {}
+            },
+
+            setMuted(m) {
+                this.muted = m;
+                if (this.master && this.ctx) {
+                    this.master.gain.setTargetAtTime(m ? 0 : 0.4, this.ctx.currentTime, 0.04);
+                }
+            },
+
+            updateEngine(speedRatio, engineType, isNitro, gasPressed, active) {
+                if (!this.ready || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                if (!active) {
+                    this.engGain.gain.setTargetAtTime(0, now, 0.08);
+                    this.nitroGain.gain.setTargetAtTime(0, now, 0.06);
+                    return;
+                }
+                const r = Math.min(1.2, Math.max(0.05, speedRatio + (gasPressed ? 0.16 : 0)));
+                let f = 60, mult = 2.0, cut = 400;
+                if (engineType === 'f1') {
+                    f = 130 + r * 240; mult = 2.5; cut = 700 + r * 1600;
+                } else if (engineType === 'v8') {
+                    f = 38 + r * 76; mult = 1.5; cut = 260 + r * 650;
+                } else if (engineType === 'bike') {
+                    f = 95 + r * 185; mult = 2.2; cut = 550 + r * 1200;
+                } else if (engineType === 'turbo') {
+                    f = 78 + r * 155; mult = 2.4; cut = 450 + r * 1400;
+                } else {
+                    f = 54 + r * 98; mult = 1.8; cut = 320 + r * 800;
+                }
+                if (isNitro) f *= 1.25;
+
+                this.osc1.frequency.setTargetAtTime(f, now, 0.04);
+                this.osc2.frequency.setTargetAtTime(f * mult, now, 0.04);
+                this.engFilter.frequency.setTargetAtTime(cut, now, 0.05);
+                this.engGain.gain.setTargetAtTime(0.13 + r * 0.11, now, 0.05);
+                this.nitroGain.gain.setTargetAtTime(isNitro ? 0.3 : 0, now, 0.05);
+            },
+
+            playSFX(type) {
+                if (!this.ready || this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                if (type === 'coin') {
+                    const o = this.ctx.createOscillator();
+                    o.type = 'sine';
+                    o.frequency.setValueAtTime(880, now);
+                    o.frequency.setValueAtTime(1320, now + 0.05);
+                    const g = this.ctx.createGain();
+                    g.gain.setValueAtTime(0.22, now);
+                    g.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+                    o.connect(g); g.connect(this.master);
+                    o.start(now); o.stop(now + 0.18);
+                } else if (type === 'diamond') {
+                    [1046, 1318, 1568].forEach((freq, i) => {
+                        const o = this.ctx.createOscillator();
+                        o.type = 'triangle';
+                        o.frequency.setValueAtTime(freq, now + i * 0.04);
+                        const g = this.ctx.createGain();
+                        g.gain.setValueAtTime(0.22, now + i * 0.04);
+                        g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.04 + 0.2);
+                        o.connect(g); g.connect(this.master);
+                        o.start(now + i * 0.04); o.stop(now + i * 0.04 + 0.22);
+                    });
+                } else if (type === 'fuel') {
+                    [320, 440, 580].forEach((freq, i) => {
+                        const o = this.ctx.createOscillator();
+                        o.type = 'sine';
+                        o.frequency.setValueAtTime(freq, now + i * 0.06);
+                        const g = this.ctx.createGain();
+                        g.gain.setValueAtTime(0.28, now + i * 0.06);
+                        g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + 0.14);
+                        o.connect(g); g.connect(this.master);
+                        o.start(now + i * 0.06); o.stop(now + i * 0.06 + 0.15);
+                    });
+                } else if (type === 'stunt' || type === 'airdrop') {
+                    [523, 659, 784, 1046].forEach((freq, i) => {
+                        const o = this.ctx.createOscillator();
+                        o.type = 'triangle';
+                        o.frequency.setValueAtTime(freq, now + i * 0.06);
+                        const g = this.ctx.createGain();
+                        g.gain.setValueAtTime(0.28, now + i * 0.06);
+                        g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + 0.26);
+                        o.connect(g); g.connect(this.master);
+                        o.start(now + i * 0.06); o.stop(now + i * 0.06 + 0.28);
+                    });
+                } else if (type === 'land') {
+                    const o = this.ctx.createOscillator();
+                    o.type = 'sine';
+                    o.frequency.setValueAtTime(95, now);
+                    o.frequency.exponentialRampToValueAtTime(32, now + 0.14);
+                    const g = this.ctx.createGain();
+                    g.gain.setValueAtTime(0.45, now);
+                    g.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+                    o.connect(g); g.connect(this.master);
+                    o.start(now); o.stop(now + 0.18);
+                } else if (type === 'explosion' || type === 'crash') {
+                    const o = this.ctx.createOscillator();
+                    o.type = 'sawtooth';
+                    o.frequency.setValueAtTime(100, now);
+                    o.frequency.exponentialRampToValueAtTime(20, now + 0.45);
+                    const g = this.ctx.createGain();
+                    g.gain.setValueAtTime(0.75, now);
+                    g.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+                    o.connect(g); g.connect(this.master);
+                    o.start(now); o.stop(now + 0.52);
+
+                    const n = this.ctx.createBufferSource();
+                    n.buffer = this.noiseBuf;
+                    const f = this.ctx.createBiquadFilter();
+                    f.type = 'lowpass';
+                    f.frequency.setValueAtTime(1600, now);
+                    f.frequency.exponentialRampToValueAtTime(140, now + 0.5);
+                    const ng = this.ctx.createGain();
+                    ng.gain.setValueAtTime(0.7, now);
+                    ng.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+                    n.connect(f); f.connect(ng); ng.connect(this.master);
+                    n.start(now); n.stop(now + 0.56);
+                } else if (type === 'beep') {
+                    const o = this.ctx.createOscillator();
+                    o.type = 'square';
+                    o.frequency.setValueAtTime(760, now);
+                    const g = this.ctx.createGain();
+                    g.gain.setValueAtTime(0.12, now);
+                    g.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+                    o.connect(g); g.connect(this.master);
+                    o.start(now); o.stop(now + 0.09);
+                }
+            }
+        };
+
+        // ============================================================
+        // 3. PROCEDURAL TERRAIN & TRACK OBJECTS
+        // ============================================================
+        function getTerrainY(x, mapId) {
+            if (x < 160) return 380; // Flat starting pad
+            const d = (x - 160) / 100; // Distance factor
+            const diff = Math.min(2.3, 1 + d * 0.015); // Progressive hill steepness
+
+            if (mapId === 'bermuda') {
+                return 380
+                    - Math.sin(d * 0.55) * 58 * diff
+                    - Math.sin(d * 1.25 + 1.2) * 28 * Math.min(1.6, diff)
+                    - Math.cos(d * 0.22) * 45;
+            } else if (mapId === 'kalahari') {
+                return 380
+                    - Math.sin(d * 0.48) * 70 * diff
+                    - Math.abs(Math.sin(d * 0.95)) * 42 * Math.min(1.6, diff)
+                    - Math.sin(d * 2.1) * 12;
+            } else if (mapId === 'circuit') {
+                // Smooth fast circuit with periodic mega launch ramps
+                const rampWave = Math.pow(Math.max(0, Math.sin(d * 0.35)), 4) * 115;
+                return 380
+                    - Math.sin(d * 0.28) * 42 * Math.min(1.5, diff)
+                    - rampWave;
+            } else if (mapId === 'purgatory') {
+                return 380 - Math.sin(d * 0.62) * 76 * diff - Math.cos(d * 1.45) * 34 * Math.min(1.7, diff) - Math.sin(d * 0.18) * 55;
+            } else if (mapId === 'alpine') {
+                return 380 - Math.sin(d * 0.42) * 52 * diff - Math.sin(d * 1.18) * 24 - Math.pow(Math.max(0, Math.sin(d * 0.2)), 3) * 70;
+            } else if (mapId === 'neon') {
+                return 380 - Math.sin(d * 0.7) * 42 * diff - Math.sin(d * 1.55) * 18 - Math.sin(d * 0.12) * 66;
+            } else if (mapId === 'volcano') {
+                return 380 - Math.abs(Math.sin(d * 0.38)) * 78 * diff - Math.sin(d * 1.3) * 25 - Math.sin(d * 0.09) * 42;
+            } else if (mapId === 'jungle') {
+                return 380 - Math.sin(d * 0.5) * 56 * diff - Math.sin(d * 1.06 + 1.2) * 34 - Math.cos(d * 0.16) * 38;
+            } else if (mapId === 'harbor') {
+                return 380 - Math.sin(d * 0.3) * 32 * diff - Math.pow(Math.max(0, Math.sin(d * 0.82)), 4) * 88 - Math.sin(d * 1.8) * 8;
+            } else {
+                // Wasteland canyon: rough, broken ridges and steep drops.
+                return 380 - Math.abs(Math.sin(d * 0.54)) * 72 * diff - Math.sin(d * 1.6) * 28 - Math.cos(d * 0.2) * 46;
+            }
+        }
+
+        function getTerrainNormal(x, mapId) {
+            const dx = 6;
+            const y1 = getTerrainY(x - dx, mapId);
+            const y2 = getTerrainY(x + dx, mapId);
+            const tx = 2 * dx;
+            const ty = y2 - y1;
+            const len = Math.hypot(tx, ty);
+            // Upward normal (since Y increases downward in Canvas)
+            return { nx: ty / len, ny: -tx / len, tx: tx / len, ty: ty / len, slopeAngle: Math.atan2(ty, tx) };
+        }
+
+        // ============================================================
+        // 4. HIGH-DETAIL 2.5D VEHICLE CANVAS RENDERER (ALL 7 VEHICLES)
+        // ============================================================
+        function drawWheelDetailed(ctx, x, y, r, rot, vId) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(rot);
+
+            // Outer Tire
+            ctx.beginPath();
+            ctx.arc(0, 0, r, 0, Math.PI * 2);
+            ctx.fillStyle = '#11141a';
+            ctx.fill();
+
+            // Knobby Treads for Off-road vehicles
+            if (vId === 'monster' || vId === 'jeep' || vId === 'shirou') {
+                ctx.strokeStyle = '#090b10';
+                ctx.lineWidth = vId === 'monster' ? 5 : 3;
+                const lugs = vId === 'monster' ? 14 : 12;
+                for (let i = 0; i < lugs; i++) {
+                    const a = (i / lugs) * Math.PI * 2;
+                    ctx.beginPath();
+                    ctx.moveTo(Math.cos(a) * (r - 2), Math.sin(a) * (r - 2));
+                    ctx.lineTo(Math.cos(a) * (r + (vId === 'monster' ? 3.5 : 2)), Math.sin(a) * (r + (vId === 'monster' ? 3.5 : 2)));
+                    ctx.stroke();
+                }
+            }
+
+            // Glowing Sidewall Ring (Cobra Red, Shirou Neon Green, F1 Green/White)
+            if (vId === 'cobra' || vId === 'shirou' || vId === 'f1') {
+                ctx.beginPath();
+                ctx.arc(0, 0, r * 0.78, 0, Math.PI * 2);
+                ctx.strokeStyle = vId === 'cobra' ? '#ef4444' : (vId === 'shirou' ? '#4ade80' : '#22c55e');
+                ctx.lineWidth = 2.6;
+                ctx.stroke();
+            }
+
+            // Inner Rim Base
+            ctx.beginPath();
+            ctx.arc(0, 0, r * 0.62, 0, Math.PI * 2);
+            ctx.fillStyle = vId === 'gt3' ? '#1e293b' : '#cbd5e1';
+            ctx.fill();
+
+            // Red Brake Caliper behind spokes
+            if (vId === 'cobra' || vId === 'gt3' || vId === 'f1') {
+                ctx.beginPath();
+                ctx.arc(r * 0.2, -r * 0.15, r * 0.22, 0, Math.PI * 2);
+                ctx.fillStyle = '#ef4444';
+                ctx.fill();
+            }
+
+            // Alloy Spokes
+            const spokes = vId === 'shirou' ? 8 : 5;
+            ctx.strokeStyle = vId === 'gt3' ? '#fbbf24' : '#334155';
+            ctx.lineWidth = vId === 'monster' ? 4 : 2.5;
+            for (let i = 0; i < spokes; i++) {
+                const a = (i / spokes) * Math.PI * 2;
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.lineTo(Math.cos(a) * r * 0.6, Math.sin(a) * r * 0.6);
+                ctx.stroke();
+            }
+
+            // Center Hubcap
+            ctx.beginPath();
+            ctx.arc(0, 0, r * 0.18, 0, Math.PI * 2);
+            ctx.fillStyle = '#f8fafc';
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        function drawCoilSpring(ctx, x1, y1, x2, y2, color) {
+            const dx = x2 - x1;
+            const dy = y2 - y1;
+            const len = Math.hypot(dx, dy);
+            const ang = Math.atan2(dy, dx);
+            ctx.save();
+            ctx.translate(x1, y1);
+            ctx.rotate(ang);
+
+            // Hydraulic Strut Core
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(len, 0);
+            ctx.stroke();
+
+            // Zig-Zag Coil Spring
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 2.6;
+            ctx.beginPath();
+            const coils = 6;
+            for (let i = 0; i <= coils; i++) {
+                const px = (i / coils) * len;
+                const py = (i === 0 || i === coils) ? 0 : (i % 2 === 0 ? -6 : 6);
+                if (i === 0) ctx.moveTo(px, py);
+                else ctx.lineTo(px, py);
+            }
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        function drawDriver(ctx, x, y, vId, headBob) {
+            ctx.save();
+            ctx.translate(x, y + headBob);
+
+            // Torso
+            ctx.fillStyle = vId === 'f1' ? '#dc2626' : (vId === 'jeep' ? '#3f6212' : '#1e293b');
+            ctx.beginPath();
+            ctx.roundRect(-8, -14, 16, 18, 5);
+            ctx.fill();
+
+            // Helmet / Head
+            ctx.beginPath();
+            ctx.arc(1, -22, 10, 0, Math.PI * 2);
+            ctx.fillStyle = vId === 'f1' ? '#ffffff' : (vId === 'shirou' ? '#111827' : '#f59e0b');
+            ctx.fill();
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 1.8;
+            ctx.stroke();
+
+            // Visor
+            ctx.fillStyle = vId === 'shirou' ? '#4ade80' : '#38bdf8';
+            ctx.beginPath();
+            ctx.roundRect(3, -26, 9, 6, 3);
+            ctx.fill();
+
+            // Flowing FF Red Bandana Tail
+            ctx.strokeStyle = '#ef4444';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(-8, -22);
+            ctx.quadraticCurveTo(-18, -24 + headBob * 1.5, -24, -18);
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        function drawVehicleBody(ctx, v, wheelRot, rearComp, frontComp, isNitro, headBob, isNight) {
+            const halfWB = v.wheelBase / 2;
+            const rWheelY = v.suspRest - rearComp;
+            const fWheelY = v.suspRest - frontComp;
+
+            // Animated Suspension Springs
+            const springColor = v.id === 'monster' || v.id === 'armored' ? '#facc15' : (v.id === 'shirou' ? '#4ade80' : (v.id === 'buggy' ? '#38bdf8' : '#ef4444'));
+            drawCoilSpring(ctx, -halfWB, -2, -halfWB, rWheelY, springColor);
+            drawCoilSpring(ctx, halfWB, -2, halfWB, fWheelY, springColor);
+
+            // Night Volumetric Headlight Beam
+            if (isNight) {
+                ctx.save();
+                const grad = ctx.createLinearGradient(halfWB + 15, -14, halfWB + 290, 20);
+                grad.addColorStop(0, 'rgba(254, 249, 195, 0.52)');
+                grad.addColorStop(1, 'rgba(254, 249, 195, 0)');
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.moveTo(halfWB + 16, -16);
+                ctx.lineTo(halfWB + 290, -58);
+                ctx.lineTo(halfWB + 290, 48);
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+            }
+
+            // Nitro Exhaust Flame
+            if (isNitro) {
+                ctx.save();
+                const flLen = 28 + Math.random() * 24;
+                const fGrad = ctx.createLinearGradient(-halfWB - 18, -4, -halfWB - 18 - flLen, -4);
+                fGrad.addColorStop(0, '#ffffff');
+                fGrad.addColorStop(0.35, '#38bdf8');
+                fGrad.addColorStop(1, 'rgba(239, 68, 68, 0)');
+                ctx.fillStyle = fGrad;
+                ctx.beginPath();
+                ctx.moveTo(-halfWB - 16, -9);
+                ctx.lineTo(-halfWB - 16 - flLen, -4);
+                ctx.lineTo(-halfWB - 16, 2);
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+            }
+
+            // Stylized Driver
+            const driverPos = {
+                cobra: [-6, -12],
+                monster: [-4, -36],
+                shirou: [-4, -22],
+                jeep: [-8, -24],
+                pickup: [-8, -24],
+                f1: [-2, -8],
+                gt3: [-4, -14],
+                buggy: [-6, -25],
+                armored: [-8, -31],
+                muscle: [-6, -14]
+            }[v.id];
+            drawDriver(ctx, driverPos[0], driverPos[1], v.id, headBob);
+
+            // --- VEHICLE-SPECIFIC ULTRA-DETAILED 2.5D SIDE PROFILE ---
+            ctx.save();
+            if (v.id === 'cobra') {
+                // FF COBRA SPORTS (Black & Fiery Red/White Convertible)
+                const g = ctx.createLinearGradient(0, -28, 0, 10);
+                g.addColorStop(0, '#27272a');
+                g.addColorStop(0.55, '#09090b');
+                g.addColorStop(1, '#18181b');
+                ctx.fillStyle = g;
+                ctx.beginPath();
+                ctx.moveTo(-62, 2);
+                ctx.lineTo(-58, -18);
+                ctx.lineTo(-22, -20);
+                ctx.lineTo(14, -20);
+                ctx.lineTo(54, -14);
+                ctx.lineTo(66, -2);
+                ctx.lineTo(62, 6);
+                ctx.lineTo(-58, 6);
+                ctx.closePath();
+                ctx.fill();
+
+                // Fiery Red Side Trim & Cobra Accent
+                ctx.fillStyle = '#ef4444';
+                ctx.beginPath();
+                ctx.moveTo(-58, -16);
+                ctx.lineTo(-24, -18);
+                ctx.lineTo(-6, -6);
+                ctx.lineTo(-56, -6);
+                ctx.closePath();
+                ctx.fill();
+
+                // White Racing Stripe
+                ctx.fillStyle = '#f8fafc';
+                ctx.fillRect(-10, -14, 34, 4);
+
+                // Sleek Windshield
+                ctx.strokeStyle = '#38bdf8';
+                ctx.lineWidth = 3.5;
+                ctx.beginPath();
+                ctx.moveTo(14, -19);
+                ctx.lineTo(2, -34);
+                ctx.stroke();
+
+                // Rear Spoiler
+                ctx.fillStyle = '#dc2626';
+                ctx.fillRect(-66, -26, 16, 4);
+                ctx.fillStyle = '#18181b';
+                ctx.fillRect(-58, -22, 4, 6);
+
+                // Glowing Headlight & Taillight
+                ctx.fillStyle = '#fef08a';
+                ctx.fillRect(58, -10, 7, 5);
+                ctx.fillStyle = '#ff1e2d';
+                ctx.fillRect(-62, -13, 5, 5);
+
+            } else if (v.id === 'monster') {
+                // FF MONSTER TRUCK (Vibrant Red Lifted 4x4 + Bullbar + Roll Cage)
+                const g = ctx.createLinearGradient(0, -56, 0, -12);
+                g.addColorStop(0, '#ef4444');
+                g.addColorStop(0.55, '#b91c1c');
+                g.addColorStop(1, '#7f1d1d');
+
+                // Heavy Black Under-Chassis Frame
+                ctx.fillStyle = '#18181b';
+                ctx.fillRect(-48, -16, 96, 12);
+
+                // Red Jeep Body
+                ctx.fillStyle = g;
+                ctx.beginPath();
+                ctx.roundRect(-58, -42, 118, 28, 6);
+                ctx.fill();
+
+                // Roll Cage & Windshield
+                ctx.strokeStyle = '#e2e8f0';
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.moveTo(-42, -42);
+                ctx.lineTo(-28, -64);
+                ctx.lineTo(14, -64);
+                ctx.lineTo(24, -42);
+                ctx.stroke();
+
+                // Chrome Front Bullbar
+                ctx.strokeStyle = '#f1f5f9';
+                ctx.lineWidth = 4.5;
+                ctx.beginPath();
+                ctx.moveTo(58, -14);
+                ctx.lineTo(68, -28);
+                ctx.lineTo(58, -36);
+                ctx.stroke();
+
+                // Headlight
+                ctx.fillStyle = '#fef08a';
+                ctx.beginPath();
+                ctx.arc(59, -30, 5, 0, Math.PI * 2);
+                ctx.fill();
+
+            } else if (v.id === 'shirou') {
+                // FF SHIROU BIKE (Matte Black & Neon-Green Stunt Motorbike)
+                // Neon Green Tubular Crash Cage Frame
+                ctx.strokeStyle = '#22c55e';
+                ctx.lineWidth = 5;
+                ctx.beginPath();
+                ctx.moveTo(-36, 4);
+                ctx.lineTo(-10, -24);
+                ctx.lineTo(24, -22);
+                ctx.lineTo(36, 4);
+                ctx.lineTo(-10, 4);
+                ctx.closePath();
+                ctx.stroke();
+
+                // Matte Black Tank & Fairing
+                ctx.fillStyle = '#111827';
+                ctx.beginPath();
+                ctx.moveTo(-44, -20);
+                ctx.lineTo(-14, -22);
+                ctx.lineTo(10, -34);
+                ctx.lineTo(36, -24);
+                ctx.lineTo(18, -10);
+                ctx.lineTo(-34, -12);
+                ctx.closePath();
+                ctx.fill();
+
+                // Purple & Neon-Green Graffiti Accent
+                ctx.fillStyle = '#a855f7';
+                ctx.fillRect(-2, -28, 18, 6);
+                ctx.fillStyle = '#4ade80';
+                ctx.fillRect(10, -24, 16, 4);
+
+                // Handlebars & Headlight Cowl
+                ctx.strokeStyle = '#e2e8f0';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(18, -30);
+                ctx.lineTo(14, -44);
+                ctx.stroke();
+                ctx.fillStyle = '#fef08a';
+                ctx.fillRect(32, -26, 7, 5);
+
+            } else if (v.id === 'jeep') {
+                // FF MILITARY JEEP (Olive Drab + White Star + Khaki Canvas Frame)
+                const g = ctx.createLinearGradient(0, -34, 0, 6);
+                g.addColorStop(0, '#65a30d');
+                g.addColorStop(0.5, '#4d7c0f');
+                g.addColorStop(1, '#365314');
+                ctx.fillStyle = g;
+                ctx.beginPath();
+                ctx.roundRect(-54, -28, 108, 28, 4);
+                ctx.fill();
+
+                // Khaki Canvas Top Frame
+                ctx.strokeStyle = '#d6d3d1';
+                ctx.lineWidth = 3.5;
+                ctx.beginPath();
+                ctx.moveTo(-50, -28);
+                ctx.lineTo(-46, -50);
+                ctx.lineTo(14, -50);
+                ctx.lineTo(20, -28);
+                ctx.stroke();
+                ctx.fillStyle = '#a8a29e';
+                ctx.fillRect(-48, -53, 64, 6);
+
+                // Iconic White Military Star Emblem
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 16px Inter';
+                ctx.textAlign = 'center';
+                ctx.fillText('★', -22, -9);
+
+                // Front Bumper & Headlight
+                ctx.fillStyle = '#1f2937';
+                ctx.fillRect(52, -10, 10, 10);
+                ctx.fillStyle = '#fef9c3';
+                ctx.fillRect(52, -22, 5, 7);
+
+            } else if (v.id === 'pickup') {
+                // FF BLUE PICKUP (Steel-Blue Truck + Open Cargo Bed)
+                const g = ctx.createLinearGradient(0, -38, 0, 8);
+                g.addColorStop(0, '#3b82f6');
+                g.addColorStop(0.55, '#1d4ed8');
+                g.addColorStop(1, '#1e3a8a');
+                ctx.fillStyle = g;
+
+                // Main Truck Body & Open Rear Cargo Bed
+                ctx.beginPath();
+                ctx.moveTo(-64, 4);
+                ctx.lineTo(-64, -22);
+                ctx.lineTo(-14, -22);
+                ctx.lineTo(-14, -44);
+                ctx.lineTo(22, -44);
+                ctx.lineTo(34, -24);
+                ctx.lineTo(64, -20);
+                ctx.lineTo(64, 4);
+                ctx.closePath();
+                ctx.fill();
+
+                // Cab Window
+                ctx.fillStyle = '#0f172a';
+                ctx.beginPath();
+                ctx.moveTo(-10, -40);
+                ctx.lineTo(19, -40);
+                ctx.lineTo(28, -24);
+                ctx.lineTo(-10, -24);
+                ctx.closePath();
+                ctx.fill();
+
+                // Silver Trim & Headlight
+                ctx.fillStyle = '#cbd5e1';
+                ctx.fillRect(-62, -6, 124, 3);
+                ctx.fillStyle = '#fef08a';
+                ctx.fillRect(58, -16, 6, 7);
+
+            } else if (v.id === 'f1') {
+                // F1 RED RACER (Glossy Crimson Formula 1 + White Wings)
+                const g = ctx.createLinearGradient(0, -26, 0, 8);
+                g.addColorStop(0, '#ff2a2a');
+                g.addColorStop(0.55, '#dc2626');
+                g.addColorStop(1, '#7f1d1d');
+                ctx.fillStyle = g;
+
+                // Long Aerodynamic F1 Nose & Airbox
+                ctx.beginPath();
+                ctx.moveTo(-62, 4);
+                ctx.lineTo(-56, -18);
+                ctx.lineTo(-22, -26);
+                ctx.lineTo(-8, -26);
+                ctx.lineTo(4, -14);
+                ctx.lineTo(68, -4);
+                ctx.lineTo(68, 4);
+                ctx.closePath();
+                ctx.fill();
+
+                // Tall White Rear Wing
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(-68, -32, 16, 18);
+                ctx.fillStyle = '#dc2626';
+                ctx.fillRect(-68, -26, 16, 4);
+
+                // White Front Wing
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(54, 0, 22, 6);
+
+                // Yellow Racing Shield Emblem
+                ctx.fillStyle = '#facc15';
+                ctx.fillRect(14, -12, 8, 8);
+
+            } else if (v.id === 'buggy') {
+                // FF DESERT BUGGY — open-frame blue rally buggy.
+                ctx.fillStyle = '#0f172a'; ctx.fillRect(-56, -12, 112, 12);
+                ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 6;
+                ctx.beginPath(); ctx.moveTo(-52, -12); ctx.lineTo(-42, -48); ctx.lineTo(30, -48); ctx.lineTo(55, -12); ctx.stroke();
+                const bg = ctx.createLinearGradient(0, -30, 0, 6);
+                bg.addColorStop(0, '#7dd3fc'); bg.addColorStop(1, '#0369a1'); ctx.fillStyle = bg;
+                ctx.beginPath(); ctx.moveTo(-56, 3); ctx.lineTo(-48, -20); ctx.lineTo(-18, -30); ctx.lineTo(30, -26); ctx.lineTo(57, -8); ctx.lineTo(54, 5); ctx.closePath(); ctx.fill();
+                ctx.fillStyle = '#0f172a'; ctx.fillRect(-6, -28, 30, 10);
+                ctx.fillStyle = '#fef08a'; ctx.fillRect(48, -12, 8, 6);
+            } else if (v.id === 'armored') {
+                // FF ARMORED 4X4 — reinforced tactical truck silhouette.
+                const ag = ctx.createLinearGradient(0, -48, 0, 8);
+                ag.addColorStop(0, '#a3a3a3'); ag.addColorStop(.35, '#4b5563'); ag.addColorStop(1, '#111827'); ctx.fillStyle = ag;
+                ctx.beginPath(); ctx.moveTo(-62, 5); ctx.lineTo(-58, -28); ctx.lineTo(-35, -48); ctx.lineTo(30, -48); ctx.lineTo(52, -25); ctx.lineTo(65, -18); ctx.lineTo(65, 5); ctx.closePath(); ctx.fill();
+                ctx.fillStyle = '#111827'; ctx.fillRect(-26, -39, 48, 16);
+                ctx.strokeStyle = '#d1d5db'; ctx.lineWidth = 3; ctx.strokeRect(-58, -28, 115, 30);
+                ctx.fillStyle = '#facc15'; ctx.fillRect(53, -15, 8, 7);
+                ctx.fillStyle = '#22c55e'; ctx.font = 'bold 13px Inter'; ctx.textAlign = 'center'; ctx.fillText('R', 0, -8);
+            } else if (v.id === 'muscle') {
+                // FF NIGHT MUSCLE — black street coupe with red nitro stripe.
+                const mg = ctx.createLinearGradient(0, -34, 0, 8);
+                mg.addColorStop(0, '#991b1b'); mg.addColorStop(.42, '#27272a'); mg.addColorStop(1, '#09090b'); ctx.fillStyle = mg;
+                ctx.beginPath(); ctx.moveTo(-66, 5); ctx.lineTo(-61, -17); ctx.lineTo(-30, -24); ctx.lineTo(-12, -42); ctx.lineTo(26, -40); ctx.lineTo(48, -19); ctx.lineTo(67, -12); ctx.lineTo(65, 6); ctx.closePath(); ctx.fill();
+                ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.moveTo(-10, -37); ctx.lineTo(22, -36); ctx.lineTo(39, -19); ctx.lineTo(-20, -20); ctx.closePath(); ctx.fill();
+                ctx.fillStyle = '#ef4444'; ctx.fillRect(-48, -17, 82, 5); ctx.fillRect(-62, 1, 28, 4);
+                ctx.fillStyle = '#fef08a'; ctx.fillRect(59, -12, 7, 6);
+            } else {
+                // GOLD GT3 SUPERCAR (Metallic Gold & Carbon-Black Widebody)
+                const g = ctx.createLinearGradient(0, -28, 0, 8);
+                g.addColorStop(0, '#fef08a');
+                g.addColorStop(0.45, '#eab308');
+                g.addColorStop(1, '#a16207');
+                ctx.fillStyle = g;
+
+                ctx.beginPath();
+                ctx.moveTo(-64, 4);
+                ctx.lineTo(-60, -18);
+                ctx.lineTo(-26, -24);
+                ctx.lineTo(12, -26);
+                ctx.lineTo(42, -16);
+                ctx.lineTo(66, -4);
+                ctx.lineTo(64, 6);
+                ctx.closePath();
+                ctx.fill();
+
+                // Carbon Cabin Canopy
+                ctx.fillStyle = '#090d16';
+                ctx.beginPath();
+                ctx.moveTo(-24, -22);
+                ctx.lineTo(10, -24);
+                ctx.lineTo(28, -14);
+                ctx.lineTo(-24, -14);
+                ctx.closePath();
+                ctx.fill();
+
+                // Large Black Swan-Neck GT3 Rear Wing
+                ctx.fillStyle = '#090d16';
+                ctx.fillRect(-62, -28, 5, 12);
+                ctx.fillRect(-70, -32, 20, 5);
+
+                // Carbon Diffuser & Headlight
+                ctx.fillStyle = '#18181b';
+                ctx.fillRect(-64, 0, 18, 6);
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(56, -10, 8, 4);
+            }
+            ctx.restore();
+
+            // Draw Front & Rear Spinning Wheels
+            drawWheelDetailed(ctx, -halfWB, rWheelY, v.wheelRadius, wheelRot, v.id);
+            drawWheelDetailed(ctx, halfWB, fWheelY, v.wheelRadius, wheelRot, v.id);
+        }
+
+        // ============================================================
+        // 5. GARAGE UI SETUP & LIVE CANVAS THUMBNAILS
+        // ============================================================
+        function buildGarageUI() {
+            // Vehicle Strip
+            const strip = document.getElementById('vehicle-strip');
+            strip.innerHTML = '';
+            VEHICLES.forEach((v, idx) => {
+                const card = document.createElement('div');
+                const unlocked = saveData.unlockedVehicles.includes(v.id) || idx === 0;
+                card.className = `veh-thumb ${idx === selectedVehicleIdx ? 'active' : ''} ${unlocked ? '' : 'is-locked'}`;
+                card.onclick = () => selectVehicle(idx);
+
+                const c = document.createElement('canvas');
+                c.width = 160;
+                c.height = 70;
+                const ctx = c.getContext('2d');
+                ctx.save();
+                ctx.translate(80, 40);
+                ctx.scale(0.65, 0.65);
+                drawVehicleBody(ctx, v, 0, 4, 4, false, 0, false);
+                ctx.restore();
+
+                const lbl = document.createElement('div');
+                lbl.className = 'veh-thumb-label ff-font';
+                lbl.textContent = v.name.replace('FF ', '');
+                const price = document.createElement('div');
+                price.className = 'veh-lock-price';
+                price.textContent = unlocked ? '✓ UNLOCKED' : `🔒 🪙 ${v.unlockCost.toLocaleString()}`;
+
+                card.appendChild(c);
+                card.appendChild(lbl);
+                card.appendChild(price);
+                strip.appendChild(card);
+            });
+
+            // Map Grid
+            const mGrid = document.getElementById('map-grid');
+            mGrid.innerHTML = '';
+            MAPS.forEach((m, idx) => {
+                const mc = document.createElement('div');
+                const unlocked = saveData.unlockedMaps.includes(m.id) || idx === 0;
+                mc.className = `map-card ${idx === selectedMapIdx ? 'active' : ''} ${unlocked ? '' : 'locked'}`;
+                mc.style.background = m.cardBg;
+                mc.onclick = () => selectMap(idx);
+                mc.innerHTML = `<div class="map-card-title ff-font">${m.name}</div><div class="map-card-sub">${m.sub}</div><span class="map-lock-price">${unlocked ? '✓ UNLOCKED' : `🔒 🪙 ${m.unlockCost.toLocaleString()}`}</span>`;
+                mGrid.appendChild(mc);
+            });
+
+            refreshGarageState();
+        }
+
+        function selectVehicle(idx) {
+            AudioSys.init();
+            const vehicle = VEHICLES[idx];
+            if (!vehicle) return;
+            if (!saveData.unlockedVehicles.includes(vehicle.id)) { unlockGarageItem('vehicle', idx); return; }
+            selectedVehicleIdx = idx;
+            document.querySelectorAll('.veh-thumb').forEach((el, i) => el.classList.toggle('active', i === idx));
+            refreshGarageState();
+        }
+
+        function selectMap(idx) {
+            AudioSys.init();
+            const map = MAPS[idx];
+            if (!map) return;
+            if (!saveData.unlockedMaps.includes(map.id)) { unlockGarageItem('map', idx); return; }
+            selectedMapIdx = idx;
+            document.querySelectorAll('.map-card').forEach((el, i) => el.classList.toggle('active', i === idx));
+            refreshGarageState();
+        }
+
+        async function unlockGarageItem(kind, idx) {
+            const item = kind === 'vehicle' ? VEHICLES[idx] : MAPS[idx];
+            const list = kind === 'vehicle' ? saveData.unlockedVehicles : saveData.unlockedMaps;
+            if (!item || list.includes(item.id)) return;
+            const cost = Number(item.unlockCost || 0);
+            if (saveData.coins < cost) { alert(`Not enough coins. You need 🪙 ${cost.toLocaleString()}.`); return; }
+            const button = document.querySelectorAll(kind === 'vehicle' ? '.veh-thumb' : '.map-card')[idx];
+            if (button) button.style.pointerEvents = 'none';
+            try {
+                let newBalance = null;
+                if (rgaParentConnected) {
+                    const result = await requestParentAction('RGA_HILL_SPEND', { amount: cost });
+                    if (!result || !result.ok) throw new Error(result?.message || 'Coin purchase could not be completed.');
+                    newBalance = Number(result.balance);
+                } else {
+                    newBalance = saveData.coins - cost;
+                }
+                saveData.coins = newBalance;
+                list.push(item.id);
+                if (kind === 'vehicle') selectedVehicleIdx = idx; else selectedMapIdx = idx;
+                persistSave();
+                buildGarageUI();
+                AudioSys.playSFX('coin');
+            } catch (err) {
+                alert(err.message || 'Unlock failed. Please try again.');
+                if (button) button.style.pointerEvents = '';
+            }
+        }
+
+        function setGameMode(mode) {
+            AudioSys.init();
+            gameMode = mode;
+            document.getElementById('mode-classic').className = `mode-pill ff-font ${mode === 'classic' ? 'active-classic' : ''}`;
+            document.getElementById('mode-zone').className = `mode-pill ff-font ${mode === 'zone' ? 'active-zone' : ''}`;
+        }
+
+        function buyUpgrade(key) {
+            AudioSys.init();
+            const lv = saveData.upgrades[key];
+            if (lv >= 5) return;
+            const cost = lv * 500;
+            if (saveData.coins >= cost) {
+                saveData.coins -= cost;
+                saveData.upgrades[key]++;
+                persistSave();
+                AudioSys.playSFX('coin');
+                refreshGarageState();
+            }
+        }
+
+        function refreshGarageState() {
+            const v = VEHICLES[selectedVehicleIdx];
+            const m = MAPS[selectedMapIdx];
+
+            document.getElementById('g-coins').textContent = saveData.coins.toLocaleString();
+            document.getElementById('g-diamonds').textContent = saveData.diamonds.toLocaleString();
+            document.getElementById('g-best').textContent = `${saveData.bestDist[m.id] || 0}m`;
+
+            document.getElementById('veh-tag-badge').textContent = v.tag;
+            document.getElementById('prev-name').textContent = v.name;
+            document.getElementById('prev-desc').textContent = v.desc;
+
+            const upg = saveData.upgrades;
+            document.getElementById('st-speed').style.width = `${Math.min(100, v.stats.speed + (upg.engine - 1) * 4)}%`;
+            document.getElementById('st-torque').style.width = `${Math.min(100, v.stats.torque + (upg.tires - 1) * 4)}%`;
+            document.getElementById('st-susp').style.width = `${Math.min(100, v.stats.susp + (upg.suspension - 1) * 4)}%`;
+            document.getElementById('st-fuel').style.width = `${Math.min(100, v.stats.fuel + (upg.nitro - 1) * 4)}%`;
+
+            // Render Upgrades Grid
+            const uGrid = document.getElementById('upgrade-grid');
+            const defs = [
+                { k: 'engine', label: 'ENGINE' },
+                { k: 'suspension', label: 'SUSPENSION' },
+                { k: 'tires', label: 'TIRES GRIP' },
+                { k: 'nitro', label: 'NITRO & FUEL' }
+            ];
+            uGrid.innerHTML = '';
+            defs.forEach(d => {
+                const lv = saveData.upgrades[d.k];
+                const cost = lv * 500;
+                const isMax = lv >= 5;
+                const card = document.createElement('div');
+                card.className = 'upg-card';
+                card.innerHTML = `
+                    <div class="upg-info">
+                        <strong class="ff-font">${d.label}</strong>
+                        <span>Lv.${lv} / 5</span>
+                    </div>
+                    <button class="upg-btn ff-font" ${isMax || saveData.coins < cost ? 'disabled' : ''} onclick="buyUpgrade('${d.k}')">
+                        ${isMax ? 'MAX' : '🪙 ' + cost}
+                    </button>
+                `;
+                uGrid.appendChild(card);
+            });
+        }
+
+        // ============================================================
+        // 6. GAME ENGINE STATE, TRACK SPAWNING & PHYSICS
+        // ============================================================
+        const canvas = document.getElementById('game-canvas');
+        const ctx = canvas.getContext('2d');
+        const prevCanvas = document.getElementById('preview-canvas');
+        const prevCtx = prevCanvas.getContext('2d');
+
+        let state = 'GARAGE'; // 'GARAGE' | 'PLAYING' | 'PAUSED' | 'GAMEOVER'
+        const keys = { gas: false, brake: false, nitro: false };
+
+        let car = null;
+        let items = [];       // coins, diamonds, fuel, airdrop, barrel
+        let particles = [];
+        let popups = [];
+        let nextSpawnX = 340;
+        let nextFuelX = 1100;
+        let nextAirdropX = 1900;
+        let nextBarrelX = 850;
+        let cam = { x: 0, y: 200, zoom: 1.0, shake: 0 };
+        let run = {
+            distMeters: 0,
+            coins: 0,
+            diamonds: 0,
+            flips: 0,
+            airTime: 0,
+            airRotAccum: 0,
+            wheelieTime: 0,
+            upsideDownTimer: 0,
+            zoneX: -480,
+            hp: 100,
+            slowMo: 1.0,
+            endReason: ''
+        };
+
+        function makeHillRunUuid() {
+            if (window.crypto && window.crypto.randomUUID) return window.crypto.randomUUID();
+            return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+                const r = Math.random() * 16 | 0;
+                return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+            });
+        }
+
+        function startRun() {
+            AudioSys.init();
+            rgaCurrentRunId = makeHillRunUuid();
+            const v = VEHICLES[selectedVehicleIdx];
+            const m = MAPS[selectedMapIdx];
+            const upg = saveData.upgrades;
+
+            const startY = getTerrainY(120, m.id) - v.suspRest - v.wheelRadius - 6;
+            car = {
+                x: 120,
+                y: startY,
+                vx: 0,
+                vy: 0,
+                angle: 0,
+                angVel: 0,
+                wheelRot: 0,
+                rearComp: 0,
+                frontComp: 0,
+                rearGrounded: false,
+                frontGrounded: false,
+                fuel: v.fuelCap + (upg.nitro - 1) * 10,
+                maxFuel: v.fuelCap + (upg.nitro - 1) * 10,
+                nitro: 100,
+                headBob: 0,
+                v: v
+            };
+
+            items = [];
+            particles = [];
+            popups = [];
+            nextSpawnX = 320;
+            nextFuelX = 1150;
+            nextAirdropX = 1850;
+            nextBarrelX = 780;
+
+            run = {
+                distMeters: 0,
+                coins: 0,
+                diamonds: 0,
+                flips: 0,
+                airTime: 0,
+                airRotAccum: 0,
+                wheelieTime: 0,
+                upsideDownTimer: 0,
+                zoneX: -520,
+                hp: 100,
+                slowMo: 1.0,
+                endReason: ''
+            };
+
+            cam.x = car.x + 120;
+            cam.y = car.y - 30;
+            cam.shake = 0;
+
+            state = 'PLAYING';
+            document.getElementById('garage-ui').style.display = 'none';
+            document.getElementById('pause-modal').style.display = 'none';
+            document.getElementById('result-modal').style.display = 'none';
+            document.getElementById('hud-ui').style.display = 'block';
+            document.getElementById('hp-row').style.display = gameMode === 'zone' ? 'flex' : 'none';
+        }
+
+        function exitToArena() {
+            state = 'GARAGE';
+            AudioSys.updateEngine(0, car?.v?.engineType || 'turbo', false, false, false);
+            if (window.parent !== window) window.parent.postMessage({ type: 'RGA_NITRO_EXIT' }, location.origin);
+            else window.location.href = './index.html';
+        }
+
+        function openGarage() {
+            state = 'GARAGE';
+            AudioSys.updateEngine(0, 'turbo', false, false, false);
+            document.getElementById('hud-ui').style.display = 'none';
+            document.getElementById('pause-modal').style.display = 'none';
+            document.getElementById('result-modal').style.display = 'none';
+            document.getElementById('garage-ui').style.display = 'flex';
+            refreshGarageState();
+        }
+
+        function togglePause() {
+            if (state === 'PLAYING') {
+                state = 'PAUSED';
+                AudioSys.updateEngine(0, 'turbo', false, false, false);
+                document.getElementById('pause-modal').style.display = 'flex';
+            } else if (state === 'PAUSED') {
+                state = 'PLAYING';
+                document.getElementById('pause-modal').style.display = 'none';
+            }
+        }
+
+        function cycleZoom() {
+            zoomMode = (zoomMode + 1) % 3;
+            document.getElementById('btn-zoom').textContent = `🔍 ${ZOOM_LABELS[zoomMode]}`;
+        }
+
+        function toggleMute() {
+            AudioSys.init();
+            AudioSys.setMuted(!AudioSys.muted);
+            document.getElementById('btn-sound').textContent = AudioSys.muted ? '🔇' : '🔊';
+        }
+
+        function addPopup(text, color = '#fde047') {
+            popups.push({
+                text,
+                color,
+                x: car.x,
+                y: car.y - 60,
+                vy: -55,
+                life: 1.35
+            });
+        }
+
+        function spawnParticles(x, y, count, color, speed = 150) {
+            for (let i = 0; i < count; i++) {
+                const a = Math.random() * Math.PI * 2;
+                const sp = (0.3 + Math.random() * 0.7) * speed;
+                particles.push({
+                    x, y,
+                    vx: Math.cos(a) * sp,
+                    vy: Math.sin(a) * sp - 40,
+                    size: 3 + Math.random() * 5,
+                    color,
+                    life: 0.4 + Math.random() * 0.45
+                });
+            }
+        }
+
+        function spawnTrackAhead() {
+            const mId = MAPS[selectedMapIdx].id;
+            const horizon = car.x + 1600;
+
+            // Coin & Diamond Arcs
+            while (nextSpawnX < horizon) {
+                const isDiamond = Math.random() < 0.2;
+                const count = isDiamond ? 3 : 5;
+                for (let i = 0; i < count; i++) {
+                    const ix = nextSpawnX + i * 44;
+                    const iy = getTerrainY(ix, mId) - 34 - Math.sin((i / (count - 1)) * Math.PI) * 28;
+                    items.push({ type: isDiamond ? 'diamond' : 'coin', x: ix, y: iy, taken: false });
+                }
+                nextSpawnX += 320 + Math.random() * 240;
+            }
+
+            // Fuel Jerry Cans every ~140-180m (1m = 7px -> ~1000-1250px)
+            while (nextFuelX < horizon) {
+                const fy = getTerrainY(nextFuelX, mId) - 24;
+                items.push({ type: 'fuel', x: nextFuelX, y: fy, taken: false });
+                nextFuelX += 1020 + Math.random() * 220;
+            }
+
+            // Explosive Red Oil Barrels
+            while (nextBarrelX < horizon) {
+                const by = getTerrainY(nextBarrelX, mId) - 20;
+                items.push({ type: 'barrel', x: nextBarrelX, y: by, taken: false });
+                nextBarrelX += 680 + Math.random() * 480;
+            }
+
+            // FF Airdrop Crates
+            while (nextAirdropX < horizon) {
+                const ay = getTerrainY(nextAirdropX, mId) - 22;
+                items.push({ type: 'airdrop', x: nextAirdropX, y: ay, taken: false });
+                nextAirdropX += 1750 + Math.random() * 600;
+            }
+
+            // Cleanup far behind
+            const cullX = car.x - 900;
+            if (items.length > 80) {
+                items = items.filter(it => !it.taken && it.x > cullX);
+            }
+        }
+
+        async function endRun(reason) {
+            if (state === 'GAMEOVER') return;
+            state = 'GAMEOVER';
+            run.endReason = reason;
+            run.slowMo = 0.25;
+            AudioSys.updateEngine(0, car.v.engineType, false, false, false);
+
+            const mId = MAPS[selectedMapIdx].id;
+            const prevBest = saveData.bestDist[mId] || 0;
+            let isNewRecord = false;
+            if (run.distMeters > prevBest) {
+                saveData.bestDist[mId] = run.distMeters;
+                isNewRecord = true;
+            }
+            let creditedCoins = run.coins;
+            if (rgaParentConnected) {
+                try {
+                    const result = await requestParentAction('RGA_HILL_AWARD', {
+                        runId: rgaCurrentRunId || ((crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now())),
+                        distance: run.distMeters,
+                        collected: run.coins
+                    });
+                    if (result && result.ok) {
+                        saveData.coins = Number(result.balance);
+                        creditedCoins = Number(result.awarded || 0);
+                    } else {
+                        creditedCoins = 0;
+                        console.warn('Race coin reward was not credited:', result?.message);
+                    }
+                } catch (e) { creditedCoins = 0; }
+            } else {
+                saveData.coins += run.coins;
+            }
+            saveData.diamonds += run.diamonds;
+            persistSave();
+
+            setTimeout(() => {
+                if (state !== 'GAMEOVER') return;
+                document.getElementById('hud-ui').style.display = 'none';
+                document.getElementById('result-modal').style.display = 'flex';
+                document.getElementById('res-title').textContent = reason;
+                document.getElementById('res-record').style.display = isNewRecord ? 'block' : 'none';
+                document.getElementById('res-dist').textContent = `${run.distMeters}m`;
+                document.getElementById('res-coins').textContent = `+${creditedCoins.toLocaleString()}`;
+                document.getElementById('res-flips').textContent = run.flips;
+                document.getElementById('res-best').textContent = `${saveData.bestDist[mId]}m`;
+            }, 950);
+        }
+
+        // ============================================================
+        // 7. TWO-WHEEL SPRING-DAMPER SUSPENSION PHYSICS (4 SUBSTEPS)
+        // ============================================================
+        function updatePhysics(dt) {
+            const v = car.v;
+            const m = MAPS[selectedMapIdx];
+            const upg = saveData.upgrades;
+
+            const engineMult = 1 + (upg.engine - 1) * 0.1;
+            const suspMult = 1 + (upg.suspension - 1) * 0.08;
+            const gripMult = m.gripMult * v.grip * (1 + (upg.tires - 1) * 0.08);
+            const isNitro = keys.nitro && car.nitro > 1 && car.fuel > 0;
+
+            // Fuel & Nitro Drain
+            if (car.fuel > 0) {
+                const drainRate = (keys.gas || keys.brake) ? 3.2 : 1.1;
+                car.fuel = Math.max(0, car.fuel - drainRate * dt);
+            } else if (Math.abs(car.vx) < 18) {
+                endRun('OUT OF FUEL!');
+                return;
+            }
+
+            if (isNitro) {
+                car.nitro = Math.max(0, car.nitro - 28 * dt);
+            } else {
+                car.nitro = Math.min(100, car.nitro + 6 * dt);
+            }
+
+            // Low Fuel Warning Beep
+            if (car.fuel < 22 && car.fuel > 0) {
+                AudioSys.beepTimer += dt;
+                if (AudioSys.beepTimer > 0.65) {
+                    AudioSys.beepTimer = 0;
+                    AudioSys.playSFX('beep');
+                }
+            }
+
+            const substeps = 4;
+            const sdt = dt / substeps;
+            const halfWB = v.wheelBase / 2;
+            const wasAirborne = !car.rearGrounded && !car.frontGrounded;
+
+            for (let s = 0; s < substeps; s++) {
+                const cosA = Math.cos(car.angle);
+                const sinA = Math.sin(car.angle);
+
+                // Gravity + Aerodynamic Downforce
+                car.vy += (m.gravity + Math.abs(car.vx) * v.downforce) * sdt;
+
+                // Evaluate Rear (-halfWB) and Front (+halfWB) Wheels
+                const wheels = [
+                    { lx: -halfWB, isRear: true },
+                    { lx: halfWB, isRear: false }
+                ];
+
+                let rG = false, fG = false;
+
+                for (let w of wheels) {
+                    // Anchor point on chassis
+                    const ax = car.x + w.lx * cosA;
+                    const ay = car.y + w.lx * sinA;
+
+                    // Maximum extended wheel center along chassis-down vector (-sinA, cosA)
+                    const downX = -sinA;
+                    const downY = cosA;
+                    const wx = ax + downX * v.suspRest;
+                    const wy = ay + downY * v.suspRest;
+
+                    const groundY = getTerrainY(wx, m.id);
+                    const pen = (wy + v.wheelRadius) - groundY;
+
+                    if (pen > 0) {
+                        const comp = Math.min(v.suspRest + 14, pen);
+                        if (w.isRear) { car.rearComp = comp; rG = true; }
+                        else { car.frontComp = comp; fG = true; }
+
+                        const norm = getTerrainNormal(wx, m.id);
+
+                        // Velocity of wheel attachment point
+                        const velX = car.vx - car.angVel * (wy - car.y);
+                        const velY = car.vy + car.angVel * (wx - car.x);
+                        const vn = velX * norm.nx + velY * norm.ny;
+
+                        // Spring-Damper Normal Force
+                        const springF = Math.max(0, comp * (v.suspStiff * suspMult) - vn * v.suspDamp);
+                        car.vx += norm.nx * springF * sdt;
+                        car.vy += norm.ny * springF * sdt;
+
+                        // Torque on chassis from spring force
+                        const rx = wx - car.x;
+                        const ry = wy - car.y;
+                        const torque = rx * (norm.ny * springF) - ry * (norm.nx * springF);
+                        car.angVel += (torque / 3200) * sdt;
+
+                        // Hard penetration floor clamp (prevents clipping)
+                        if (pen > v.suspRest + 4) {
+                            const excess = pen - (v.suspRest + 4);
+                            car.x += norm.nx * excess * 0.45;
+                            car.y += norm.ny * excess * 0.45;
+                        }
+
+                        // Drive / Brake Traction along terrain tangent
+                        if (car.fuel > 0) {
+                            const maxSpd = v.maxSpeed * engineMult * (isNitro ? 1.38 : 1.0);
+                            const vt = velX * norm.tx + velY * norm.ty;
+
+                            if (keys.gas || isNitro) {
+                                if (vt < maxSpd) {
+                                    const driveF = v.torque * engineMult * gripMult * (isNitro ? 1.55 : 1.0) * 0.52;
+                                    car.vx += norm.tx * driveF * sdt;
+                                    car.vy += norm.ty * driveF * sdt;
+                                    // Natural slight wheelie torque on rear wheel
+                                    if (w.isRear) car.angVel -= (v.id === 'shirou' ? 2.4 : 1.1) * sdt;
+                                }
+                            } else if (keys.brake) {
+                                if (vt > -280) {
+                                    const brakeF = -v.torque * 0.85 * gripMult * 0.5;
+                                    car.vx += norm.tx * brakeF * sdt;
+                                    car.vy += norm.ty * brakeF * sdt;
+                                }
+                            } else {
+                                // Rolling resistance
+                                car.vx *= (1 - 0.35 * sdt);
+                            }
+                        }
+                    } else {
+                        if (w.isRear) car.rearComp *= (1 - 12 * sdt);
+                        else car.frontComp *= (1 - 12 * sdt);
+                    }
+                }
+
+                car.rearGrounded = rG;
+                car.frontGrounded = fG;
+
+                // Mid-Air Stunt Pitch Control (Classic Hill Climb Feel!)
+                if (!rG && !fG) {
+                    if (keys.gas) car.angVel -= v.airPitch * sdt;
+                    if (keys.brake) car.angVel += v.airPitch * sdt;
+                }
+
+                // Air drag & angular damping
+                car.vx *= (1 - 0.14 * sdt);
+                car.angVel *= (1 - (rG || fG ? 3.2 : 0.85) * sdt);
+                car.angVel = Math.max(-7.5, Math.min(7.5, car.angVel));
+
+                car.x += car.vx * sdt;
+                car.y += car.vy * sdt;
+                car.angle += car.angVel * sdt;
+
+                // Keep left boundary
+                if (car.x < 60) { car.x = 60; car.vx = Math.max(0, car.vx); }
+            }
+
+            // Wheel Spin & Particles
+            car.wheelRot += (car.vx / v.wheelRadius) * dt;
+            car.headBob = Math.sin(performance.now() * 0.015) * 1.5 + Math.max(-5, Math.min(5, -car.vy * 0.012));
+
+            if ((car.rearGrounded || car.frontGrounded) && Math.abs(car.vx) > 120 && Math.random() < 0.45) {
+                spawnParticles(car.x - Math.cos(car.angle) * halfWB, car.y + v.suspRest + v.wheelRadius - 4, 1, m.particleColor, 90);
+            }
+
+            // Landing Detection & Stunt Scoring
+            const isAirborne = !car.rearGrounded && !car.frontGrounded;
+            if (isAirborne) {
+                run.airTime += dt;
+                run.airRotAccum += car.angVel * dt;
+            } else {
+                if (wasAirborne && run.airTime > 0.35) {
+                    AudioSys.playSFX('land');
+                    if (run.airTime > 1.0) {
+                        run.coins += 500;
+                        addPopup('BIG AIR +500!', '#38bdf8');
+                        AudioSys.playSFX('stunt');
+                    }
+                    const fullFlips = Math.floor(Math.abs(run.airRotAccum) / (Math.PI * 1.65));
+                    if (fullFlips >= 1) {
+                        const isBack = run.airRotAccum < 0;
+                        const bonus = fullFlips * 1000;
+                        run.coins += bonus;
+                        run.flips += fullFlips;
+                        addPopup(`${isBack ? 'BACKFLIP' : 'FRONTFLIP'} +${bonus}!`, '#fde047');
+                        AudioSys.playSFX('stunt');
+                    }
+                }
+                run.airTime = 0;
+                run.airRotAccum = 0;
+            }
+
+            // Wheelie Bonus
+            if (car.rearGrounded && !car.frontGrounded && car.vx > 140) {
+                run.wheelieTime += dt;
+                if (run.wheelieTime > 1.4) {
+                    run.wheelieTime = 0;
+                    run.coins += 300;
+                    addPopup('WHEELIE +300!', '#4ade80');
+                    AudioSys.playSFX('coin');
+                }
+            } else {
+                run.wheelieTime = 0;
+            }
+
+            // Driver Head Ground Check (Upside-Down Crash)
+            const headX = car.x + Math.sin(car.angle) * 34;
+            const headY = car.y - Math.cos(car.angle) * 34;
+            const headGround = getTerrainY(headX, m.id);
+            if (headY > headGround - 6) {
+                run.upsideDownTimer += dt;
+                if (run.upsideDownTimer > 0.4) {
+                    AudioSys.playSFX('crash');
+                    cam.shake = 16;
+                    spawnParticles(headX, headY, 22, '#ef4444', 220);
+                    endRun('DRIVER DOWN!');
+                    return;
+                }
+            } else {
+                run.upsideDownTimer = Math.max(0, run.upsideDownTimer - dt * 2);
+            }
+
+            // Track Items Collision
+            for (let it of items) {
+                if (it.taken) continue;
+                const d = Math.hypot(car.x - it.x, car.y - it.y);
+                if (d < 52) {
+                    it.taken = true;
+                    if (it.type === 'coin') {
+                        run.coins += 50;
+                        AudioSys.playSFX('coin');
+                        spawnParticles(it.x, it.y, 6, '#fde047', 110);
+                    } else if (it.type === 'diamond') {
+                        run.diamonds += 1;
+                        run.coins += 200;
+                        AudioSys.playSFX('diamond');
+                        addPopup('FF DIAMOND +200!', '#7dd3fc');
+                        spawnParticles(it.x, it.y, 10, '#38bdf8', 140);
+                    } else if (it.type === 'fuel') {
+                        car.fuel = car.maxFuel;
+                        AudioSys.playSFX('fuel');
+                        addPopup('FUEL FULL!', '#4ade80');
+                        spawnParticles(it.x, it.y, 12, '#ef4444', 130);
+                    } else if (it.type === 'airdrop') {
+                        run.coins += 1500;
+                        run.diamonds += 3;
+                        car.nitro = 100;
+                        AudioSys.playSFX('airdrop');
+                        addPopup('AIRDROP LOOT +1500!', '#fde047');
+                        spawnParticles(it.x, it.y, 24, '#f59e0b', 220);
+                        cam.shake = 8;
+                    } else if (it.type === 'barrel') {
+                        run.coins += 400;
+                        car.vx += 140;
+                        AudioSys.playSFX('explosion');
+                        addPopup('BARREL SMASH +400!', '#fb923c');
+                        spawnParticles(it.x, it.y, 28, '#f97316', 260);
+                        spawnParticles(it.x, it.y, 14, '#fef08a', 180);
+                        cam.shake = 14;
+                    }
+                }
+            }
+
+            // Blue Zone Survival Mode
+            if (gameMode === 'zone') {
+                const zoneSpeed = 230 + run.distMeters * 0.25;
+                run.zoneX += zoneSpeed * dt;
+                if (car.x - run.zoneX > 750) run.zoneX = car.x - 750;
+                if (car.x < run.zoneX) {
+                    run.hp = Math.max(0, run.hp - 26 * dt);
+                    if (run.hp <= 0) {
+                        AudioSys.playSFX('crash');
+                        endRun('BLUE ZONE ELIMINATED!');
+                        return;
+                    }
+                }
+            }
+
+            // Distance & Audio
+            run.distMeters = Math.max(run.distMeters, Math.floor((car.x - 120) / 7));
+            spawnTrackAhead();
+            AudioSys.updateEngine(Math.abs(car.vx) / v.maxSpeed, v.engineType, isNitro, keys.gas, true);
+        }
+
+        // ============================================================
+        // 8. RENDERING (MULTI-LAYER PARALLAX, TERRAIN, ITEMS & HUD)
+        // ============================================================
+        function renderGame(dt) {
+            const w = canvas.width;
+            const h = canvas.height;
+            const m = MAPS[selectedMapIdx];
+
+            // Camera Smooth Follow & Dynamic Zoom
+            const targetZoom = zoomMode === 1 ? 0.72 : (zoomMode === 2 ? 1.08 : Math.max(0.72, 0.96 - Math.abs(car.vx) * 0.00025));
+            cam.zoom += (targetZoom - cam.zoom) * Math.min(1, 4 * dt);
+            cam.x += (car.x + Math.min(220, car.vx * 0.24) + 120 - cam.x) * Math.min(1, 6 * dt);
+            cam.y += (car.y - 25 - cam.y) * Math.min(1, 5 * dt);
+            if (cam.shake > 0) cam.shake = Math.max(0, cam.shake - 35 * dt);
+
+            const sx = (Math.random() - 0.5) * cam.shake;
+            const sy = (Math.random() - 0.5) * cam.shake;
+
+            // 1. Sky Gradient
+            const skyG = ctx.createLinearGradient(0, 0, 0, h);
+            skyG.addColorStop(0, m.skyTop);
+            skyG.addColorStop(0.55, m.skyMid);
+            skyG.addColorStop(1, m.skyBot);
+            ctx.fillStyle = skyG;
+            ctx.fillRect(0, 0, w, h);
+
+            // 2. Parallax Background Scenery
+            drawParallax(w, h, m);
+
+            // 3. World Transform
+            ctx.save();
+            ctx.translate(w * 0.36 + sx, h * 0.58 + sy);
+            ctx.scale(cam.zoom, cam.zoom);
+            ctx.translate(-cam.x, -cam.y);
+
+            // 4. Terrain Fill & Top Surface Layer
+            const leftX = Math.floor((cam.x - (w * 0.6) / cam.zoom) / 14) * 14 - 40;
+            const rightX = cam.x + (w * 0.9) / cam.zoom + 60;
+            const botY = cam.y + (h * 0.9) / cam.zoom + 200;
+
+            ctx.beginPath();
+            ctx.moveTo(leftX, botY);
+            for (let x = leftX; x <= rightX; x += 14) {
+                ctx.lineTo(x, getTerrainY(x, m.id));
+            }
+            ctx.lineTo(rightX, botY);
+            ctx.closePath();
+
+            const soilG = ctx.createLinearGradient(0, cam.y - 120, 0, cam.y + 340);
+            soilG.addColorStop(0, m.soilTop);
+            soilG.addColorStop(1, m.soilBot);
+            ctx.fillStyle = soilG;
+            ctx.fill();
+
+            // Top Grass / Sand / Asphalt Curb Strip
+            ctx.beginPath();
+            for (let x = leftX; x <= rightX; x += 14) {
+                const ty = getTerrainY(x, m.id);
+                if (x === leftX) ctx.moveTo(x, ty);
+                else ctx.lineTo(x, ty);
+            }
+            ctx.strokeStyle = m.topColor;
+            ctx.lineWidth = 14;
+            ctx.lineCap = 'round';
+            ctx.stroke();
+
+            // Race Circuit Red & White Curbs
+            if (m.id === 'circuit') {
+                ctx.setLineDash([22, 22]);
+                ctx.strokeStyle = '#ef4444';
+                ctx.lineWidth = 6;
+                ctx.stroke();
+                ctx.setLineDash([]);
+            }
+
+            // Milestone Flags every 100m & Best Distance Flag
+            const startM = Math.max(100, Math.floor((leftX - 120) / 700) * 100);
+            for (let dm = startM; dm * 7 + 120 < rightX; dm += 100) {
+                const fx = 120 + dm * 7;
+                const fy = getTerrainY(fx, m.id);
+                ctx.strokeStyle = '#e2e8f0';
+                ctx.lineWidth = 3;
+                ctx.beginPath(); ctx.moveTo(fx, fy); ctx.lineTo(fx, fy - 42); ctx.stroke();
+                ctx.fillStyle = '#f59e0b';
+                ctx.fillRect(fx, fy - 42, 42, 16);
+                ctx.fillStyle = '#1c1000';
+                ctx.font = 'bold 10px Inter';
+                ctx.fillText(`${dm}m`, fx + 4, fy - 30);
+            }
+
+            // 5. Track Items (Coins, Diamonds, Fuel, Barrels, Airdrops)
+            for (let it of items) {
+                if (it.taken || it.x < leftX - 40 || it.x > rightX + 40) continue;
+                ctx.save();
+                ctx.translate(it.x, it.y);
+                if (it.type === 'coin') {
+                    ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI * 2);
+                    ctx.fillStyle = '#facc15'; ctx.fill();
+                    ctx.strokeStyle = '#b45309'; ctx.lineWidth = 2.5; ctx.stroke();
+                    ctx.fillStyle = '#92400e'; ctx.font = 'bold 12px Inter'; ctx.textAlign = 'center';
+                    ctx.fillText('₹', 0, 4);
+                } else if (it.type === 'diamond') {
+                    ctx.fillStyle = '#38bdf8';
+                    ctx.beginPath(); ctx.moveTo(0, -14); ctx.lineTo(12, 0); ctx.lineTo(0, 14); ctx.lineTo(-12, 0); ctx.closePath();
+                    ctx.fill();
+                    ctx.strokeStyle = '#e0f2fe'; ctx.lineWidth = 2; ctx.stroke();
+                } else if (it.type === 'fuel') {
+                    ctx.fillStyle = '#dc2626';
+                    ctx.beginPath(); ctx.roundRect(-14, -18, 28, 32, 5); ctx.fill();
+                    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke();
+                    ctx.fillStyle = '#ffffff'; ctx.font = 'bold 9px Inter'; ctx.textAlign = 'center';
+                    ctx.fillText('FUEL', 0, 2);
+                } else if (it.type === 'barrel') {
+                    ctx.fillStyle = '#b91c1c';
+                    ctx.fillRect(-13, -20, 26, 36);
+                    ctx.fillStyle = '#facc15';
+                    ctx.fillRect(-13, -6, 26, 8);
+                } else if (it.type === 'airdrop') {
+                    // Red Smoke Pillar
+                    const sg = ctx.createLinearGradient(0, -18, 0, -240);
+                    sg.addColorStop(0, 'rgba(239, 68, 68, 0.55)');
+                    sg.addColorStop(1, 'rgba(239, 68, 68, 0)');
+                    ctx.fillStyle = sg;
+                    ctx.fillRect(-12, -240, 24, 222);
+                    // Crate
+                    ctx.fillStyle = '#dc2626';
+                    ctx.fillRect(-20, -22, 40, 38);
+                    ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 3; ctx.strokeRect(-20, -22, 40, 38);
+                    ctx.fillStyle = '#fef08a'; ctx.font = 'bold 10px Inter'; ctx.textAlign = 'center';
+                    ctx.fillText('DROP', 0, 1);
+                }
+                ctx.restore();
+            }
+
+            // 6. Vehicle
+            ctx.save();
+            ctx.translate(car.x, car.y);
+            ctx.rotate(car.angle);
+            const isNitro = keys.nitro && car.nitro > 1 && car.fuel > 0;
+            drawVehicleBody(ctx, car.v, car.wheelRot, car.rearComp, car.frontComp, isNitro, car.headBob, m.night);
+            ctx.restore();
+
+            // 7. Particles & Floating Popups
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 420 * dt; p.life -= dt;
+                ctx.globalAlpha = Math.max(0, p.life * 1.4);
+                ctx.fillStyle = p.color;
+                ctx.fillRect(p.x, p.y, p.size, p.size);
+                if (p.life <= 0) particles.splice(i, 1);
+            }
+            ctx.globalAlpha = 1;
+
+            for (let i = popups.length - 1; i >= 0; i--) {
+                const pop = popups[i];
+                pop.y += pop.vy * dt; pop.life -= dt;
+                ctx.globalAlpha = Math.min(1, pop.life * 1.5);
+                ctx.font = 'italic 800 22px "Chakra Petch", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#000';
+                ctx.fillText(pop.text, pop.x + 2, pop.y + 2);
+                ctx.fillStyle = pop.color;
+                ctx.fillText(pop.text, pop.x, pop.y);
+                if (pop.life <= 0) popups.splice(i, 1);
+            }
+            ctx.globalAlpha = 1;
+
+            // 8. Electric Blue Zone Wall
+            if (gameMode === 'zone') {
+                const zg = ctx.createLinearGradient(run.zoneX - 240, 0, run.zoneX, 0);
+                zg.addColorStop(0, 'rgba(14, 165, 233, 0.55)');
+                zg.addColorStop(1, 'rgba(56, 189, 248, 0.12)');
+                ctx.fillStyle = zg;
+                ctx.fillRect(run.zoneX - 500, cam.y - 600, 500, 1400);
+                ctx.strokeStyle = '#38bdf8';
+                ctx.lineWidth = 6;
+                ctx.beginPath(); ctx.moveTo(run.zoneX, cam.y - 600); ctx.lineTo(run.zoneX, cam.y + 800); ctx.stroke();
+            }
+
+            ctx.restore();
+
+            // 9. Update HUD DOM
+            document.getElementById('hud-dist').textContent = `${run.distMeters}m`;
+            document.getElementById('hud-speed').textContent = `${Math.round(Math.abs(car.vx) * 0.22)} KM/H`;
+            document.getElementById('hud-coins').textContent = run.coins.toLocaleString();
+            document.getElementById('hud-diamonds').textContent = run.diamonds;
+
+            const fuelPct = (car.fuel / car.maxFuel) * 100;
+            document.getElementById('fuel-fill').style.width = `${fuelPct}%`;
+            document.getElementById('fuel-bar').classList.toggle('low-fuel', fuelPct < 22);
+            document.getElementById('nitro-fill').style.width = `${car.nitro}%`;
+            if (gameMode === 'zone') document.getElementById('hp-fill').style.width = `${run.hp}%`;
+        }
+
+        function drawParallax(w, h, m) {
+            // Sun / Moon
+            ctx.fillStyle = m.night ? '#e0f2fe' : '#fef08a';
+            ctx.beginPath();
+            ctx.arc(w * 0.82, h * 0.18, m.night ? 28 : 36, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Distant Mountains Silhouette
+            const silhouette = m.night ? 'rgba(15, 23, 42, 0.85)' :
+                (m.id === 'kalahari' || m.id === 'volcano' || m.id === 'wasteland' ? 'rgba(154, 52, 18, 0.45)' :
+                (m.id === 'alpine' ? 'rgba(71, 85, 105, 0.34)' : (m.id === 'jungle' ? 'rgba(20, 83, 45, 0.42)' : 'rgba(30, 58, 138, 0.28)')));
+            ctx.fillStyle = silhouette;
+            ctx.beginPath();
+            ctx.moveTo(0, h);
+            const offset = (cam.x * 0.08) % 320;
+            for (let x = -320; x <= w + 320; x += 160) {
+                ctx.lineTo(x - offset, h * 0.58 - Math.sin((x + 100) * 0.01) * 65);
+            }
+            ctx.lineTo(w, h);
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        // ============================================================
+        // 9. INPUT LISTENERS & MAIN LOOP
+        // ============================================================
+        window.addEventListener('keydown', e => {
+            if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.gas = true;
+            if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.brake = true;
+            if (e.code === 'Space' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') { e.preventDefault(); keys.nitro = true; }
+            if (e.code === 'KeyR' && state === 'PLAYING') startRun();
+            if (e.code === 'Escape' && (state === 'PLAYING' || state === 'PAUSED')) togglePause();
+        });
+
+        window.addEventListener('keyup', e => {
+            if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.gas = false;
+            if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.brake = false;
+            if (e.code === 'Space' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') keys.nitro = false;
+        });
+
+        function bindPedal(id, key) {
+            const el = document.getElementById(id);
+            const onDown = e => { e.preventDefault(); AudioSys.init(); keys[key] = true; el.classList.add('pressed'); };
+            const onUp = e => { e.preventDefault(); keys[key] = false; el.classList.remove('pressed'); };
+            el.addEventListener('touchstart', onDown, { passive: false });
+            el.addEventListener('touchend', onUp, { passive: false });
+            el.addEventListener('touchcancel', onUp, { passive: false });
+            el.addEventListener('mousedown', onDown);
+            el.addEventListener('mouseup', onUp);
+            el.addEventListener('mouseleave', onUp);
+        }
+
+        bindPedal('touch-gas', 'gas');
+        bindPedal('touch-brake', 'brake');
+        bindPedal('touch-nitro', 'nitro');
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            prevCanvas.width = prevCanvas.clientWidth || 340;
+            prevCanvas.height = prevCanvas.clientHeight || 150;
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        let lastTime = performance.now();
+        let prevSpin = 0;
+
+        function loop(now) {
+            requestAnimationFrame(loop);
+            const rawDt = Math.min(0.05, (now - lastTime) / 1000);
+            lastTime = now;
+
+            if (state === 'GARAGE') {
+                // Live Animated Vehicle Preview in Garage
+                prevSpin += rawDt * 2.5;
+                const pw = prevCanvas.width, ph = prevCanvas.height;
+                prevCtx.clearRect(0, 0, pw, ph);
+                prevCtx.save();
+                prevCtx.translate(pw * 0.5, ph * 0.62);
+                prevCtx.scale(1.18, 1.18);
+                const bounce = Math.sin(prevSpin * 1.4) * 2.5;
+                drawVehicleBody(prevCtx, VEHICLES[selectedVehicleIdx], prevSpin, bounce, -bounce, false, 0, false);
+                prevCtx.restore();
+            } else if (state === 'PLAYING') {
+                updatePhysics(rawDt);
+                renderGame(rawDt);
+            } else if (state === 'GAMEOVER') {
+                renderGame(rawDt * run.slowMo);
+            }
+        }
+
+        window.onload = function () {
+            resizeCanvas();
+            buildGarageUI();
+            requestAnimationFrame(loop);
+            if (window.parent !== window) window.parent.postMessage({ type: 'RGA_HILL_READY' }, location.origin);
+        };
+    </script>
+</body>
+</html>
