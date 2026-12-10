@@ -33,18 +33,17 @@ jobs:
           import pathlib, re, subprocess, tempfile
           for filename in ("index.html", "ff-hill-climb-racing.html"):
               html = pathlib.Path(filename).read_text(encoding="utf-8")
-              scripts = [body for body in re.findall(r"<script\\b[^>]*>([\\s\\S]*?)</script\\s*>", html, re.I) if body.strip()]
+              scripts = [body for body in re.findall("<script[^>]*>(.*?)</script>", html, re.I | re.S) if body.strip()]
               if not scripts:
                   raise SystemExit(f"No inline JavaScript found in {filename}")
               with tempfile.NamedTemporaryFile(mode="w", suffix=".js", encoding="utf-8", delete=False) as handle:
-                  handle.write("\\n".join(scripts))
+                  handle.write("\n".join(scripts))
                   temp_path = handle.name
               try:
                   subprocess.run(["node", "--check", temp_path], check=True)
                   print(f"JavaScript syntax OK: {filename}")
               finally:
                   pathlib.Path(temp_path).unlink(missing_ok=True)
-          PY
       - name: Upload site artifact
         uses: actions/upload-pages-artifact@v3
         with:
