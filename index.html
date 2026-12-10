@@ -166,7 +166,7 @@
       <div>
         <div class="flex items-center justify-between mb-2.5 px-0.5">
           <h2 class="font-royal text-sm font-bold tracking-wider text-amber-200">SELECT ARENA</h2>
-          <span class="text-[11px] text-zinc-400">2 Live • 2 Coming Soon</span>
+          <span class="text-[11px] text-zinc-400">4 Live • Royal Arena</span>
         </div>
 
         <div class="grid grid-cols-2 gap-3">
@@ -180,7 +180,7 @@
           </button>
 
           <!-- Slot 2: VIP Video Call -->
-          <button onclick="switchTab('video')" class="vip-card rounded-2xl p-3.5 text-left relative overflow-hidden active:scale-[0.98] transition group">
+          <button onclick="openVipVideoCall()" class="vip-card rounded-2xl p-3.5 text-left relative overflow-hidden active:scale-[0.98] transition group">
             <div class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">HD LIVE</div>
             <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-sky-400/20 to-amber-500/20 border border-amber-400/40 flex items-center justify-center text-3xl mb-3">📹</div>
             <div class="font-royal text-sm font-bold text-amber-100">VIP VIDEO CALL</div>
@@ -189,22 +189,22 @@
           </button>
 
           <!-- Slot 3: Gold Carrom -->
-          <div onclick="showToast('Gold Carrom agle update mein aayega!', 'info')" class="vip-card rounded-2xl p-3.5 text-left relative overflow-hidden opacity-75 cursor-pointer">
-            <div class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full text-[9px] font-bold bg-zinc-800 text-amber-300/80 border border-amber-400/20">SOON</div>
-            <div class="w-12 h-12 rounded-xl bg-zinc-900 border border-zinc-700 flex items-center justify-center text-3xl mb-3">🎯</div>
-            <div class="font-royal text-sm font-bold text-zinc-300">GOLD CARROM</div>
-            <p class="text-[11px] text-zinc-500 mt-1 leading-snug">Slot #3 • VIP Striker &amp; Freestyle Club</p>
-            <div class="mt-3 text-[11px] font-semibold text-zinc-500">Coming Soon</div>
-          </div>
+          <button onclick="switchTab('carrom')" class="vip-card rounded-2xl p-3.5 text-left relative overflow-hidden active:scale-[0.98] transition group">
+            <div class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">LIVE</div>
+            <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-amber-300/20 to-amber-700/20 border border-amber-400/40 flex items-center justify-center text-3xl mb-3">🎯</div>
+            <div class="font-royal text-sm font-bold text-amber-100">GOLD CARROM</div>
+            <p class="text-[11px] text-zinc-400 mt-1 leading-snug">2 Players • Online Match • Offline Play</p>
+            <div class="mt-3 text-[11px] font-bold text-amber-300">Play Now →</div>
+          </button>
 
-          <!-- Slot 4: 8-Ball Pool -->
-          <div onclick="showToast('Royal 8-Ball Pool agle update mein aayega!', 'info')" class="vip-card rounded-2xl p-3.5 text-left relative overflow-hidden opacity-75 cursor-pointer">
-            <div class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full text-[9px] font-bold bg-zinc-800 text-amber-300/80 border border-amber-400/20">SOON</div>
-            <div class="w-12 h-12 rounded-xl bg-zinc-900 border border-zinc-700 flex items-center justify-center text-3xl mb-3">🎱</div>
-            <div class="font-royal text-sm font-bold text-zinc-300">8-BALL POOL</div>
-            <p class="text-[11px] text-zinc-500 mt-1 leading-snug">Slot #4 • Golden Cue &amp; Online Tables</p>
-            <div class="mt-3 text-[11px] font-semibold text-zinc-500">Coming Soon</div>
-          </div>
+          <!-- Slot 4: Royal Meet -->
+          <button onclick="openRoyalMeet()" class="vip-card rounded-2xl p-3.5 text-left relative overflow-hidden active:scale-[0.98] transition group">
+            <div class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">LIVE</div>
+            <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-sky-400/20 to-amber-500/20 border border-amber-400/40 flex items-center justify-center text-3xl mb-3">👥</div>
+            <div class="font-royal text-sm font-bold text-amber-100">ROYAL MEET</div>
+            <p class="text-[11px] text-zinc-400 mt-1 leading-snug">Group Meeting • Join Code • Live Chat</p>
+            <div class="mt-3 text-[11px] font-bold text-amber-300">Start Meeting →</div>
+          </button>
         </div>
       </div>
 
@@ -214,7 +214,7 @@
           <div class="text-xs font-bold text-amber-200">Quick Online Study Call</div>
           <div class="text-[11px] text-zinc-400">6-digit code se doston ko 1 second mein jodein</div>
         </div>
-        <button onclick="switchTab('video')" class="gold-btn px-3.5 py-2 rounded-xl text-xs shrink-0">Start Meet</button>
+        <button onclick="openRoyalMeet()" class="gold-btn px-3.5 py-2 rounded-xl text-xs shrink-0">Start Meet</button>
       </div>
     </section>
 
@@ -380,10 +380,10 @@
         <div class="vip-card rounded-2xl p-3.5 space-y-3">
           <div class="flex items-center justify-between">
             <div>
-              <div class="text-[10px] tracking-[0.2em] text-amber-400 font-bold">HD STUDY &amp; GROUP MEET</div>
-              <h2 class="font-royal text-lg font-black gold-text">VIP VIDEO CALL</h2>
+              <div id="vc-mode-eyebrow" class="text-[10px] tracking-[0.2em] text-amber-400 font-bold">HD STUDY &amp; GROUP MEET</div>
+              <h2 id="vc-mode-title" class="font-royal text-lg font-black gold-text">VIP VIDEO CALL</h2>
             </div>
-            <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/35">Up to 4 Users</span>
+            <span id="vc-mode-pill" class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/35">Up to 4 Users</span>
           </div>
 
           <!-- Pre-call Live Camera Preview -->
@@ -493,7 +493,48 @@
       </div>
     </section>
 
-    <!-- ==================== TAB 4: STATS & LEADERBOARD ==================== -->
+
+    <!-- ==================== TAB 4: GOLD CARROM ==================== -->
+    <section id="tab-carrom" class="hidden h-full scroll-area p-4 pb-24 space-y-4">
+      <div class="flex items-center justify-between gap-3">
+        <div><div class="text-[10px] tracking-[0.2em] text-amber-400 font-bold">SLOT #3 • 2 PLAYER ARENA</div><h2 class="font-royal text-xl font-black gold-text">GOLD CARROM</h2></div>
+        <button onclick="switchTab('lobby')" class="vip-pill px-3 py-2 rounded-xl text-xs font-bold text-amber-100">← Arena</button>
+      </div>
+      <div id="carrom-lobby" class="space-y-3">
+        <div class="vip-card rounded-2xl p-4 space-y-3">
+          <div class="text-center"><div class="text-5xl">🎯</div><div class="font-royal text-base font-bold text-amber-100 mt-2">ROYAL GOLD CARROM</div><p class="text-[11px] text-zinc-400 mt-1">Two players • One board • Take turns and pocket the coins.</p></div>
+          <button onclick="startCarromOffline()" class="gold-btn w-full py-3 rounded-xl text-xs font-extrabold">👥 Play Offline — 2 Players</button>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="createCarromRoom()" class="vip-pill py-3 rounded-xl text-xs font-bold text-amber-200 border border-amber-400/30">🌐 Create Online Room</button>
+            <button onclick="loadCarromRooms()" class="vip-pill py-3 rounded-xl text-xs font-bold text-amber-200 border border-amber-400/30">↻ Refresh Rooms</button>
+          </div>
+          <div class="flex gap-2">
+            <input id="carrom-join-code" maxlength="6" autocomplete="off" placeholder="6-DIGIT ROOM CODE" class="flex-1 min-w-0 bg-zinc-950 border border-amber-400/30 rounded-xl px-3 py-2.5 text-xs font-mono uppercase tracking-widest text-amber-100 outline-none focus:border-amber-400" />
+            <button onclick="joinCarromRoom()" class="gold-btn px-4 rounded-xl text-xs">Join</button>
+          </div>
+        </div>
+        <div class="vip-card rounded-2xl p-3.5 space-y-2">
+          <div class="flex items-center justify-between"><h3 class="text-xs font-bold text-amber-200">Open Carrom Rooms</h3><span class="text-[10px] text-zinc-500">2 players per room</span></div>
+          <div id="carrom-room-list" class="space-y-2 text-xs text-zinc-500">Connect online to view waiting rooms.</div>
+        </div>
+      </div>
+      <div id="carrom-game" class="hidden space-y-3">
+        <div class="vip-card rounded-2xl p-3.5 space-y-2">
+          <div class="flex items-center justify-between gap-2"><div class="min-w-0"><div class="text-[10px] text-amber-400 font-bold tracking-widest">LIVE CARROM MATCH</div><div id="carrom-room-label" class="text-xs text-amber-100 font-bold truncate">Offline Match</div></div><button onclick="leaveCarrom()" class="vip-pill px-3 py-2 rounded-lg text-[10px] font-bold text-amber-100 shrink-0">Leave</button></div>
+          <div class="flex items-center justify-between text-[11px] gap-2"><span id="carrom-player-a" class="text-amber-100 font-bold">Player 1</span><span id="carrom-player-b" class="text-zinc-400 font-bold">Player 2</span></div>
+          <div class="h-2 rounded-full bg-zinc-900 overflow-hidden"><div id="carrom-turn-bar" class="h-full w-1/2 bg-gradient-to-r from-amber-300 to-amber-600"></div></div>
+          <div id="carrom-status" class="text-center text-xs font-bold text-amber-200" aria-live="polite">Player 1 turn</div>
+          <div id="carrom-score" class="text-center text-[10px] text-zinc-400">0 — 0</div>
+        </div>
+        <div class="vip-card rounded-2xl p-2 sm:p-3 flex justify-center overflow-hidden">
+          <canvas id="carrom-canvas" width="600" height="600" aria-label="Carrom board. Drag back from the striker and release to shoot." class="block max-w-full rounded-xl" style="width:min(92vw,600px);height:auto;max-height:72vh;touch-action:none;user-select:none"></canvas>
+        </div>
+        <p class="text-center text-[10px] text-zinc-500">Drag backwards from the gold striker and release to shoot. In online mode, wait for your turn after every shot.</p>
+        <div id="carrom-result" class="hidden vip-pill rounded-xl p-3 text-center text-sm font-bold text-amber-200"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: STATS & LEADERBOARD ==================== -->
     <section id="tab-stats" class="hidden h-full scroll-area p-4 pb-24 space-y-4">
       <div class="vip-card rounded-2xl p-4 space-y-3">
         <div class="flex items-center justify-between">
@@ -1031,12 +1072,27 @@
        4. NAVIGATION & PROFILE MODAL
        ========================================================================= */
     let currentTab = "lobby";
+    let vcEntryMode = "call";
+    function setVideoEntryMode(mode) {
+      vcEntryMode = mode === "meet" ? "meet" : "call";
+      const isMeet = vcEntryMode === "meet";
+      const eyebrow = document.getElementById("vc-mode-eyebrow");
+      const heading = document.getElementById("vc-mode-title");
+      const pill = document.getElementById("vc-mode-pill");
+      if (eyebrow) eyebrow.textContent = isMeet ? "ROYAL MEET • GROUP CONFERENCE" : "HD STUDY & GROUP VIDEO CALL";
+      if (heading) heading.textContent = isMeet ? "ROYAL MEET" : "VIP VIDEO CALL";
+      if (pill) pill.textContent = isMeet ? "Meet • Up to 4" : "Up to 4 Users";
+    }
+    function openVipVideoCall() { setVideoEntryMode("call"); switchTab("video"); }
+    function openRoyalMeet() { setVideoEntryMode("meet"); switchTab("video"); }
     function switchTab(tab) {
       SFX.click();
       currentTab = tab;
-      ["lobby", "chess", "video", "stats"].forEach((t) => {
-        document.getElementById("tab-" + t).classList.toggle("hidden", t !== tab);
-        document.getElementById("nav-" + t).classList.toggle("nav-active", t === tab);
+      ["lobby", "chess", "video", "carrom", "stats"].forEach((t) => {
+        const section = document.getElementById("tab-" + t);
+        const nav = document.getElementById("nav-" + t);
+        if (section) section.classList.toggle("hidden", t !== tab);
+        if (nav) nav.classList.toggle("nav-active", t === tab);
       });
       if (tab === "chess") {
         setTimeout(() => {
@@ -1046,6 +1102,7 @@
         }, 40);
       }
       if (tab === "stats") loadLeaderboard();
+      if (tab === "carrom") { loadCarromRooms(); setTimeout(drawCarromBoard, 50); }
       if (tab === "video" && !vcRoomCode) listenPublicVideoRooms();
     }
 
@@ -2840,7 +2897,44 @@
       });
     }
 
+
+    let meteredTurnPromise = null;
+    async function ensureMeteredTurnServers() {
+      if (!supabaseClient) return false;
+      if (!appConfig) await loadAppConfig();
+      const appName = String(appConfig?.turn_app_name || "").trim();
+      const apiKey = String(appConfig?.turn_api_key || "").trim();
+      if (!appName || !apiKey) return false;
+      if ((RTC_CONFIG.iceServers || []).some(s => String(s.urls || "").includes("relay.metered.ca"))) return true;
+      if (meteredTurnPromise) return meteredTurnPromise;
+      meteredTurnPromise = (async () => {
+        try {
+          const cleanName = appName.replace(/^https?:\/\//i, "").replace(/\/+$/, "").replace(/\.metered\.live$/i, "");
+          if (!/^[a-z0-9.-]+$/i.test(cleanName)) throw new Error("Invalid Metered app name in Admin settings.");
+          const base = "https://" + cleanName + ".metered.live";
+          const url = new URL("/api/v1/turn/credentials", base);
+          url.searchParams.set("apiKey", apiKey);
+          url.searchParams.set("region", String(appConfig.turn_region || "india"));
+          const response = await fetch(url.toString(), { cache: "no-store" });
+          if (!response.ok) throw new Error("Metered TURN credentials could not be loaded (" + response.status + ").");
+          const servers = await response.json();
+          if (!Array.isArray(servers) || !servers.some(s => String(s.urls || "").startsWith("turn:") || String(s.urls || "").startsWith("turns:"))) {
+            throw new Error("Metered returned no TURN relay servers.");
+          }
+          RTC_CONFIG.iceServers = (RTC_CONFIG.iceServers || []).filter(s => !String(s.urls || "").includes("relay.metered.ca")).concat(servers);
+          console.info("Royal Gold Arena: Metered TURN relay ready for " + String(appConfig.turn_region || "india") + ".");
+          return true;
+        } catch (err) {
+          console.warn("Metered TURN setup failed; STUN-only fallback remains active.", err);
+          if (vcRoomCode) showToast("TURN setup failed. STUN fallback is active.");
+          return false;
+        } finally { meteredTurnPromise = null; }
+      })();
+      return meteredTurnPromise;
+    }
+
     async function createRemotePeer(peerId, info, initiator, sigCol) {
+      await ensureMeteredTurnServers();
       if (vcPeers[peerId]) return vcPeers[peerId];
 
       const pc = new RTCPeerConnection(RTC_CONFIG);
@@ -3116,6 +3210,271 @@
               </div>`;
           }).join("");
         }).catch(() => {});
+    }
+
+
+    /* =========================================================================
+       12. GOLD CARROM — OFFLINE 2 PLAYER + ONLINE SUPABASE ROOM MATCH
+       ========================================================================= */
+    let carromMode = "offline";
+    let carromRoom = null;
+    let carromChannel = null;
+    let carromState = null;
+    let carromAnimating = false;
+    let carromDrag = null;
+    let carromCanvasBound = false;
+
+    function makeCarromState() {
+      const coins = [];
+      for (let i = 0; i < 8; i++) {
+        const angle = (Math.PI * 2 * i) / 8;
+        coins.push({ id: "coin-" + i, team: i % 2 === 0 ? "A" : "B", x: 300 + Math.cos(angle) * 38, y: 300 + Math.sin(angle) * 38, vx: 0, vy: 0, pocketed: false });
+      }
+      coins.push({ id: "queen", team: "Q", x: 300, y: 300, vx: 0, vy: 0, pocketed: false });
+      return { coins: coins, striker: { x: 300, y: 490, vx: 0, vy: 0, pocketed: false }, turn: "A", scores: { A: 0, B: 0 }, winner: null, queenPocketed: false };
+    }
+    function carromCanvasPoint(event) {
+      const canvas = document.getElementById("carrom-canvas"), rect = canvas.getBoundingClientRect();
+      return { x: (event.clientX - rect.left) * 600 / rect.width, y: (event.clientY - rect.top) * 600 / rect.height };
+    }
+    function carromBindCanvas() {
+      if (carromCanvasBound) return;
+      const canvas = document.getElementById("carrom-canvas");
+      if (!canvas) return;
+      carromCanvasBound = true;
+      canvas.addEventListener("pointerdown", event => {
+        if (!carromCanShoot() || carromAnimating || !carromState) return;
+        const point = carromCanvasPoint(event), striker = carromState.striker;
+        if (Math.hypot(point.x - striker.x, point.y - striker.y) > 28) return;
+        event.preventDefault(); canvas.setPointerCapture(event.pointerId);
+        carromDrag = { start: { x: striker.x, y: striker.y }, point: point }; drawCarromBoard();
+      });
+      canvas.addEventListener("pointermove", event => { if (carromDrag) { carromDrag.point = carromCanvasPoint(event); drawCarromBoard(); } });
+      canvas.addEventListener("pointerup", event => {
+        if (!carromDrag) return;
+        const drag = carromDrag; carromDrag = null; const point = carromCanvasPoint(event);
+        const dx = drag.start.x - point.x, dy = drag.start.y - point.y, power = Math.hypot(dx, dy);
+        if (power < 6) { drawCarromBoard(); return; }
+        const scale = Math.min(0.16, 18 / Math.max(power, 1));
+        carromState.striker.vx = dx * scale; carromState.striker.vy = dy * scale; runCarromShot();
+      });
+      canvas.addEventListener("pointercancel", () => { carromDrag = null; drawCarromBoard(); });
+    }
+    function carromCanShoot() {
+      if (!carromState || carromState.winner || carromAnimating) return false;
+      return carromMode === "offline" || (!!carromRoom && carromRoom.status === "playing" && carromRoom.turn_id === profile.id);
+    }
+    function drawCarromBoard() {
+      const canvas = document.getElementById("carrom-canvas"); if (!canvas) return;
+      const ctx = canvas.getContext("2d"); if (!ctx) return;
+      ctx.clearRect(0, 0, 600, 600);
+      ctx.fillStyle = "#4a2615"; ctx.fillRect(0, 0, 600, 600);
+      ctx.fillStyle = "#d6a35c"; ctx.fillRect(26, 26, 548, 548);
+      ctx.fillStyle = "#ecd39b"; ctx.fillRect(58, 58, 484, 484);
+      ctx.strokeStyle = "#86511e"; ctx.lineWidth = 5; ctx.strokeRect(59, 59, 482, 482);
+      ctx.strokeStyle = "#a96b27"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(300, 300, 78, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(300, 300, 28, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(190, 91); ctx.lineTo(410, 91); ctx.moveTo(190, 509); ctx.lineTo(410, 509); ctx.stroke();
+      ctx.beginPath(); ctx.arc(300, 91, 25, 0, Math.PI * 2); ctx.arc(300, 509, 25, 0, Math.PI * 2); ctx.stroke();
+      [[58,58],[542,58],[58,542],[542,542]].forEach(p => {
+        ctx.beginPath(); ctx.fillStyle = "#160c09"; ctx.arc(p[0], p[1], 24, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#b77a35"; ctx.lineWidth = 3; ctx.stroke();
+      });
+      if (!carromState) { ctx.fillStyle = "#55300f"; ctx.font = "bold 22px sans-serif"; ctx.textAlign = "center"; ctx.fillText("ROYAL GOLD CARROM", 300, 300); return; }
+      carromState.coins.filter(c => !c.pocketed).forEach(c => {
+        const r = c.team === "Q" ? 13 : 12, grad = ctx.createRadialGradient(c.x - 4, c.y - 5, 2, c.x, c.y, r);
+        if (c.team === "A") { grad.addColorStop(0, "#fff"); grad.addColorStop(1, "#c8c4b9"); }
+        else if (c.team === "B") { grad.addColorStop(0, "#80664e"); grad.addColorStop(1, "#221812"); }
+        else { grad.addColorStop(0, "#ff8b8b"); grad.addColorStop(1, "#a10e1a"); }
+        ctx.beginPath(); ctx.fillStyle = grad; ctx.arc(c.x, c.y, r, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = c.team === "A" ? "#8d754c" : "#f7d88a"; ctx.lineWidth = 1.5; ctx.stroke();
+      });
+      const s = carromState.striker, grad = ctx.createRadialGradient(s.x - 5, s.y - 5, 2, s.x, s.y, 17);
+      grad.addColorStop(0, "#fff5bd"); grad.addColorStop(1, "#b57916");
+      ctx.beginPath(); ctx.fillStyle = grad; ctx.arc(s.x, s.y, 17, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#fff0a7"; ctx.lineWidth = 3; ctx.stroke();
+      if (carromDrag) {
+        ctx.beginPath(); ctx.setLineDash([8, 6]); ctx.strokeStyle = "#b7791f"; ctx.lineWidth = 4;
+        ctx.moveTo(s.x, s.y); ctx.lineTo(carromDrag.point.x, carromDrag.point.y); ctx.stroke(); ctx.setLineDash([]);
+      }
+    }
+    function updateCarromStatus() {
+      const status = document.getElementById("carrom-status"), score = document.getElementById("carrom-score");
+      if (!status || !carromState) return;
+      const aName = carromMode === "online" ? (carromRoom?.host_name || "Player 1") : "Player 1";
+      const bName = carromMode === "online" ? (carromRoom?.guest_name || "Player 2") : "Player 2";
+      document.getElementById("carrom-player-a").textContent = "⚪ " + aName;
+      document.getElementById("carrom-player-b").textContent = "⚫ " + bName;
+      if (score) score.textContent = String(carromState.scores.A || 0) + " — " + String(carromState.scores.B || 0);
+      document.getElementById("carrom-turn-bar").style.width = carromState.turn === "A" ? "50%" : "100%";
+      if (carromState.winner) status.textContent = (carromState.winner === "A" ? aName : bName) + " wins the match! 👑";
+      else if (carromMode === "online" && carromRoom?.status === "waiting") status.textContent = "Waiting for Player 2… Share code " + carromRoom.code;
+      else {
+        const name = carromState.turn === "A" ? aName : bName;
+        status.textContent = carromMode === "online" && carromRoom?.turn_id !== profile.id ? name + " is playing…" : name + " — your turn. Drag the striker back!";
+      }
+      const label = document.getElementById("carrom-room-label");
+      if (label) label.textContent = carromMode === "online" ? "Online Room " + (carromRoom?.code || "") : "Offline • 2 players";
+      const result = document.getElementById("carrom-result");
+      if (result) { if (carromState.winner) { result.textContent = status.textContent; result.classList.remove("hidden"); } else result.classList.add("hidden"); }
+    }
+    function showCarromGame() {
+      document.getElementById("carrom-lobby").classList.add("hidden");
+      document.getElementById("carrom-game").classList.remove("hidden");
+      carromBindCanvas(); updateCarromStatus(); drawCarromBoard();
+    }
+    function startCarromOffline() {
+      carromMode = "offline"; carromRoom = null; carromState = makeCarromState(); showCarromGame();
+    }
+    async function loadCarromRooms() {
+      const box = document.getElementById("carrom-room-list"); if (!box) return;
+      if (!cloudReady || !supabaseClient) { box.textContent = "Online rooms require an active cloud connection."; return; }
+      try {
+        const { data, error } = await supabaseClient.from("carrom_rooms").select("code,host_name,created_at").eq("status", "waiting").order("created_at", { ascending: false }).limit(12);
+        if (error) throw error; box.replaceChildren();
+        if (!data?.length) { box.textContent = "No waiting rooms. Create one and invite a friend."; return; }
+        data.forEach(room => {
+          const row = document.createElement("div"); row.className = "flex items-center justify-between gap-3 rounded-xl bg-black/30 border border-white/10 px-3 py-2";
+          const label = document.createElement("span"); label.className = "text-amber-100 truncate"; label.textContent = (room.host_name || "Player") + " · " + room.code;
+          const join = document.createElement("button"); join.className = "gold-btn rounded-lg px-3 py-1.5 text-[10px]"; join.textContent = "Join"; join.addEventListener("click", () => joinCarromRoom(room.code));
+          row.append(label, join); box.append(row);
+        });
+      } catch (err) { box.textContent = err.message || "Could not load waiting rooms."; }
+    }
+    async function createCarromRoom() {
+      if (!ensureOnlineAllowed()) return;
+      const code = genCode(6), initial = makeCarromState();
+      try {
+        const { data, error } = await supabaseClient.from("carrom_rooms").insert({
+          code: code, host_id: profile.id, host_name: profile.name || "Player 1", turn_id: profile.id, status: "waiting", board_state: initial
+        }).select("*").single();
+        if (error) throw error;
+        carromMode = "online"; carromRoom = data; carromState = data.board_state || initial;
+        showCarromGame(); document.getElementById("carrom-status").textContent = "Room created. Share code " + code + " with a friend.";
+        document.getElementById("carrom-room-label").textContent = "Invite Code: " + code;
+        document.getElementById("carrom-join-code").value = code; copyText(code); startCarromRoomSync(code);
+      } catch (err) { showToast(err.message || "Could not create Carrom room."); }
+    }
+    async function joinCarromRoom(codeOverride) {
+      if (!ensureOnlineAllowed()) return;
+      const code = String(codeOverride || document.getElementById("carrom-join-code").value || "").trim().toUpperCase();
+      if (!/^[A-Z0-9]{6}$/.test(code)) { showToast("Enter a valid 6-digit room code."); return; }
+      try {
+        const { data: found, error: readError } = await supabaseClient.from("carrom_rooms").select("*").eq("code", code).maybeSingle();
+        if (readError) throw readError; if (!found) throw new Error("Carrom room not found.");
+        if (found.host_id === profile.id || found.guest_id === profile.id) carromRoom = found;
+        else {
+          if (found.status !== "waiting" || found.guest_id) throw new Error("This Carrom room is already full.");
+          const { data, error } = await supabaseClient.from("carrom_rooms")
+            .update({ guest_id: profile.id, guest_name: profile.name || "Player 2", status: "playing", turn_id: found.host_id, updated_at: new Date().toISOString() })
+            .eq("code", code).eq("status", "waiting").is("guest_id", null).select("*").maybeSingle();
+          if (error) throw error; if (!data) throw new Error("Another player joined this room first. Refresh and choose another room.");
+          carromRoom = data;
+        }
+        carromMode = "online";
+        carromState = carromRoom.board_state && carromRoom.board_state.coins ? carromRoom.board_state : makeCarromState();
+        showCarromGame(); startCarromRoomSync(code);
+      } catch (err) { showToast(err.message || "Could not join Carrom room."); }
+    }
+    function startCarromRoomSync(code) {
+      if (carromChannel) supabaseClient.removeChannel(carromChannel);
+      carromChannel = supabaseClient.channel("rga-carrom-" + code)
+        .on("postgres_changes", { event: "*", schema: "public", table: "carrom_rooms", filter: "code=eq." + code }, payload => {
+          if (payload.new) applyCarromRoom(payload.new);
+        })
+        .subscribe(async status => {
+          if (status !== "SUBSCRIBED") return;
+          const { data, error } = await supabaseClient.from("carrom_rooms").select("*").eq("code", code).maybeSingle();
+          if (!error && data) applyCarromRoom(data);
+        });
+    }
+    function applyCarromRoom(row) {
+      if (!row || !carromRoom || row.code !== carromRoom.code) return;
+      carromRoom = row;
+      if (row.board_state?.coins && !carromAnimating) carromState = row.board_state;
+      updateCarromStatus(); drawCarromBoard();
+    }
+    function carromResolveCollision(a, b, radiusA, radiusB) {
+      const dx = b.x - a.x, dy = b.y - a.y, distance = Math.hypot(dx, dy), min = radiusA + radiusB;
+      if (!distance || distance >= min) return;
+      const nx = dx / distance, ny = dy / distance, overlap = min - distance;
+      a.x -= nx * overlap * 0.5; a.y -= ny * overlap * 0.5; b.x += nx * overlap * 0.5; b.y += ny * overlap * 0.5;
+      const relative = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+      if (relative < 0) { const impulse = -1.72 * relative / 2; a.vx -= impulse * nx; a.vy -= impulse * ny; b.vx += impulse * nx; b.vy += impulse * ny; }
+    }
+    function runCarromShot() {
+      if (!carromCanShoot()) return;
+      carromAnimating = true;
+      const pocketedThisShot = []; let strikerFoul = false, quietFrames = 0;
+      const pockets = [[58,58],[542,58],[58,542],[542,542]];
+      const step = () => {
+        const striker = carromState.striker;
+        const bodies = carromState.coins.filter(c => !c.pocketed).concat([striker]);
+        bodies.forEach(body => {
+          body.x += body.vx; body.y += body.vy;
+          for (const pocket of pockets) {
+            if (Math.hypot(body.x - pocket[0], body.y - pocket[1]) < 32) {
+              if (body === striker) { strikerFoul = true; striker.pocketed = true; }
+              else if (!body.pocketed) { body.pocketed = true; pocketedThisShot.push(body); if (body.team === "Q") carromState.queenPocketed = true; }
+              break;
+            }
+          }
+          if (body.pocketed) return;
+          if (body.x < 78) { body.x = 78; body.vx = Math.abs(body.vx) * 0.82; }
+          if (body.x > 522) { body.x = 522; body.vx = -Math.abs(body.vx) * 0.82; }
+          if (body.y < 78) { body.y = 78; body.vy = Math.abs(body.vy) * 0.82; }
+          if (body.y > 522) { body.y = 522; body.vy = -Math.abs(body.vy) * 0.82; }
+          const speed = Math.hypot(body.vx, body.vy);
+          if (speed < 0.045) { body.vx = 0; body.vy = 0; } else { body.vx *= 0.987; body.vy *= 0.987; }
+        });
+        const active = carromState.coins.filter(c => !c.pocketed);
+        for (let i = 0; i < active.length; i++) {
+          for (let j = i + 1; j < active.length; j++) carromResolveCollision(active[i], active[j], 12, 12);
+          if (!striker.pocketed) carromResolveCollision(active[i], striker, 12, 17);
+        }
+        const moving = active.concat(striker.pocketed ? [] : [striker]).some(b => Math.hypot(b.vx, b.vy) > 0.06);
+        quietFrames = moving ? 0 : quietFrames + 1;
+        drawCarromBoard();
+        if (quietFrames < 18) requestAnimationFrame(step);
+        else finishCarromShot(pocketedThisShot, strikerFoul);
+      };
+      requestAnimationFrame(step);
+    }
+    async function finishCarromShot(pocketedThisShot, strikerFoul) {
+      carromAnimating = false;
+      const striker = carromState.striker, team = carromState.turn;
+      striker.vx = 0; striker.vy = 0; striker.pocketed = false;
+      carromState.scores.A = carromState.coins.filter(c => c.team === "A" && c.pocketed).length;
+      carromState.scores.B = carromState.coins.filter(c => c.team === "B" && c.pocketed).length;
+      if (!carromState.coins.some(c => c.team === "A" && !c.pocketed)) carromState.winner = "A";
+      if (!carromState.coins.some(c => c.team === "B" && !c.pocketed)) carromState.winner = "B";
+      const ownPocket = pocketedThisShot.some(c => c.team === team);
+      const nextTeam = carromState.winner ? team : (ownPocket && !strikerFoul ? team : (team === "A" ? "B" : "A"));
+      carromState.turn = nextTeam; striker.x = 300; striker.y = nextTeam === "A" ? 490 : 110;
+      updateCarromStatus(); drawCarromBoard();
+      if (carromMode === "online" && carromRoom) {
+        const nextId = carromState.winner ? null : (nextTeam === "A" ? carromRoom.host_id : carromRoom.guest_id);
+        try {
+          const update = { board_state: carromState, turn_id: nextId, updated_at: new Date().toISOString() };
+          if (carromState.winner) update.status = "finished";
+          const { data, error } = await supabaseClient.from("carrom_rooms").update(update)
+            .eq("code", carromRoom.code).eq("turn_id", profile.id).select("*").maybeSingle();
+          if (error) throw error;
+          if (!data) throw new Error("Turn sync rejected. Please wait for the latest board.");
+          carromRoom = data; updateCarromStatus();
+        } catch (err) { showToast(err.message || "Could not sync Carrom move."); }
+      }
+    }
+    async function leaveCarrom() {
+      if (carromMode === "online" && carromRoom && supabaseClient) {
+        try { await supabaseClient.from("carrom_rooms").update({ status: "closed", turn_id: null, updated_at: new Date().toISOString() }).eq("code", carromRoom.code); } catch (_) {}
+      }
+      if (carromChannel) { await supabaseClient.removeChannel(carromChannel); carromChannel = null; }
+      carromRoom = null; carromState = null; carromMode = "offline"; carromAnimating = false; carromDrag = null;
+      document.getElementById("carrom-game").classList.add("hidden");
+      document.getElementById("carrom-lobby").classList.remove("hidden");
+      loadCarromRooms(); switchTab("lobby");
     }
 
     /* =========================================================================
