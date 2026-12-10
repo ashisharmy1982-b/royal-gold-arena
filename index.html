@@ -2739,6 +2739,9 @@
         vcLocalStream.getVideoTracks().forEach(t => { t.enabled = vcCamOn; });
         monitorSpeakingGlow(vcLocalStream, document.getElementById("vc-tile-local"), (r) => vcLocalGlowRaf = r);
       }
+      // Start remote playback muted so mobile autoplay policies allow video to start.
+      // The user can enable remote audio with the Speaker button during the call.
+      vcSpeakerOn = false;
       updateVcControlButtons();
       updateVcGridLayout();
     }
@@ -2861,7 +2864,10 @@
       const videoEl = tile.querySelector("video");
       videoEl.autoplay = true;
       videoEl.playsInline = true;
-      videoEl.muted = !vcSpeakerOn;
+      videoEl.setAttribute("playsinline", "");
+      videoEl.setAttribute("webkit-playsinline", "");
+      // Muted autoplay works on mobile browsers; audio is enabled by the Speaker tap.
+      videoEl.muted = true;
       videoEl.volume = 1;
 
       const peer = { pc, tileEl: tile, videoEl, info, pendingIceCandidates: [], remoteStream: null };
@@ -3007,7 +3013,19 @@
     function vcToggleSpeaker() {
       SFX.click();
       vcSpeakerOn = !vcSpeakerOn;
-      Object.values(vcPeers).forEach(({ videoEl }) => { videoEl.muted = !vcSpeakerOn; });
+      Object.values(vcPeers).forEach(({ videoEl }) => {
+        videoEl.muted = !vcSpeakerOn;
+        if (vcSpeakerOn) {
+          // Called directly from the user's button tap to satisfy mobile autoplay rules.
+          videoEl.play().catch(err => {
+            console.warn("Remote speaker playback was blocked:", err);
+            videoEl.muted = true;
+            vcSpeakerOn = false;
+            updateVcControlButtons();
+            showToast("Speaker playback blocked. Tap Speaker again after allowing audio.");
+          });
+        }
+      });
       updateVcControlButtons();
     }
 
