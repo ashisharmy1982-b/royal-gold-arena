@@ -923,10 +923,18 @@
                     saveData = { ...saveData, ...msg.gameData, upgrades: { ...saveData.upgrades, ...(msg.gameData.upgrades || {}) } };
                     saveData.unlockedVehicles = Array.isArray(saveData.unlockedVehicles) ? saveData.unlockedVehicles : ['cobra'];
                     saveData.unlockedMaps = Array.isArray(saveData.unlockedMaps) ? saveData.unlockedMaps : ['bermuda'];
+                    if (!saveData.unlockedVehicles.includes('cobra')) saveData.unlockedVehicles.unshift('cobra');
+                    if (!saveData.unlockedMaps.includes('bermuda')) saveData.unlockedMaps.unshift('bermuda');
+                    const savedCar = Number(msg.gameData.selectedVehicleIdx);
+                    const savedMap = Number(msg.gameData.selectedMapIdx);
+                    if (Number.isInteger(savedCar) && savedCar >= 0 && savedCar < VEHICLES.length && saveData.unlockedVehicles.includes(VEHICLES[savedCar].id)) selectedVehicleIdx = savedCar;
+                    if (Number.isInteger(savedMap) && savedMap >= 0 && savedMap < MAPS.length && saveData.unlockedMaps.includes(MAPS[savedMap].id)) selectedMapIdx = savedMap;
+                    if (msg.gameData.gameMode === 'classic' || msg.gameData.gameMode === 'zone') gameMode = msg.gameData.gameMode;
                 }
                 saveData.coins = Number(msg.coins ?? saveData.coins);
                 persistSave();
                 buildGarageUI();
+                setGameMode(gameMode);
                 refreshGarageState();
             } else if (msg.type === 'RGA_HILL_RESPONSE' && msg.requestId && rgaParentRequests.has(msg.requestId)) {
                 const pending = rgaParentRequests.get(msg.requestId);
@@ -2093,17 +2101,30 @@
             document.getElementById('mode-zone').className = `mode-pill ff-font ${mode === 'zone' ? 'active-zone' : ''}`;
         }
 
-        function buyUpgrade(key) {
+        let upgradePurchaseBusy = false;
+        async function buyUpgrade(key) {
             AudioSys.init();
-            const lv = saveData.upgrades[key];
-            if (lv >= 5) return;
+            const lv = Number(saveData.upgrades[key]);
+            if (upgradePurchaseBusy || !Number.isFinite(lv) || lv < 1 || lv >= 5) return;
             const cost = lv * 500;
-            if (saveData.coins >= cost) {
-                saveData.coins -= cost;
-                saveData.upgrades[key]++;
+            if (saveData.coins < cost) { alert('Not enough Arena coins for this upgrade.'); return; }
+            upgradePurchaseBusy = true;
+            try {
+                if (rgaParentConnected) {
+                    const result = await requestParentAction('RGA_HILL_SPEND', { amount: cost });
+                    if (!result || !result.ok) throw new Error(result?.message || 'Upgrade payment failed.');
+                    saveData.coins = Number(result.balance);
+                } else {
+                    saveData.coins -= cost;
+                }
+                saveData.upgrades[key] = lv + 1;
                 persistSave();
                 AudioSys.playSFX('coin');
                 refreshGarageState();
+            } catch (err) {
+                alert(err.message || 'Could not buy upgrade.');
+            } finally {
+                upgradePurchaseBusy = false;
             }
         }
 
