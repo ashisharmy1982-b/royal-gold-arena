@@ -73,6 +73,15 @@
       </div>
 
       <section class="panel p-5 space-y-4">
+        <div><h3 class="royal text-base text-amber-100 font-bold">Video Call TURN Relay</h3><p class="text-[11px] text-zinc-500 mt-1">Metered credential settings. Use the credential API key from Metered, never its Secret Key.</p></div>
+        <div><label class="text-[11px] text-amber-100 font-bold">Metered app name</label><input id="turn-app-name" class="field mt-1" maxlength="100" autocomplete="off" placeholder="your-app-name (without .metered.live)" /></div>
+        <div><label class="text-[11px] text-amber-100 font-bold">TURN credential API key</label><input id="turn-api-key" class="field mt-1" type="password" maxlength="300" autocomplete="off" placeholder="Paste credential API key from Metered" /></div>
+        <div><label class="text-[11px] text-amber-100 font-bold">TURN server region</label><select id="turn-region" class="field mt-1"><option value="india">India</option><option value="asia">Asia</option><option value="global">Global</option></select></div>
+        <p class="text-[10px] text-zinc-500">After saving, the player app fetches the ICE server list from Metered. Calls still use STUN fallback if TURN is not configured or temporarily unavailable.</p>
+        <button id="save-turn-btn" class="btn btn-soft w-full">Save TURN Settings</button>
+      </section>
+
+      <section class="panel p-5 space-y-4">
         <div><h3 class="royal text-base text-amber-100 font-bold">Dynamic App Update</h3><p class="text-[11px] text-zinc-500 mt-1">Show an update announcement or force players to update.</p></div>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3"><div><label class="text-[11px] text-amber-100 font-bold">Update title</label><input id="update-title" class="field mt-1" maxlength="90" /></div><div><label class="text-[11px] text-amber-100 font-bold">Update link</label><input id="update-url" class="field mt-1" type="url" placeholder="https://..." /></div><div class="md:col-span-2"><label class="text-[11px] text-amber-100 font-bold">Update message</label><textarea id="update-text" class="field mt-1" rows="2" maxlength="400"></textarea></div></div>
         <label class="flex items-center gap-2 text-xs text-rose-200 font-bold"><input id="force-update" class="switch" type="checkbox" /> Force update (block app until update link is opened)</label>
@@ -188,6 +197,9 @@
     $("update-text").value = data.update_text || "";
     $("update-url").value = data.update_url || "";
     $("force-update").checked = !!data.force_update;
+    $("turn-app-name").value = data.turn_app_name || "";
+    $("turn-api-key").value = data.turn_api_key || "";
+    $("turn-region").value = data.turn_region || "india";
   }
   async function refreshAll() {
     try {
@@ -259,6 +271,11 @@
       vip_offer_text: $("vip-offer").value.trim(),
       maintenance_mode: $("maintenance-mode").checked,
       updated_at: new Date().toISOString()
+    } : kind === "turn" ? {
+      turn_app_name: $("turn-app-name").value.trim().replace("https://","").replace("http://","").replace(".metered.live","").replaceAll("/",""),
+      turn_api_key: $("turn-api-key").value.trim(),
+      turn_region: $("turn-region").value,
+      updated_at: new Date().toISOString()
     } : {
       update_title: $("update-title").value.trim(),
       update_text: $("update-text").value.trim(),
@@ -267,11 +284,16 @@
       updated_at: new Date().toISOString()
     };
     for (const key of ["banner_link","banner_image_url","update_url"]) if (key in payload && payload[key] && !safeUrl(payload[key])) { status(`Invalid URL in ${key.replaceAll("_"," ")}. Use http:// or https://`, true); return; }
-    const btn = kind === "ads" ? $("save-config-btn") : $("save-update-btn"); btn.disabled = true;
+    if (kind === "turn") {
+      if ((payload.turn_app_name || payload.turn_api_key) && (!payload.turn_app_name || !payload.turn_api_key)) { status("Enter both Metered app name and credential API key, or clear both to disable TURN.", true); return; }
+      if (payload.turn_app_name && !/^[a-z0-9.-]+$/i.test(payload.turn_app_name)) { status("Metered app name should be only the app subdomain.", true); return; }
+      if (payload.turn_api_key.length > 300) { status("TURN credential API key is too long.", true); return; }
+    }
+    const btn = kind === "ads" ? $("save-config-btn") : kind === "turn" ? $("save-turn-btn") : $("save-update-btn"); btn.disabled = true;
     try {
       const { error } = await client.from("app_config").update(payload).eq("id",1);
       if (error) throw error;
-      status("Settings saved. Player app will load the new controls from Supabase.");
+      status(kind === "turn" ? "TURN settings saved. Reload the player app to apply the relay configuration." : "Settings saved. Player app will load the new controls from Supabase.");
       await loadConfig();
     } catch (err) { status(err.message || "Could not save settings", true); }
     finally { btn.disabled = false; }
@@ -319,6 +341,7 @@
     $("search-btn").addEventListener("click",searchUsers);
     $("user-search").addEventListener("keydown",e=>{if(e.key==="Enter")searchUsers();});
     $("save-config-btn").addEventListener("click",()=>saveConfig("ads"));
+    $("save-turn-btn").addEventListener("click",()=>saveConfig("turn"));
     $("save-update-btn").addEventListener("click",()=>saveConfig("update"));
     $("load-rooms-btn").addEventListener("click",loadRooms);
     const {data,error}=await client.auth.getSession();
