@@ -733,24 +733,37 @@
         const meta = RGA_TABLES[this.table];
         let seen = new Set();
         let stopped = false;
+        let initialLoaded = false;
+        let refreshQueue = Promise.resolve();
         const filter = this.parentCode ? `room_code=eq.${this.parentCode}` : (this.docId ? `${meta.pk}=eq.${this.docId}` : undefined);
-        let channel = supabaseClient.channel(`rga-${meta.table}-${Math.random().toString(36).slice(2)}`)
-          .on("postgres_changes", { event: "*", schema: "public", table: meta.table, ...(filter ? { filter } : {}) }, async () => {
+
+        const refresh = (isInitial = false) => {
+          refreshQueue = refreshQueue.then(async () => {
             if (stopped) return;
-            try {
-              const snap = await this.get();
-              const added = snap.docs.filter(d => !seen.has(String(d.id))).map(d => ({ type: "added", doc: d }));
-              seen = new Set(snap.docs.map(d => String(d.id)));
-              snap._changes = added;
-              callback(snap);
-            } catch (err) { console.warn("RGA realtime refresh failed", err); }
-          }).subscribe();
-        this.get().then(snap => {
-          if (stopped) return;
-          seen = new Set(snap.docs.map(d => String(d.id)));
-          snap._changes = snap.docs.map(d => ({ type: "added", doc: d }));
-          callback(snap);
-        }).catch(err => console.warn("RGA realtime initial load failed", err));
+            const snap = await this.get();
+            const currentIds = new Set(snap.docs.map(d => String(d.id)));
+            snap._changes = isInitial
+              ? snap.docs.map(d => ({ type: "added", doc: d }))
+              : snap.docs.filter(d => !seen.has(String(d.id))).map(d => ({ type: "added", doc: d }));
+            seen = currentIds;
+            await callback(snap);
+          }).catch(err => console.warn("RGA realtime refresh failed", err));
+          return refreshQueue;
+        };
+
+        const channel = supabaseClient.channel(`rga-${meta.table}-${Math.random().toString(36).slice(2)}`)
+          .on("postgres_changes", { event: "*", schema: "public", table: meta.table, ...(filter ? { filter } : {}) }, () => {
+            if (initialLoaded) refresh(false);
+          })
+          .subscribe(status => {
+            if (status === "SUBSCRIBED" && !initialLoaded) {
+              initialLoaded = true;
+              refresh(true);
+            } else if (["CHANNEL_ERROR", "TIMED_OUT", "CLOSED"].includes(status)) {
+              console.warn("RGA realtime subscription status:", status, meta.table);
+            }
+          });
+
         return () => { stopped = true; supabaseClient.removeChannel(channel); };
       }
     }
@@ -2583,21 +2596,43 @@
     let vcChatUnsub = null;
     let vcPreMeterRaf = null;
     let vcLocalGlowRaf = null;
+    let vcSignalStartedAt = 0;
 
     async function initPreCallMedia() {
       try {
+        if (!navigator.mediaDevices?.getUserMedia) {
+          throw new Error("Camera/Mic needs HTTPS or localhost in a supported browser.");
+        }
         if (vcLocalStream) vcLocalStream.getTracks().forEach((t) => t.stop());
-        vcLocalStream = await navigator.mediaDevices.getUserMedia({
+        vcLocalStream = null;
+        const stream = await navigator.mediaDevices.getUserMedia({
           video: { facingMode: vcFacingMode, width: { ideal: 640 }, height: { ideal: 480 } },
           audio: AUDIO_CONSTRAINTS
         });
+        if (!stream.getVideoTracks().length || !stream.getAudioTracks().length) {
+          stream.getTracks().forEach((t) => t.stop());
+          throw new Error("Camera and microphone tracks were not both available.");
+        }
+        vcLocalStream = stream;
         const preview = document.getElementById("vc-preview-video");
+        preview.muted = true;
+        preview.playsInline = true;
         preview.srcObject = vcLocalStream;
         document.getElementById("vc-preview-placeholder").classList.add("hidden");
-        document.getElementById("vc-mic-status-txt").textContent = "Crystal Clear";
+        document.getElementById("vc-mic-status-txt").textContent = "Camera & Mic Ready";
         startPreCallMicMeter(vcLocalStream);
+        preview.play().catch(() => {});
+        return true;
       } catch (e) {
-        showToast("Camera/Mic allow karein (HTTPS / Chrome required)");
+        console.warn("Pre-call media initialization failed:", e);
+        vcLocalStream = null;
+        document.getElementById("vc-preview-video").srcObject = null;
+        document.getElementById("vc-preview-placeholder").classList.remove("hidden");
+        document.getElementById("vc-mic-status-txt").textContent = "Camera/Mic Permission Needed";
+        showToast(e?.name === "NotAllowedError"
+          ? "Camera/Mic permission denied. Browser settings se Allow karein."
+          : (e?.message || "Camera/Mic unavailable"));
+        return false;
       }
     }
 
@@ -2627,17 +2662,18 @@
 
     async function createVideoRoom(isPublic) {
       SFX.click();
-      if (cloudReady && profile.isBanned) return showToast("Your account is banned. Online rooms are disabled.");
-      if (!vcLocalStream) await initPreCallMedia();
+      if (!ensureOnlineAllowed()) return;
+      if (!vcLocalStream && !(await initPreCallMedia())) return;
+      if (!vcLocalStream?.active) return showToast("Camera/Mic stream is not active. Please retry.");
+
+      vcMicOn = vcLocalStream.getAudioTracks().every(t => t.enabled);
+      vcCamOn = vcLocalStream.getVideoTracks().every(t => t.enabled);
       const title = document.getElementById("vc-room-title").value.trim() || `${profile.name}'s Study Room`;
-      vcRoomCode = genCode(6);
+      const code = genCode(6);
 
-      enterActiveVideoCallUI(vcRoomCode, title);
-
-      if (cloudReady && db) {
-        const roomRef = db.collection("video_rooms").doc(vcRoomCode);
-        await roomRef.set({
-          code: vcRoomCode,
+      try {
+        await db.collection("video_rooms").doc(code).set({
+          code,
           title,
           isPublic,
           status: "live",
@@ -2647,35 +2683,43 @@
           },
           updatedAt: Date.now()
         });
-        connectVideoRoomSignaling(vcRoomCode);
-      } else {
-        showToast("Solo Preview Active — Connect DB for Multi-Device Call");
+        vcRoomCode = code;
+        vcSignalStartedAt = Date.now() - 5000;
+        enterActiveVideoCallUI(code, title);
+        connectVideoRoomSignaling(code);
+      } catch (e) {
+        console.error("Video room create failed:", e);
+        vcRoomCode = null;
+        showToast("Room create failed: " + (e?.message || "Supabase error"));
       }
     }
 
     async function joinVideoRoom(codeOverride) {
       SFX.click();
-      if (cloudReady && profile.isBanned) return showToast("Your account is banned. Online rooms are disabled.");
+      if (!ensureOnlineAllowed()) return;
       const code = (codeOverride || document.getElementById("vc-join-code").value).trim().toUpperCase();
       if (code.length < 4) return showToast("Enter valid 6-digit Room Code");
-      if (!vcLocalStream) await initPreCallMedia();
+      if (!vcLocalStream && !(await initPreCallMedia())) return;
+      if (!vcLocalStream?.active) return showToast("Camera/Mic stream is not active. Please retry.");
 
-      if (!cloudReady || !db) {
+      vcMicOn = vcLocalStream.getAudioTracks().every(t => t.enabled);
+      vcCamOn = vcLocalStream.getVideoTracks().every(t => t.enabled);
+      vcSignalStartedAt = Date.now() - 5000;
+
+      try {
+        const { data: joinedRoom, error: joinError } = await supabaseClient.rpc("rga_join_video_room", {
+          p_code: code, p_name: profile.name, p_avatar: profile.avatar, p_pfp_url: profile.pfpUrl || "",
+          p_cam_on: vcCamOn, p_mic_on: vcMicOn
+        });
+        if (joinError) throw joinError;
         vcRoomCode = code;
-        enterActiveVideoCallUI(code, "VIP Study Room");
-        showToast("Local Preview Mode — Connect DB for Live Peers");
-        return;
+        enterActiveVideoCallUI(code, joinedRoom?.title || "VIP Study Room");
+        connectVideoRoomSignaling(code);
+      } catch (e) {
+        console.error("Video room join failed:", e);
+        vcRoomCode = null;
+        showToast(e?.message || "Could not join video room");
       }
-
-      if (cloudReady && profile.isBanned) return showToast("Your account is banned. Online rooms are disabled.");
-      const { data: joinedRoom, error: joinError } = await supabaseClient.rpc("rga_join_video_room", {
-        p_code: code, p_name: profile.name, p_avatar: profile.avatar, p_pfp_url: profile.pfpUrl || "",
-        p_cam_on: vcCamOn, p_mic_on: vcMicOn
-      });
-      if (joinError) return showToast(joinError.message || "Could not join video room");
-      vcRoomCode = code;
-      enterActiveVideoCallUI(code, joinedRoom?.title || "VIP Study Room");
-      connectVideoRoomSignaling(code);
     }
 
     function enterActiveVideoCallUI(code, title) {
@@ -2687,20 +2731,35 @@
 
       const localVid = document.getElementById("vc-local-video");
       if (vcLocalStream) {
+        localVid.muted = true;
+        localVid.playsInline = true;
         localVid.srcObject = vcLocalStream;
+        localVid.play().catch(() => {});
+        vcLocalStream.getAudioTracks().forEach(t => { t.enabled = vcMicOn; });
+        vcLocalStream.getVideoTracks().forEach(t => { t.enabled = vcCamOn; });
         monitorSpeakingGlow(vcLocalStream, document.getElementById("vc-tile-local"), (r) => vcLocalGlowRaf = r);
       }
-      vcMicOn = true;
-      vcCamOn = true;
-      vcSpeakerOn = true;
       updateVcControlButtons();
       updateVcGridLayout();
+    }
+
+    async function flushPendingVideoIce(peer) {
+      if (!peer?.pc?.remoteDescription || !peer.pendingIceCandidates?.length) return;
+      const pending = peer.pendingIceCandidates.splice(0);
+      for (const candidate of pending) {
+        try {
+          await peer.pc.addIceCandidate(new RTCIceCandidate(candidate));
+        } catch (e) {
+          console.warn("Queued ICE candidate could not be applied:", e);
+        }
+      }
     }
 
     function connectVideoRoomSignaling(code) {
       const roomRef = db.collection("video_rooms").doc(code);
       const sigCol = roomRef.collection("signals");
       const chatCol = roomRef.collection("chat");
+      if (!vcSignalStartedAt) vcSignalStartedAt = Date.now() - 5000;
 
       // Watch Participants
       vcRoomUnsub = roomRef.onSnapshot((doc) => {
@@ -2719,7 +2778,10 @@
           const info = parts[pid];
           if (!vcPeers[pid]) {
             const initiator = profile.id < pid;
-            createRemotePeer(pid, info, initiator, sigCol);
+            createRemotePeer(pid, info, initiator, sigCol).catch(err => {
+              console.error("Could not create peer connection:", err);
+              showToast("Peer connection setup failed: " + (err?.message || "WebRTC error"));
+            });
           } else {
             updateRemotePeerTileMeta(pid, info);
           }
@@ -2727,28 +2789,40 @@
       });
 
       // Watch WebRTC Signals addressed to me
-      vcSignalUnsub = sigCol.where("to", "==", profile.id).onSnapshot(async (snap) => {
+      vcSignalUnsub = sigCol.where("to", "==", profile.id).where("ts", ">=", vcSignalStartedAt).onSnapshot(async (snap) => {
         for (const ch of snap.docChanges()) {
           if (ch.type !== "added") continue;
           const msg = ch.doc.data();
           const fromId = msg.from;
-          if (!vcPeers[fromId]) {
-            createRemotePeer(fromId, { name: msg.fromName || "Student", avatar: "👑", pfpUrl: "" }, false, sigCol);
-          }
-          const pc = vcPeers[fromId]?.pc;
-          if (!pc) continue;
+          if (!fromId || fromId === profile.id) continue;
           try {
+            if (!vcPeers[fromId]) {
+              await createRemotePeer(fromId, { name: msg.fromName || "Student", avatar: "👑", pfpUrl: "" }, false, sigCol);
+            }
+            const peer = vcPeers[fromId];
+            const pc = peer?.pc;
+            if (!pc) continue;
+
             if (msg.type === "offer") {
               await pc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
+              await flushPendingVideoIce(peer);
               const ans = await pc.createAnswer();
               await pc.setLocalDescription(ans);
               await sigCol.add({ from: profile.id, fromName: profile.name, to: fromId, type: "answer", sdp: ans, ts: Date.now() });
             } else if (msg.type === "answer" && !pc.currentRemoteDescription) {
               await pc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
+              await flushPendingVideoIce(peer);
             } else if (msg.type === "ice" && msg.candidate) {
-              await pc.addIceCandidate(new RTCIceCandidate(msg.candidate));
+              if (pc.remoteDescription) {
+                await pc.addIceCandidate(new RTCIceCandidate(msg.candidate));
+              } else {
+                peer.pendingIceCandidates.push(msg.candidate);
+              }
             }
-          } catch (e) {}
+          } catch (e) {
+            console.error("WebRTC signaling message failed:", msg.type, e);
+            showToast("Call connection error: " + (e?.message || "Signaling failed"));
+          }
         }
       });
 
@@ -2764,6 +2838,9 @@
     }
 
     async function createRemotePeer(peerId, info, initiator, sigCol) {
+      if (vcPeers[peerId]) return vcPeers[peerId];
+
+      const pc = new RTCPeerConnection(RTC_CONFIG);
       const tile = document.createElement("div");
       tile.id = "vc-tile-" + peerId;
       tile.className = "relative rounded-2xl overflow-hidden bg-zinc-950 border-2 border-amber-400/25 flex items-center justify-center";
@@ -2782,32 +2859,54 @@
       document.getElementById("vc-grid").appendChild(tile);
 
       const videoEl = tile.querySelector("video");
+      videoEl.autoplay = true;
+      videoEl.playsInline = true;
       videoEl.muted = !vcSpeakerOn;
+      videoEl.volume = 1;
 
-      const pc = new RTCPeerConnection(RTC_CONFIG);
-      if (vcLocalStream) {
-        vcLocalStream.getTracks().forEach((t) => pc.addTrack(t, vcLocalStream));
-      }
-
-      pc.ontrack = (ev) => {
-        videoEl.srcObject = ev.streams[0];
-        monitorSpeakingGlow(ev.streams[0], tile);
-      };
-
-      pc.onicecandidate = (ev) => {
-        if (ev.candidate) {
-          sigCol.add({ from: profile.id, fromName: profile.name, to: peerId, type: "ice", candidate: ev.candidate.toJSON(), ts: Date.now() });
-        }
-      };
-
-      vcPeers[peerId] = { pc, tileEl: tile, videoEl, info };
+      const peer = { pc, tileEl: tile, videoEl, info, pendingIceCandidates: [], remoteStream: null };
+      vcPeers[peerId] = peer;
       updateRemotePeerTileMeta(peerId, info);
       updateVcGridLayout();
 
-      if (initiator) {
-        const offer = await pc.createOffer();
-        await pc.setLocalDescription(offer);
-        await sigCol.add({ from: profile.id, fromName: profile.name, to: peerId, type: "offer", sdp: offer, ts: Date.now() });
+      try {
+        if (vcLocalStream) {
+          vcLocalStream.getTracks().filter(t => t.readyState === "live").forEach(t => pc.addTrack(t, vcLocalStream));
+        }
+
+        pc.ontrack = (ev) => {
+          const stream = ev.streams?.[0] || peer.remoteStream || new MediaStream();
+          if (!ev.streams?.[0] && ev.track && !stream.getTracks().includes(ev.track)) stream.addTrack(ev.track);
+          peer.remoteStream = stream;
+          videoEl.srcObject = stream;
+          videoEl.play().catch(err => console.warn("Remote media autoplay blocked:", err));
+          monitorSpeakingGlow(stream, tile);
+        };
+
+        pc.onicecandidate = (ev) => {
+          if (ev.candidate) {
+            sigCol.add({ from: profile.id, fromName: profile.name, to: peerId, type: "ice", candidate: ev.candidate.toJSON(), ts: Date.now() })
+              .catch(err => console.warn("Could not send ICE candidate:", err));
+          }
+        };
+
+        pc.oniceconnectionstatechange = () => {
+          if (pc.iceConnectionState === "failed") {
+            console.warn("ICE connection failed for", peerId, "— a TURN relay may be required on this network.");
+            showToast("Network connection failed. TURN relay may be needed on this network.");
+          }
+        };
+
+        if (initiator) {
+          const offer = await pc.createOffer();
+          await pc.setLocalDescription(offer);
+          await sigCol.add({ from: profile.id, fromName: profile.name, to: peerId, type: "offer", sdp: offer, ts: Date.now() });
+        }
+        return peer;
+      } catch (err) {
+        console.error("Remote peer setup failed:", peerId, err);
+        removeRemotePeer(peerId);
+        throw err;
       }
     }
 
@@ -2947,24 +3046,34 @@
 
     function leaveVideoCall() {
       SFX.click();
+      const leavingCode = vcRoomCode;
       if (vcRoomUnsub) { vcRoomUnsub(); vcRoomUnsub = null; }
       if (vcSignalUnsub) { vcSignalUnsub(); vcSignalUnsub = null; }
       if (vcChatUnsub) { vcChatUnsub(); vcChatUnsub = null; }
-      if (vcLocalGlowRaf) cancelAnimationFrame(vcLocalGlowRaf);
+      if (vcLocalGlowRaf) { cancelAnimationFrame(vcLocalGlowRaf); vcLocalGlowRaf = null; }
+      if (vcPreMeterRaf) { cancelAnimationFrame(vcPreMeterRaf); vcPreMeterRaf = null; }
       document.getElementById("vc-tile-local").classList.remove("speaking-ring");
 
       Object.keys(vcPeers).forEach((pid) => removeRemotePeer(pid));
 
-      if (cloudReady && supabaseClient && vcRoomCode) {
-        supabaseClient.rpc("rga_leave_video_room", { p_code: vcRoomCode })
+      if (cloudReady && supabaseClient && leavingCode) {
+        supabaseClient.rpc("rga_leave_video_room", { p_code: leavingCode })
           .then(({ error }) => { if (error) console.warn("Room leave failed", error); });
       }
+      if (vcLocalStream) {
+        vcLocalStream.getTracks().forEach(t => t.stop());
+        vcLocalStream = null;
+      }
+      document.getElementById("vc-local-video").srcObject = null;
+      document.getElementById("vc-preview-video").srcObject = null;
+      document.getElementById("vc-preview-placeholder").classList.remove("hidden");
       vcRoomCode = null;
+      vcSignalStartedAt = 0;
       document.getElementById("vc-chat-drawer").classList.add("hidden");
       document.getElementById("vc-active-view").classList.add("hidden");
       document.getElementById("vc-lobby-view").classList.remove("hidden");
       listenPublicVideoRooms();
-      showToast("Call Ended");
+      showToast("Call Ended — Camera & Mic Stopped");
     }
 
     function listenPublicVideoRooms() {
