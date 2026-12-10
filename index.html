@@ -385,6 +385,7 @@
             </div>
             <span id="vc-mode-pill" class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/35">Up to 4 Users</span>
           </div>
+          <div id="vc-turn-status" class="text-[10px] text-zinc-500">TURN status will be checked when you open the meeting.</div>
 
           <!-- Pre-call Live Camera Preview -->
           <div class="relative rounded-xl overflow-hidden bg-zinc-950 border border-amber-400/25 aspect-video flex items-center justify-center">
@@ -1103,7 +1104,7 @@
       }
       if (tab === "stats") loadLeaderboard();
       if (tab === "carrom") { loadCarromRooms(); setTimeout(drawCarromBoard, 50); }
-      if (tab === "video" && !vcRoomCode) listenPublicVideoRooms();
+      if (tab === "video") { ensureMeteredTurnServers(); if (!vcRoomCode) listenPublicVideoRooms(); }
     }
 
     function openProfileModal() {
@@ -2905,8 +2906,15 @@
       if (!appConfig) await loadAppConfig();
       const appName = String(appConfig?.turn_app_name || "").trim();
       const apiKey = String(appConfig?.turn_api_key || "").trim();
-      if (!appName || !apiKey) return false;
-      if ((RTC_CONFIG.iceServers || []).some(s => String(s.urls || "").includes("relay.metered.ca"))) return true;
+      const statusEl = document.getElementById("vc-turn-status");
+      if (!appName || !apiKey) {
+        if (statusEl) statusEl.textContent = "TURN relay not configured • Calls are using STUN fallback.";
+        return false;
+      }
+      if ((RTC_CONFIG.iceServers || []).some(s => String(s.urls || "").includes("relay.metered.ca"))) {
+        if (statusEl) statusEl.textContent = "TURN relay ready • Metered ICE servers loaded.";
+        return true;
+      }
       if (meteredTurnPromise) return meteredTurnPromise;
       meteredTurnPromise = (async () => {
         try {
@@ -2924,9 +2932,11 @@
           }
           RTC_CONFIG.iceServers = (RTC_CONFIG.iceServers || []).filter(s => !String(s.urls || "").includes("relay.metered.ca")).concat(servers);
           console.info("Royal Gold Arena: Metered TURN relay ready for " + String(appConfig.turn_region || "india") + ".");
+          if (statusEl) statusEl.textContent = "TURN relay ready • Metered " + String(appConfig.turn_region || "india") + " region.";
           return true;
         } catch (err) {
           console.warn("Metered TURN setup failed; STUN-only fallback remains active.", err);
+          if (statusEl) statusEl.textContent = "TURN relay unavailable • Calls are using STUN fallback.";
           if (vcRoomCode) showToast("TURN setup failed. STUN fallback is active.");
           return false;
         } finally { meteredTurnPromise = null; }
