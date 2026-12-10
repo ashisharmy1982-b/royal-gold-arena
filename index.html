@@ -4001,6 +4001,8 @@
     let hillClimbRaceIsHost = false;
     let hillClimbRaceJoinTimer = null;
     let hillClimbRaceJoinAcked = false;
+    let hillClimbRaceJoinSource = null;
+    let hillClimbRaceJoinRequestId = null;
 
     function sendHillClimbRaceToFrame(eventName, payload = {}) {
       const frame = document.getElementById("nitro-game-frame");
@@ -4012,6 +4014,8 @@
       if (hillClimbRaceJoinTimer) clearTimeout(hillClimbRaceJoinTimer);
       hillClimbRaceJoinTimer = null;
       hillClimbRaceJoinAcked = false;
+      hillClimbRaceJoinSource = null;
+      hillClimbRaceJoinRequestId = null;
       const oldChannel = hillClimbRaceChannel;
       hillClimbRaceChannel = null;
       hillClimbRaceRoomCode = "";
@@ -4057,18 +4061,14 @@
         if (hillClimbRaceJoinTimer) clearTimeout(hillClimbRaceJoinTimer);
         hillClimbRaceJoinTimer = null;
         // The host's presence record confirms this code belongs to an active room.
-        const frame = document.getElementById("nitro-game-frame");
-        if (frame?.contentWindow) {
-          frame.contentWindow.postMessage({
-            type: "RGA_HILL_RESPONSE",
-            requestId: window.__rgaHillRaceJoinRequestId,
-            ok: true,
-            roomCode: hillClimbRaceRoomCode,
-            host: false,
-            opponent
-          }, location.origin);
-        }
-        window.__rgaHillRaceJoinRequestId = null;
+        respondHillClimbFrame(hillClimbRaceJoinSource, hillClimbRaceJoinRequestId, {
+          ok: true,
+          roomCode: hillClimbRaceRoomCode,
+          host: false,
+          opponent
+        });
+        hillClimbRaceJoinSource = null;
+        hillClimbRaceJoinRequestId = null;
       }
     }
 
@@ -4085,6 +4085,10 @@
       hillClimbRaceRoomCode = roomCode;
       hillClimbRaceIsHost = isHost;
       hillClimbRaceJoinAcked = false;
+      if (!isHost) {
+        hillClimbRaceJoinSource = source;
+        hillClimbRaceJoinRequestId = requestId;
+      }
       const channel = supabaseClient.channel("rga-hill-race-" + roomCode, {
         config: { presence: { key: profile.id }, broadcast: { self: false } }
       });
@@ -4120,11 +4124,9 @@
               if (isHost) {
                 respondHillClimbFrame(source, requestId, { ok: true, roomCode, host: true });
               } else {
-                window.__rgaHillRaceJoinRequestId = requestId;
                 hillClimbRaceJoinTimer = setTimeout(async () => {
                   if (hillClimbRaceJoinAcked || hillClimbRaceChannel !== channel) return;
                   respondHillClimbFrame(source, requestId, { ok: false, message: "Room not found. Ask your friend to create the room first." });
-                  window.__rgaHillRaceJoinRequestId = null;
                   await closeHillClimbRaceChannel(false);
                 }, 5500);
               }
