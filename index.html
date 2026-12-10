@@ -162,11 +162,11 @@
         <a id="rga-update-link" class="hidden inline-block text-[10px] text-sky-300 font-bold mt-2 underline" href="#" target="_blank" rel="noopener noreferrer">UPDATE / DETAILS →</a>
       </div>
 
-      <!-- 2x2 VIP GAMES HUB -->
+      <!-- 2-COLUMN ROYAL ARENA HUB -->
       <div>
         <div class="flex items-center justify-between mb-2.5 px-0.5">
           <h2 class="font-royal text-sm font-bold tracking-wider text-amber-200">SELECT ARENA</h2>
-          <span class="text-[11px] text-zinc-400">4 Live • Royal Arena</span>
+          <span class="text-[11px] text-zinc-400">6 Arenas • Royal Arena</span>
         </div>
 
         <div class="grid grid-cols-2 gap-3">
@@ -204,6 +204,24 @@
             <div class="font-royal text-sm font-bold text-amber-100">ROYAL MEET</div>
             <p class="text-[11px] text-zinc-400 mt-1 leading-snug">Group Meeting • Join Code • Live Chat</p>
             <div class="mt-3 text-[11px] font-bold text-amber-300">Start Meeting →</div>
+          </button>
+
+          <!-- Slot 5: Royal Private Chat -->
+          <button onclick="switchTab('chat')" class="vip-card rounded-2xl p-3.5 text-left relative overflow-hidden active:scale-[0.98] transition group">
+            <div class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-sky-500/20 text-sky-300 border border-sky-400/40">PRIVATE</div>
+            <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-emerald-400/20 to-sky-500/20 border border-emerald-400/40 flex items-center justify-center text-3xl mb-3">💬</div>
+            <div class="font-royal text-sm font-bold text-amber-100">PRIVATE CHAT</div>
+            <p class="text-[11px] text-zinc-400 mt-1 leading-snug">One-to-One Messages • Live Updates</p>
+            <div class="mt-3 text-[11px] font-bold text-amber-300">Open Chat →</div>
+          </button>
+
+          <!-- Slot 6: Nitro Car Racing -->
+          <button onclick="openNitroRacing()" class="vip-card rounded-2xl p-3.5 text-left relative overflow-hidden active:scale-[0.98] transition group">
+            <div class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-rose-500/20 text-rose-300 border border-rose-400/40">NEW GAME</div>
+            <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-rose-400/20 to-amber-500/20 border border-amber-400/40 flex items-center justify-center text-3xl mb-3">🏎️</div>
+            <div class="font-royal text-sm font-bold text-amber-100">NITRO RACING</div>
+            <p class="text-[11px] text-zinc-400 mt-1 leading-snug">Online Race • Turbo Nitro • Speed Cars</p>
+            <div class="mt-3 text-[11px] font-bold text-amber-300">Race Now →</div>
           </button>
         </div>
       </div>
@@ -532,6 +550,88 @@
         </div>
         <p class="text-center text-[10px] text-zinc-500">Drag backwards from the gold striker and release to shoot. In online mode, wait for your turn after every shot.</p>
         <div id="carrom-result" class="hidden vip-pill rounded-xl p-3 text-center text-sm font-bold text-amber-200"></div>
+      </div>
+    </section>
+
+
+    <!-- ==================== SLOT 5: ROYAL PRIVATE CHAT ==================== -->
+    <section id="tab-chat" class="hidden h-full scroll-area p-4 pb-24 space-y-4">
+      <div class="flex items-center justify-between gap-3">
+        <div><div class="text-[10px] tracking-[0.2em] text-emerald-300 font-bold">SLOT #5 • ONE-TO-ONE</div><h2 class="font-royal text-xl font-black gold-text">ROYAL PRIVATE CHAT</h2></div>
+        <button onclick="switchTab('lobby')" class="vip-pill px-3 py-2 rounded-xl text-xs font-bold text-amber-100">← Arena</button>
+      </div>
+      <div id="dm-people-panel" class="space-y-3">
+        <div class="vip-card rounded-2xl p-3 space-y-2">
+          <div class="text-xs font-bold text-amber-200">Find a player</div>
+          <input id="dm-search" type="search" oninput="filterDmUsers()" placeholder="Search player name..." class="w-full bg-zinc-950 border border-amber-400/30 rounded-xl px-3 py-2.5 text-xs text-white outline-none focus:border-amber-400" />
+          <div id="dm-users" class="space-y-2 max-h-[55vh] overflow-y-auto text-xs text-zinc-500">Loading players...</div>
+        </div>
+      </div>
+      <div id="dm-thread-panel" class="hidden vip-card rounded-2xl p-3 flex flex-col gap-3" style="min-height:58vh;max-height:72vh">
+        <div class="flex items-center justify-between gap-2 border-b border-amber-400/15 pb-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <div id="dm-thread-avatar" class="w-9 h-9 rounded-full bg-zinc-900 border border-amber-400/40 flex items-center justify-center text-xl shrink-0">👑</div>
+            <div class="min-w-0"><div id="dm-thread-name" class="text-sm font-bold text-amber-100 truncate">Player</div><div class="text-[10px] text-emerald-300">Private conversation</div></div>
+          </div>
+          <button onclick="closePrivateChat()" class="vip-pill px-3 py-2 rounded-lg text-[10px] font-bold text-amber-100 shrink-0">← People</button>
+        </div>
+        <div id="dm-messages" class="flex-1 min-h-0 overflow-y-auto space-y-2 py-1" aria-live="polite">
+          <div class="text-center text-xs text-zinc-500 py-6">Your private messages will appear here.</div>
+        </div>
+        <form onsubmit="sendPrivateMessage(event)" class="flex items-center gap-2 border-t border-amber-400/15 pt-2">
+          <input id="dm-message-input" type="text" maxlength="2000" autocomplete="off" placeholder="Message..." class="flex-1 min-w-0 bg-zinc-950 border border-amber-400/30 rounded-xl px-3 py-2.5 text-xs text-white outline-none focus:border-amber-400" />
+          <button type="submit" class="gold-btn px-4 py-2.5 rounded-xl text-xs">Send</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ==================== SLOT 6: NITRO CAR RACING ==================== -->
+    <section id="tab-nitro" class="hidden h-full scroll-area p-4 pb-24 space-y-4">
+      <div class="flex items-center justify-between gap-3">
+        <div><div class="text-[10px] tracking-[0.2em] text-rose-300 font-bold">SLOT #6 • ONLINE SPEED ARENA</div><h2 class="font-royal text-xl font-black gold-text">NITRO CAR RACING</h2></div>
+        <button onclick="leaveNitroRace()" class="vip-pill px-3 py-2 rounded-xl text-xs font-bold text-amber-100">← Arena</button>
+      </div>
+      <div id="nitro-lobby" class="space-y-3">
+        <div class="vip-card rounded-2xl p-4 space-y-3">
+          <div class="text-center">
+            <div class="text-6xl">🏎️💨</div>
+            <div class="font-royal text-base font-bold text-amber-100 mt-2">ROYAL NITRO RUSH</div>
+            <p class="text-[11px] text-zinc-400 mt-1">Race your friend live. Steer, accelerate and hit Nitro to take the lead!</p>
+          </div>
+          <button onclick="startNitroOffline()" class="gold-btn w-full py-3 rounded-xl text-xs font-extrabold">🏁 Solo Practice</button>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="createNitroRoom()" class="vip-pill py-3 rounded-xl text-xs font-bold text-amber-200 border border-amber-400/30">🌐 Create Online Race</button>
+            <button onclick="joinNitroRoom()" class="vip-pill py-3 rounded-xl text-xs font-bold text-amber-200 border border-amber-400/30">Join Race</button>
+          </div>
+          <div class="flex gap-2">
+            <input id="nitro-join-code" maxlength="6" autocomplete="off" placeholder="6-CHARACTER ROOM CODE" class="flex-1 min-w-0 bg-zinc-950 border border-amber-400/30 rounded-xl px-3 py-2.5 text-xs font-mono uppercase tracking-widest text-amber-100 outline-none focus:border-amber-400" />
+            <button onclick="joinNitroRoom()" class="gold-btn px-4 rounded-xl text-xs">Join</button>
+          </div>
+          <div id="nitro-lobby-status" class="text-center text-[11px] text-zinc-400" aria-live="polite">Online race uses a live room code. Both players must stay connected.</div>
+        </div>
+      </div>
+      <div id="nitro-game" class="hidden space-y-3">
+        <div class="vip-card rounded-2xl p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <div class="min-w-0"><div class="text-[10px] text-rose-300 font-bold tracking-widest">LIVE NITRO RACE</div><div id="nitro-room-label" class="text-xs text-amber-100 font-bold truncate">Solo Practice</div></div>
+            <button id="nitro-start-btn" onclick="startNitroOnlineRace()" class="gold-btn px-3 py-2 rounded-lg text-[10px] font-bold shrink-0 hidden">Start Race</button>
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-[11px]">
+            <div class="rounded-xl bg-black/30 p-2"><div class="text-zinc-500">YOU</div><div id="nitro-you-score" class="font-bold text-amber-200">0 m • 0 km/h</div></div>
+            <div class="rounded-xl bg-black/30 p-2"><div id="nitro-opponent-label" class="text-zinc-500">OPPONENT</div><div id="nitro-opponent-score" class="font-bold text-sky-200">Waiting...</div></div>
+          </div>
+          <div id="nitro-status" class="text-center text-xs font-bold text-amber-200" aria-live="polite">Get ready!</div>
+        </div>
+        <div class="vip-card rounded-2xl p-2 overflow-hidden">
+          <canvas id="nitro-canvas" width="900" height="500" aria-label="Two-lane nitro racing game" class="block w-full rounded-xl" style="height:auto;max-height:58vh;touch-action:none"></canvas>
+        </div>
+        <div class="grid grid-cols-4 gap-2">
+          <button onpointerdown="nitroPress('left')" onpointerup="nitroRelease('left')" onpointercancel="nitroRelease('left')" class="vip-pill rounded-xl py-4 text-xl font-black text-amber-100">⬅️</button>
+          <button onpointerdown="nitroPress('right')" onpointerup="nitroRelease('right')" onpointercancel="nitroRelease('right')" class="vip-pill rounded-xl py-4 text-xl font-black text-amber-100">➡️</button>
+          <button onpointerdown="nitroPress('gas')" onpointerup="nitroRelease('gas')" onpointerleave="nitroRelease('gas')" onpointercancel="nitroRelease('gas')" class="vip-pill rounded-xl py-3 text-[10px] font-black text-emerald-200">ACCELERATE</button>
+          <button onpointerdown="nitroPress('boost')" onpointerup="nitroRelease('boost')" onpointerleave="nitroRelease('boost')" onpointercancel="nitroRelease('boost')" class="gold-btn rounded-xl py-3 text-[10px] font-black">⚡ NITRO</button>
+        </div>
+        <p class="text-center text-[10px] text-zinc-500">Keyboard: ← → steer • Space = Nitro • Hold accelerate for speed. Race progress syncs live with your opponent.</p>
       </div>
     </section>
 
@@ -1089,7 +1189,7 @@
     function switchTab(tab) {
       SFX.click();
       currentTab = tab;
-      ["lobby", "chess", "video", "carrom", "stats"].forEach((t) => {
+      ["lobby", "chess", "video", "carrom", "chat", "nitro", "stats"].forEach((t) => {
         const section = document.getElementById("tab-" + t);
         const nav = document.getElementById("nav-" + t);
         if (section) section.classList.toggle("hidden", t !== tab);
@@ -3487,6 +3587,537 @@
       document.getElementById("carrom-lobby").classList.remove("hidden");
       loadCarromRooms(); switchTab("lobby");
     }
+
+
+    /* =========================================================================
+       13. ROYAL PRIVATE CHAT — PRIVATE PARTICIPANT MESSAGES
+       ========================================================================= */
+    let dmUsers = [];
+    let dmSelectedUser = null;
+    let dmChannel = null;
+    let dmSending = false;
+
+    async function loadDmUsers() {
+      const box = document.getElementById("dm-users");
+      if (!box) return;
+      if (!cloudReady || !supabaseClient) {
+        box.textContent = "Connect to the online service first, then reopen Private Chat.";
+        return;
+      }
+      box.textContent = "Loading players...";
+      try {
+        const { data, error } = await supabaseClient.from("profiles")
+          .select("id,name,avatar,pfp_url")
+          .neq("id", profile.id)
+          .order("name", { ascending: true })
+          .limit(100);
+        if (error) throw error;
+        dmUsers = data || [];
+        filterDmUsers();
+      } catch (err) {
+        box.textContent = err.message || "Could not load players.";
+      }
+    }
+
+    function filterDmUsers() {
+      const box = document.getElementById("dm-users");
+      if (!box) return;
+      const query = (document.getElementById("dm-search")?.value || "").trim().toLowerCase();
+      const list = dmUsers.filter((u) => String(u.name || "Player").toLowerCase().includes(query));
+      box.replaceChildren();
+      if (!list.length) {
+        box.textContent = dmUsers.length ? "No player matches this search." : "No other profiles found yet. Ask a friend to open the Arena once.";
+        return;
+      }
+      list.forEach((u) => {
+        const row = document.createElement("button");
+        row.type = "button";
+        row.className = "w-full flex items-center gap-3 rounded-xl bg-black/30 border border-white/10 px-3 py-3 text-left active:scale-[0.99]";
+        const avatar = document.createElement("span");
+        avatar.className = "w-10 h-10 shrink-0 rounded-full bg-zinc-900 border border-amber-400/35 flex items-center justify-center text-xl";
+        avatar.textContent = u.avatar || "👑";
+        const info = document.createElement("span");
+        info.className = "min-w-0 flex-1";
+        const name = document.createElement("span");
+        name.className = "block text-xs font-bold text-amber-100 truncate";
+        name.textContent = u.name || "Player";
+        const sub = document.createElement("span");
+        sub.className = "block text-[10px] text-zinc-500 mt-0.5";
+        sub.textContent = "Tap to open private chat";
+        info.append(name, sub);
+        const arrow = document.createElement("span");
+        arrow.className = "text-amber-300 text-sm";
+        arrow.textContent = "›";
+        row.append(avatar, info, arrow);
+        row.addEventListener("click", () => openPrivateChat(u.id));
+        box.append(row);
+      });
+    }
+
+    async function openPrivateChat(userId) {
+      if (!ensureOnlineAllowed()) return;
+      const user = dmUsers.find((u) => u.id === userId);
+      if (!user) { showToast("Player profile not found. Refresh the list."); return; }
+      dmSelectedUser = user;
+      document.getElementById("dm-people-panel").classList.add("hidden");
+      document.getElementById("dm-thread-panel").classList.remove("hidden");
+      document.getElementById("dm-thread-name").textContent = user.name || "Player";
+      document.getElementById("dm-thread-avatar").textContent = user.avatar || "👑";
+      document.getElementById("dm-messages").innerHTML = '<div class="text-center text-xs text-zinc-500 py-6">Loading messages...</div>';
+      if (dmChannel) { await supabaseClient.removeChannel(dmChannel); dmChannel = null; }
+      const topicIds = [profile.id, user.id].sort();
+      dmChannel = supabaseClient.channel("rga-dm-" + topicIds[0] + "-" + topicIds[1])
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "private_messages" }, (payload) => {
+          const m = payload.new || {};
+          if ((m.sender_id === profile.id && m.receiver_id === user.id) ||
+              (m.sender_id === user.id && m.receiver_id === profile.id)) loadDmMessages();
+        })
+        .subscribe((status) => {
+          if (status === "SUBSCRIBED") loadDmMessages();
+        });
+      await loadDmMessages();
+      setTimeout(() => document.getElementById("dm-message-input")?.focus(), 80);
+    }
+
+    async function loadDmMessages() {
+      if (!dmSelectedUser || !supabaseClient) return;
+      const area = document.getElementById("dm-messages");
+      if (!area) return;
+      const otherId = dmSelectedUser.id;
+      const filter = "and(sender_id.eq." + profile.id + ",receiver_id.eq." + otherId + "),and(sender_id.eq." + otherId + ",receiver_id.eq." + profile.id + ")";
+      try {
+        const { data, error } = await supabaseClient.from("private_messages")
+          .select("id,sender_id,receiver_id,body,created_at")
+          .or(filter)
+          .order("created_at", { ascending: false })
+          .limit(100);
+        if (error) throw error;
+        const messages = (data || []).reverse();
+        area.replaceChildren();
+        if (!messages.length) {
+          const empty = document.createElement("div");
+          empty.className = "text-center text-xs text-zinc-500 py-6";
+          empty.textContent = "Say hello! This conversation is private to both players.";
+          area.append(empty);
+          return;
+        }
+        messages.forEach((m) => {
+          const mine = m.sender_id === profile.id;
+          const wrap = document.createElement("div");
+          wrap.className = "flex " + (mine ? "justify-end" : "justify-start");
+          const bubble = document.createElement("div");
+          bubble.className = "max-w-[86%] rounded-2xl px-3 py-2 " + (mine ? "bg-amber-500/20 border border-amber-400/25" : "bg-zinc-800 border border-white/10");
+          const body = document.createElement("div");
+          body.className = "text-xs text-zinc-100 whitespace-pre-wrap break-words";
+          body.textContent = m.body || "";
+          const time = document.createElement("div");
+          time.className = "text-[9px] text-zinc-500 text-right mt-1";
+          time.textContent = m.created_at ? new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
+          bubble.append(body, time);
+          wrap.append(bubble);
+          area.append(wrap);
+        });
+        area.scrollTop = area.scrollHeight;
+      } catch (err) {
+        area.textContent = err.message || "Could not load messages.";
+      }
+    }
+
+    async function sendPrivateMessage(event) {
+      event?.preventDefault();
+      if (dmSending || !dmSelectedUser || !ensureOnlineAllowed()) return;
+      const input = document.getElementById("dm-message-input");
+      const body = (input?.value || "").trim();
+      if (!body) return;
+      dmSending = true;
+      try {
+        const { error } = await supabaseClient.from("private_messages").insert({
+          sender_id: profile.id,
+          receiver_id: dmSelectedUser.id,
+          body: body
+        });
+        if (error) throw error;
+        input.value = "";
+        await loadDmMessages();
+      } catch (err) {
+        showToast(err.message || "Message could not be sent.");
+      } finally {
+        dmSending = false;
+      }
+    }
+
+    async function closePrivateChat() {
+      if (dmChannel && supabaseClient) {
+        await supabaseClient.removeChannel(dmChannel);
+        dmChannel = null;
+      }
+      dmSelectedUser = null;
+      document.getElementById("dm-thread-panel").classList.add("hidden");
+      document.getElementById("dm-people-panel").classList.remove("hidden");
+      loadDmUsers();
+    }
+
+    /* =========================================================================
+       14. NITRO CAR RACING — TWO-PLAYER LIVE ROOM + SOLO PRACTICE
+       ========================================================================= */
+    let nitroChannel = null;
+    let nitroMode = "offline";
+    let nitroRoomCode = "";
+    let nitroIsHost = false;
+    let nitroOpponent = null;
+    let nitroState = null;
+    let nitroRunning = false;
+    let nitroStartAt = 0;
+    let nitroLastFrame = 0;
+    let nitroFrameNo = 0;
+    let nitroObstacleTimer = 0;
+    let nitroObstacles = [];
+    let nitroControls = { gas: false, boost: false };
+    let nitroRaf = 0;
+    let nitroCanvas = null;
+    let nitroCtx = null;
+    let nitroLastBroadcast = 0;
+    let nitroFinishedText = "";
+
+    function openNitroRacing() {
+      switchTab("nitro");
+      nitroResetLobby();
+    }
+
+    function nitroResetLobby() {
+      nitroRunning = false;
+      if (nitroRaf) cancelAnimationFrame(nitroRaf);
+      nitroRaf = 0;
+      document.getElementById("nitro-game")?.classList.add("hidden");
+      document.getElementById("nitro-lobby")?.classList.remove("hidden");
+      document.getElementById("nitro-status").textContent = "Get ready!";
+      nitroFinishedText = "";
+    }
+
+    function nitroSetCanvas() {
+      if (!nitroCanvas) {
+        nitroCanvas = document.getElementById("nitro-canvas");
+        nitroCtx = nitroCanvas?.getContext("2d");
+      }
+      if (nitroCanvas && nitroCtx) drawNitroRace();
+    }
+
+    function nitroShowGame() {
+      document.getElementById("nitro-lobby").classList.add("hidden");
+      document.getElementById("nitro-game").classList.remove("hidden");
+      document.getElementById("nitro-room-label").textContent =
+        (nitroMode === "online" ? "Room " + nitroRoomCode : "Solo Practice") +
+        (nitroMode === "online" && nitroIsHost ? " • Host" : "");
+      document.getElementById("nitro-start-btn").classList.toggle("hidden", nitroMode !== "online" || !nitroIsHost);
+      nitroCanvas = document.getElementById("nitro-canvas");
+      nitroCtx = nitroCanvas?.getContext("2d");
+      nitroSetCanvas();
+    }
+
+    function startNitroOffline() {
+      if (nitroChannel && supabaseClient) supabaseClient.removeChannel(nitroChannel).catch(() => {});
+      nitroChannel = null;
+      nitroMode = "offline";
+      nitroRoomCode = "";
+      nitroOpponent = null;
+      nitroState = { lane: 0, speed: 45, nitro: 100, progress: 0, finished: false };
+      nitroObstacles = [];
+      nitroObstacleTimer = 0;
+      nitroFrameNo = 0;
+      nitroControls = { gas: false, boost: false };
+      nitroShowGame();
+      nitroStartGame(Date.now() + 500, false);
+    }
+
+    async function createNitroRoom() {
+      if (!ensureOnlineAllowed()) return;
+      const code = genCode(6);
+      document.getElementById("nitro-join-code").value = code;
+      nitroMode = "online";
+      nitroIsHost = true;
+      nitroRoomCode = code;
+      await connectNitroRoom(code);
+      if (nitroChannel) {
+        document.getElementById("nitro-lobby-status").textContent = "Room " + code + " ready. Share this code with one friend, then start the race.";
+        copyText(code);
+      }
+    }
+
+    async function joinNitroRoom() {
+      if (!ensureOnlineAllowed()) return;
+      const field = document.getElementById("nitro-join-code");
+      const code = (field?.value || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
+      if (code.length !== 6) { showToast("Enter the complete 6-character room code."); return; }
+      nitroMode = "online";
+      nitroIsHost = false;
+      nitroRoomCode = code;
+      await connectNitroRoom(code);
+    }
+
+    async function connectNitroRoom(code) {
+      try {
+        if (nitroChannel && supabaseClient) await supabaseClient.removeChannel(nitroChannel);
+        nitroChannel = supabaseClient.channel("rga-nitro-" + code, { config: { presence: { key: profile.id } } })
+          .on("presence", { event: "sync" }, () => {
+            const state = nitroChannel.presenceState();
+            const members = Object.values(state || {}).flat();
+            const other = members.find((m) => m.user_id && m.user_id !== profile.id);
+            nitroOpponent = other ? { id: other.user_id, name: other.name || "Racer", progress: 0, speed: 0, lane: 0, nitro: 100, finished: false } : null;
+            const status = document.getElementById("nitro-lobby-status");
+            if (status) status.textContent = other ? "Opponent connected: " + nitroOpponent.name + ". Host can start the race." : "Waiting for your friend to join room " + code + "...";
+            if (document.getElementById("nitro-game") && !document.getElementById("nitro-game").classList.contains("hidden")) {
+              document.getElementById("nitro-opponent-label").textContent = other ? nitroOpponent.name.toUpperCase() : "OPPONENT";
+              document.getElementById("nitro-opponent-score").textContent = other ? "Connected • Ready" : "Waiting...";
+            }
+          })
+          .on("broadcast", { event: "race-start" }, ({ payload }) => {
+            nitroStartGame(Number(payload?.start_at) || Date.now() + 500, false);
+          })
+          .on("broadcast", { event: "race-state" }, ({ payload }) => {
+            if (payload?.user_id && payload.user_id !== profile.id) {
+              nitroOpponent = {
+                id: payload.user_id,
+                name: payload.name || "Racer",
+                progress: Number(payload.progress) || 0,
+                speed: Number(payload.speed) || 0,
+                lane: Number(payload.lane) || 0,
+                nitro: Number(payload.nitro) || 0,
+                finished: !!payload.finished
+              };
+              document.getElementById("nitro-opponent-label").textContent = nitroOpponent.name.toUpperCase();
+              document.getElementById("nitro-opponent-score").textContent = Math.floor(nitroOpponent.progress) + " m • " + Math.round(nitroOpponent.speed) + " km/h";
+              if (nitroOpponent.finished && !nitroFinishedText && nitroState?.finished) {
+                nitroFinishRace();
+              }
+            }
+          })
+          .subscribe(async (status) => {
+            if (status === "SUBSCRIBED") {
+              await nitroChannel.track({ user_id: profile.id, name: profile.name || "Racer", joined_at: new Date().toISOString() });
+              const statusBox = document.getElementById("nitro-lobby-status");
+              if (statusBox) statusBox.textContent = "Connected to room " + code + ". Waiting for the other racer...";
+            } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+              showToast("Online race connection failed. Please retry.");
+            }
+          });
+        nitroShowGame();
+        nitroState = { lane: 0, speed: 45, nitro: 100, progress: 0, finished: false };
+        nitroObstacles = [];
+        nitroObstacleTimer = 0;
+        nitroFrameNo = 0;
+        nitroRunning = false;
+        document.getElementById("nitro-status").textContent = "Waiting for both racers. Host starts the race.";
+        document.getElementById("nitro-opponent-score").textContent = "Waiting...";
+      } catch (err) {
+        showToast(err.message || "Could not connect to race room.");
+      }
+    }
+
+    function startNitroOnlineRace() {
+      if (nitroMode !== "online" || !nitroIsHost || !nitroChannel) return;
+      if (!nitroOpponent) { showToast("Wait until your friend joins the room."); return; }
+      const startAt = Date.now() + 1800;
+      nitroChannel.send({ type: "broadcast", event: "race-start", payload: { start_at: startAt } })
+        .catch((err) => showToast(err.message || "Could not start online race."));
+      nitroStartGame(startAt, false);
+    }
+
+    function nitroStartGame(startAt, shouldBroadcast) {
+      if (!nitroState) nitroState = { lane: 0, speed: 45, nitro: 100, progress: 0, finished: false };
+      nitroState.lane = 0;
+      nitroState.speed = 45;
+      nitroState.nitro = 100;
+      nitroState.progress = 0;
+      nitroState.finished = false;
+      nitroStartAt = startAt;
+      nitroRunning = true;
+      nitroFinishedText = "";
+      nitroObstacles = [];
+      nitroObstacleTimer = 0;
+      nitroFrameNo = 0;
+      nitroLastFrame = 0;
+      document.getElementById("nitro-status").textContent = "3... 2... 1... GO!";
+      if (shouldBroadcast && nitroChannel) nitroChannel.send({ type: "broadcast", event: "race-start", payload: { start_at: startAt } });
+      if (nitroRaf) cancelAnimationFrame(nitroRaf);
+      nitroRaf = requestAnimationFrame(nitroGameFrame);
+    }
+
+    function nitroPress(control) {
+      if (!nitroState || !nitroRunning) return;
+      if (control === "left") nitroState.lane = Math.max(0, nitroState.lane - 1);
+      if (control === "right") nitroState.lane = Math.min(1, nitroState.lane + 1);
+      if (control === "gas") nitroControls.gas = true;
+      if (control === "boost") nitroControls.boost = true;
+    }
+
+    function nitroRelease(control) {
+      if (control === "gas") nitroControls.gas = false;
+      if (control === "boost") nitroControls.boost = false;
+    }
+
+    function nitroBindKeyboard() {
+      if (window.__rgaNitroKeysBound) return;
+      window.__rgaNitroKeysBound = true;
+      window.addEventListener("keydown", (event) => {
+        if (currentTab !== "nitro" || !nitroRunning) return;
+        if (["ArrowLeft", "ArrowRight", " ", "ArrowUp"].includes(event.key)) event.preventDefault();
+        if (event.repeat && (event.key === "ArrowLeft" || event.key === "ArrowRight")) return;
+        if (event.key === "ArrowLeft" || event.key.toLowerCase() === "a") nitroPress("left");
+        if (event.key === "ArrowRight" || event.key.toLowerCase() === "d") nitroPress("right");
+        if (event.key === "ArrowUp" || event.key.toLowerCase() === "w") nitroPress("gas");
+        if (event.key === " " || event.key.toLowerCase() === "shift") nitroPress("boost");
+      });
+      window.addEventListener("keyup", (event) => {
+        if (event.key === "ArrowUp" || event.key.toLowerCase() === "w") nitroRelease("gas");
+        if (event.key === " " || event.key.toLowerCase() === "shift") nitroRelease("boost");
+      });
+    }
+
+    function nitroGameFrame(timestamp) {
+      if (!nitroRunning || !nitroState) return;
+      nitroRaf = requestAnimationFrame(nitroGameFrame);
+      const dt = Math.min(34, nitroLastFrame ? timestamp - nitroLastFrame : 16.7);
+      nitroLastFrame = timestamp;
+      if (Date.now() < nitroStartAt) {
+        document.getElementById("nitro-status").textContent = "Engines ready...";
+        drawNitroRace();
+        return;
+      }
+      nitroFrameNo += 1;
+      if (nitroControls.gas) nitroState.speed = Math.min(135, nitroState.speed + 0.11 * dt);
+      else nitroState.speed = Math.max(42, nitroState.speed - 0.018 * dt);
+      if (nitroControls.boost && nitroState.nitro > 0) {
+        nitroState.speed = Math.min(190, nitroState.speed + 0.22 * dt);
+        nitroState.nitro = Math.max(0, nitroState.nitro - 0.045 * dt);
+      } else {
+        nitroState.nitro = Math.min(100, nitroState.nitro + 0.012 * dt);
+      }
+      nitroState.progress += nitroState.speed * dt / 6000;
+      nitroObstacleTimer += dt;
+      if (nitroObstacleTimer > 1050) {
+        nitroObstacleTimer = 0;
+        nitroObstacles.push({ lane: Math.random() < 0.5 ? 0 : 1, y: -35, hit: false });
+      }
+      nitroObstacles.forEach((obstacle) => {
+        obstacle.y += nitroState.speed * dt * 0.026;
+        if (!obstacle.hit && obstacle.lane === nitroState.lane && obstacle.y > 355 && obstacle.y < 430) {
+          obstacle.hit = true;
+          nitroState.speed = Math.max(34, nitroState.speed - 28);
+          document.getElementById("nitro-status").textContent = "Impact! Switch lanes to avoid traffic.";
+        }
+      });
+      nitroObstacles = nitroObstacles.filter((o) => o.y < 550);
+      document.getElementById("nitro-you-score").textContent = Math.floor(nitroState.progress) + " m • " + Math.round(nitroState.speed) + " km/h";
+      if (nitroState.progress >= 100) {
+        nitroState.finished = true;
+        nitroFinishRace();
+      }
+      if (nitroMode === "online" && nitroChannel && nitroFrameNo - nitroLastBroadcast >= 8) {
+        nitroLastBroadcast = nitroFrameNo;
+        nitroChannel.send({
+          type: "broadcast",
+          event: "race-state",
+          payload: {
+            user_id: profile.id,
+            name: profile.name || "Racer",
+            progress: nitroState.progress,
+            speed: nitroState.speed,
+            lane: nitroState.lane,
+            nitro: nitroState.nitro,
+            finished: nitroState.finished
+          }
+        }).catch(() => {});
+      }
+      drawNitroRace();
+    }
+
+    function nitroFinishRace() {
+      if (nitroFinishedText) return;
+      nitroRunning = false;
+      nitroFinishedText = "FINISH";
+      let result = "FINISH! You reached 100 m.";
+      if (nitroMode === "online" && nitroOpponent) {
+        result = nitroOpponent.finished && nitroOpponent.progress > nitroState.progress ? "Race finished — opponent wins." : "You crossed the finish line!";
+      } else if (nitroMode === "offline") {
+        result = "Practice complete! Great driving.";
+      }
+      document.getElementById("nitro-status").textContent = result;
+      if (nitroRaf) cancelAnimationFrame(nitroRaf);
+      drawNitroRace();
+    }
+
+    function drawNitroRace() {
+      if (!nitroCanvas || !nitroCtx) return;
+      const ctx = nitroCtx, w = nitroCanvas.width, h = nitroCanvas.height;
+      ctx.clearRect(0, 0, w, h);
+      const bg = ctx.createLinearGradient(0, 0, 0, h);
+      bg.addColorStop(0, "#111827"); bg.addColorStop(1, "#030712");
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+      const tracks = [{ x: 38, width: 395, label: "YOU" }, { x: 467, width: 395, label: nitroOpponent?.name || "RIVAL" }];
+      tracks.forEach((track, index) => {
+        ctx.fillStyle = "#171a22"; ctx.fillRect(track.x, 0, track.width, h);
+        ctx.fillStyle = "#292e39"; ctx.fillRect(track.x + 8, 0, track.width - 16, h);
+        ctx.strokeStyle = "#facc15"; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.moveTo(track.x + 10, 0); ctx.lineTo(track.x + 10, h); ctx.moveTo(track.x + track.width - 10, 0); ctx.lineTo(track.x + track.width - 10, h); ctx.stroke();
+        ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.lineWidth = 3; ctx.setLineDash([34, 30]);
+        const dashOffset = (nitroFrameNo * (nitroState?.speed || 45) * 0.035) % 64;
+        ctx.lineDashOffset = dashOffset;
+        ctx.beginPath(); ctx.moveTo(track.x + track.width / 2, 0); ctx.lineTo(track.x + track.width / 2, h); ctx.stroke(); ctx.setLineDash([]);
+        ctx.font = "bold 17px sans-serif"; ctx.fillStyle = index === 0 ? "#fcd34d" : "#7dd3fc";
+        ctx.fillText(track.label.toUpperCase().slice(0, 18), track.x + 18, 30);
+      });
+      if (!nitroState) return;
+      nitroObstacles.forEach((o) => {
+        const x = 38 + (o.lane === 0 ? 105 : 285);
+        ctx.fillStyle = "#fb923c"; ctx.fillRect(x - 28, o.y, 56, 28);
+        ctx.fillStyle = "#431407"; ctx.fillRect(x - 18, o.y + 7, 36, 5);
+      });
+      const playerX = 38 + (nitroState.lane === 0 ? 105 : 285);
+      drawNitroCar(ctx, playerX, 392, "#f59e0b", true, nitroControls.boost && nitroState.nitro > 0);
+      const opponentX = 467 + ((nitroOpponent?.lane || 0) === 0 ? 105 : 285);
+      drawNitroCar(ctx, opponentX, 392, "#38bdf8", false, false);
+      ctx.fillStyle = "rgba(0,0,0,.45)"; ctx.fillRect(38, 438, 824, 38);
+      ctx.fillStyle = "#fcd34d"; ctx.font = "bold 17px sans-serif";
+      ctx.fillText(Math.floor(nitroState.progress) + " m / 100 m", 55, 463);
+      ctx.fillStyle = "#38bdf8";
+      ctx.fillText(nitroOpponent ? Math.floor(nitroOpponent.progress) + " m" : "Waiting for rival", 475, 463);
+    }
+
+    function drawNitroCar(ctx, x, y, bodyColor, isPlayer, boost) {
+      ctx.save();
+      ctx.translate(x, y);
+      if (boost) {
+        ctx.fillStyle = "rgba(249,115,22,.75)";
+        ctx.beginPath(); ctx.moveTo(-11, 24); ctx.lineTo(0, 56 + Math.random() * 12); ctx.lineTo(11, 24); ctx.fill();
+      }
+      ctx.fillStyle = "#030712";
+      ctx.fillRect(-28, -19, 8, 20); ctx.fillRect(20, -19, 8, 20);
+      ctx.fillRect(-28, 8, 8, 20); ctx.fillRect(20, 8, 8, 20);
+      ctx.fillStyle = bodyColor;
+      ctx.beginPath(); ctx.moveTo(-22, 18); ctx.lineTo(-19, -19); ctx.lineTo(-10, -30); ctx.lineTo(10, -30); ctx.lineTo(19, -19); ctx.lineTo(22, 18); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#0f172a"; ctx.fillRect(-12, -16, 24, 15);
+      ctx.fillStyle = isPlayer ? "#fef3c7" : "#e0f2fe"; ctx.fillRect(-13, 12, 8, 4); ctx.fillRect(5, 12, 8, 4);
+      ctx.restore();
+    }
+
+    async function leaveNitroRace() {
+      nitroRunning = false;
+      if (nitroRaf) cancelAnimationFrame(nitroRaf);
+      nitroRaf = 0;
+      if (nitroChannel && supabaseClient) {
+        try { await supabaseClient.removeChannel(nitroChannel); } catch (_) {}
+      }
+      nitroChannel = null;
+      nitroMode = "offline";
+      nitroRoomCode = "";
+      nitroOpponent = null;
+      nitroState = null;
+      nitroControls = { gas: false, boost: false };
+      nitroResetLobby();
+      switchTab("lobby");
+    }
+
+    nitroBindKeyboard();
 
     /* =========================================================================
        10. BOOTSTRAP APP
