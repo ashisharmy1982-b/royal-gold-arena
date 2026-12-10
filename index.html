@@ -4199,7 +4199,11 @@
       try {
         if (!cloudReady || !supabaseClient || profile.isBanned) throw new Error("Online account is not ready or is restricted.");
         if (msg.type === "RGA_HILL_RACE_CREATE") {
-          const roomCode = Array.from({length:6}, () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random()*32)]).join("");
+          const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+          const randomValues = new Uint32Array(6);
+          if (window.crypto?.getRandomValues) window.crypto.getRandomValues(randomValues);
+          else for (let i = 0; i < randomValues.length; i++) randomValues[i] = Math.floor(Math.random() * 4294967296);
+          const roomCode = Array.from(randomValues, value => alphabet[value % alphabet.length]).join("");
           await connectHillClimbRace(roomCode, true, event.source, msg.requestId);
           return;
         }
