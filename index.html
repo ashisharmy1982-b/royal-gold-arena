@@ -3852,8 +3852,22 @@
               (m.sender_id === user.id && m.receiver_id === profile.id)) loadDmMessages();
         })
         .on("postgres_changes", { event: "*", schema: "public", table: "private_message_reactions" }, () => loadDmMessages())
+        .on("postgres_changes", { event: "*", schema: "public", table: "watch_party_rooms" }, (payload) => {
+          const r = payload.new || payload.old || {};
+          if ((r.owner_id === profile.id && r.friend_id === user.id) ||
+              (r.owner_id === user.id && r.friend_id === profile.id)) {
+            if (!document.getElementById("watch-party-panel")?.classList.contains("hidden")) loadWatchPartyRooms();
+            if (activeWatchRoom?.id === r.id && r.status === "ended") {
+              document.getElementById("watch-party-playback-status").textContent = "Admin ended this Watch Party.";
+              closeWatchPartyRoom(false);
+            }
+          }
+        })
         .subscribe((status) => {
-          if (status === "SUBSCRIBED") loadDmMessages();
+          if (status === "SUBSCRIBED") {
+            loadDmMessages();
+            if (!document.getElementById("watch-party-panel")?.classList.contains("hidden")) loadWatchPartyRooms();
+          }
         });
       await loadDmMessages();
       buildDmPickers();
@@ -4155,6 +4169,593 @@
         document.getElementById("dm-upload-status").textContent = "Recording voice note… Tap ⏹ to send.";
         document.getElementById("dm-upload-status").classList.remove("hidden");
       } catch (err) { showToast(err.message || "Microphone permission denied."); }
+    }
+
+
+    /* =========================================================================
+       13B. ROYAL WATCH PARTY — ADMIN-SYNCED VIDEO + PRIVATE WEBRTC CALL
+       ========================================================================= */
+    let activeWatchRoom = null;
+    let watchRoomChannel = null;
+    let watchCallPc = null;
+    let watchCallLocalStream = null;
+    let watchCallPeerId = null;
+    let watchCallMode = "video";
+    let watchPendingCall = null;
+    let watchPendingIce = [];
+    let watchPlaybackWriteAt = 0;
+    let watchRoomLoading = false;
+
+    function isRgaAdminSession() {
+      return !!currentAuthUser &&
+        String(currentAuthUser.email || "").toLowerCase() === RGA_ADMIN_EMAIL.toLowerCase() &&
+        !!currentAuthUser.id && currentAuthUser.id === profile.id &&
+        !currentAuthUser.is_anonymous;
+    }
+
+    async function refreshWatchPartyAdminState() {
+      if (!auth) return false;
+      try {
+        const { data, error } = await auth.getUser();
+        if (error) throw error;
+        currentAuthUser = data?.user || null;
+        return isRgaAdminSession();
+      } catch (err) {
+        currentAuthUser = null;
+        return false;
+      }
+    }
+
+    async function toggleWatchPartyPanel(forceOpen) {
+      const panel = document.getElementById("watch-party-panel");
+      if (!panel) return;
+      const shouldOpen = typeof forceOpen === "boolean" ? forceOpen : panel.classList.contains("hidden");
+      panel.classList.toggle("hidden", !shouldOpen);
+      if (!shouldOpen) return;
+      const admin = await refreshWatchPartyAdminState();
+      document.getElementById("watch-party-admin-upload")?.classList.toggle("hidden", !admin);
+      document.getElementById("watch-party-admin-login-note")?.classList.toggle("hidden", admin);
+      if (!admin) {
+        const note = document.getElementById("watch-party-admin-login-note");
+        if (note) note.textContent = "📺 Is private chat mein video sirf ROYAL GOLD ARENA Admin upload kar sakta hai. Admin video share karega to yahan Join button dikhega.";
+      }
+      await loadWatchPartyRooms();
+    }
+
+    function watchPartyFileChosen(event) {
+      const file = event.target.files?.[0];
+      const label = document.getElementById("watch-party-file-name");
+      if (label) label.textContent = file ? file.name + " • " + (file.size / 1048576).toFixed(1) + " MB" : "No video selected";
+      const title = document.getElementById("watch-party-title");
+      if (file && title && !title.value.trim()) title.value = file.name.replace(/\.[^.]+$/, "").slice(0, 120);
+    }
+
+    function makeWatchPartyId() {
+      if (window.crypto?.randomUUID) return crypto.randomUUID();
+      return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, c => {
+        const r = Math.random() * 16 | 0;
+        return (c === "x" ? r : (r & 3 | 8)).toString(16);
+      });
+    }
+
+    async function uploadWatchPartyVideo() {
+      if (watchRoomLoading || !ensureOnlineAllowed()) return;
+      watchRoomLoading = true;
+      const button = document.getElementById("watch-party-upload-btn");
+      const fileInput = document.getElementById("watch-party-file");
+      const titleInput = document.getElementById("watch-party-title");
+      const file = fileInput?.files?.[0];
+      try {
+        const admin = await refreshWatchPartyAdminState();
+        if (!admin) throw new Error("Admin email se login karo. Admin Panel se secure login karke Arena page refresh karo.");
+        if (!dmSelectedUser || dmSelectedUser.id === profile.id) throw new Error("Select a friend in Private Chat first.");
+        if (!file) throw new Error("Select a video file first.");
+        if (file.size < 1 || file.size > 50 * 1024 * 1024) throw new Error("Video limit is 50 MB. Compress the video and try again.");
+        const mime = (file.type || "").toLowerCase();
+        const extension = (file.name.split(".").pop() || "").toLowerCase();
+        const allowed = ["video/mp4","video/webm","video/quicktime"].includes(mime) ||
+          (mime === "" && ["mp4","webm","mov"].includes(extension));
+        if (!allowed) throw new Error("Only MP4, WebM or MOV videos are supported.");
+        const roomId = makeWatchPartyId();
+        const roomCode = genCode(6);
+        const safeName = (file.name || "video").replace(/[^a-z0-9._-]/gi, "_").slice(-80) || "video.mp4";
+        const storagePath = profile.id + "/" + roomId + "/" + safeName;
+        if (button) { button.disabled = true; button.textContent = "UPLOADING VIDEO…"; }
+        const { error: uploadError } = await supabaseClient.storage.from("rga-watch-party").upload(storagePath, file, {
+          contentType: mime || "video/mp4",
+          cacheControl: "3600",
+          upsert: false
+        });
+        if (uploadError) throw uploadError;
+        const title = (titleInput?.value || file.name.replace(/\.[^.]+$/, "")).trim().slice(0, 120) || "Royal Watch Party";
+        const { data: room, error: roomError } = await supabaseClient.from("watch_party_rooms").insert({
+          id: roomId,
+          room_code: roomCode,
+          owner_id: profile.id,
+          friend_id: dmSelectedUser.id,
+          title,
+          storage_path: storagePath,
+          mime_type: mime || "video/mp4",
+          file_size: file.size,
+          status: "active",
+          is_playing: false,
+          position_seconds: 0,
+          playback_updated_at: new Date().toISOString()
+        }).select("*").single();
+        if (roomError) {
+          await supabaseClient.storage.from("rga-watch-party").remove([storagePath]);
+          throw roomError;
+        }
+        try {
+          await supabaseClient.from("private_messages").insert({
+            sender_id: profile.id,
+            receiver_id: dmSelectedUser.id,
+            body: "📺 ROYAL WATCH PARTY started: " + title + " • Room " + roomCode,
+            message_type: "text"
+          });
+        } catch (_) {}
+        showToast("Watch Party uploaded. Your friend can join from this chat.");
+        if (fileInput) fileInput.value = "";
+        if (titleInput) titleInput.value = "";
+        document.getElementById("watch-party-file-name").textContent = "No video selected";
+        await loadWatchPartyRooms();
+        await openWatchPartyRoom(room.id);
+      } catch (err) {
+        showToast(err.message || "Could not start Watch Party.");
+      } finally {
+        watchRoomLoading = false;
+        if (button) { button.disabled = false; button.textContent = "⬆️ UPLOAD & START WATCH PARTY"; }
+      }
+    }
+
+    async function loadWatchPartyRooms() {
+      const list = document.getElementById("watch-party-list");
+      if (!list) return;
+      if (!cloudReady || !supabaseClient || !dmSelectedUser) {
+        list.textContent = "Open a private chat and connect the online service.";
+        return;
+      }
+      list.replaceChildren();
+      try {
+        const pairFilter =
+          "and(owner_id.eq." + profile.id + ",friend_id.eq." + dmSelectedUser.id + ")," +
+          "and(owner_id.eq." + dmSelectedUser.id + ",friend_id.eq." + profile.id + ")";
+        const { data, error } = await supabaseClient.from("watch_party_rooms")
+          .select("id,room_code,owner_id,friend_id,title,status,created_at,is_playing,position_seconds,playback_updated_at")
+          .eq("status", "active")
+          .or(pairFilter)
+          .order("created_at", { ascending: false })
+          .limit(10);
+        if (error) throw error;
+        if (!data?.length) {
+          const empty = document.createElement("div");
+          empty.className = "text-[10px] text-zinc-500 text-center py-2";
+          empty.textContent = isRgaAdminSession()
+            ? "Is friend ke liye abhi koi Watch Party nahi hai. Upar video upload karke shuru karo."
+            : "Admin jab video share karega, Watch Party yahan appear hogi.";
+          list.append(empty);
+          return;
+        }
+        data.forEach(room => {
+          const card = document.createElement("div");
+          card.className = "flex items-center gap-2 rounded-xl bg-black/30 border border-sky-400/15 p-2";
+          const textBox = document.createElement("div");
+          textBox.className = "min-w-0 flex-1";
+          const title = document.createElement("div");
+          title.className = "text-xs font-bold text-sky-100 truncate";
+          title.textContent = "🎬 " + room.title;
+          const meta = document.createElement("div");
+          meta.className = "text-[9px] text-zinc-500 mt-0.5";
+          meta.textContent = "Room " + room.room_code + " • " + (room.is_playing ? "LIVE PLAYING" : "PAUSED");
+          textBox.append(title, meta);
+          const join = document.createElement("button");
+          join.type = "button";
+          join.className = "gold-btn rounded-lg px-3 py-2 text-[10px] shrink-0";
+          join.textContent = activeWatchRoom?.id === room.id ? "OPEN" : "JOIN";
+          join.addEventListener("click", () => openWatchPartyRoom(room.id));
+          card.append(textBox, join);
+          list.append(card);
+        });
+      } catch (err) {
+        list.textContent = err.message || "Could not load Watch Parties.";
+      }
+    }
+
+    async function openWatchPartyRoom(roomId) {
+      if (!ensureOnlineAllowed()) return;
+      try {
+        const { data: room, error } = await supabaseClient.from("watch_party_rooms")
+          .select("*").eq("id", roomId).maybeSingle();
+        if (error) throw error;
+        if (!room || !dmSelectedUser ||
+            !((room.owner_id === profile.id && room.friend_id === dmSelectedUser.id) ||
+              (room.friend_id === profile.id && room.owner_id === dmSelectedUser.id))) {
+          throw new Error("This Watch Party is not part of the selected private chat.");
+        }
+        if (room.status !== "active") throw new Error("Admin has ended this Watch Party.");
+        if (activeWatchRoom?.id !== room.id) await closeWatchPartyRoom(false);
+        const { data: signed, error: signError } = await supabaseClient.storage
+          .from("rga-watch-party").createSignedUrl(room.storage_path, 43200);
+        if (signError || !signed?.signedUrl) throw signError || new Error("Could not create private video URL.");
+        activeWatchRoom = room;
+        const video = document.getElementById("watch-party-video");
+        const isOwner = room.owner_id === profile.id && isRgaAdminSession();
+        video.pause();
+        video.src = signed.signedUrl;
+        video.controls = isOwner;
+        video.muted = false;
+        video.onplay = isOwner ? () => saveWatchPartyPlayback(true, true) : null;
+        video.onpause = isOwner ? () => saveWatchPartyPlayback(false, true) : null;
+        video.onseeked = isOwner ? () => saveWatchPartyPlayback(!video.paused, true) : null;
+        video.ontimeupdate = isOwner ? () => saveWatchPartyPlayback(!video.paused, false) : null;
+        document.getElementById("watch-party-session").classList.remove("hidden");
+        document.getElementById("watch-party-session-title").textContent = room.title;
+        document.getElementById("watch-party-session-meta").textContent = "Room " + room.room_code + " • " + (isOwner ? "Admin controls enabled" : "Synced by Admin");
+        document.getElementById("watch-party-owner-controls").classList.toggle("hidden", !isOwner);
+        document.getElementById("watch-party-sound-btn").classList.toggle("hidden", isOwner);
+        document.getElementById("watch-party-playback-status").textContent = isOwner ? "You control playback for everyone." : "Video playback is controlled by Admin.";
+        await new Promise(resolve => {
+          if (video.readyState >= 1) resolve();
+          else {
+            video.addEventListener("loadedmetadata", resolve, { once: true });
+            video.addEventListener("error", () => resolve(), { once: true });
+          }
+          video.load();
+        });
+        await watchPartySubscribe(room);
+        if (!isOwner) await applyWatchPartyPlayback(room);
+        else {
+          video.currentTime = Number(room.position_seconds || 0);
+          if (room.is_playing) video.play().catch(() => {});
+        }
+        if (!isOwner) {
+          video.play().catch(() => {
+            document.getElementById("watch-party-playback-status").textContent = "Admin playback sync ready. Tap Enable sound when video starts.";
+          });
+        }
+      } catch (err) {
+        showToast(err.message || "Could not open Watch Party.");
+      }
+    }
+
+    async function watchPartySubscribe(room) {
+      if (watchRoomChannel && supabaseClient) {
+        await supabaseClient.removeChannel(watchRoomChannel);
+        watchRoomChannel = null;
+      }
+      watchRoomChannel = supabaseClient.channel("rga-watch-" + room.id)
+        .on("postgres_changes", {
+          event: "UPDATE", schema: "public", table: "watch_party_rooms", filter: "id=eq." + room.id
+        }, async (payload) => {
+          const updated = payload.new || {};
+          if (!activeWatchRoom || updated.id !== activeWatchRoom.id) return;
+          activeWatchRoom = { ...activeWatchRoom, ...updated };
+          if (updated.status === "ended") {
+            document.getElementById("watch-party-playback-status").textContent = "Admin ended this Watch Party.";
+            await closeWatchPartyRoom(false);
+            await loadWatchPartyRooms();
+            return;
+          }
+          if (updated.owner_id !== profile.id) await applyWatchPartyPlayback(updated);
+        })
+        .on("postgres_changes", {
+          event: "INSERT", schema: "public", table: "watch_party_signals", filter: "room_id=eq." + room.id
+        }, payload => handleWatchPartySignal(payload.new))
+        .subscribe(status => {
+          if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+            document.getElementById("watch-party-playback-status").textContent = "Live sync connection failed. Refresh this Watch Party.";
+          }
+        });
+    }
+
+    async function saveWatchPartyPlayback(playing, force) {
+      if (!activeWatchRoom || activeWatchRoom.owner_id !== profile.id || !isRgaAdminSession()) return;
+      const video = document.getElementById("watch-party-video");
+      if (!video || !Number.isFinite(video.currentTime)) return;
+      const now = Date.now();
+      if (!force && now - watchPlaybackWriteAt < 4000) return;
+      watchPlaybackWriteAt = now;
+      const position = Number(video.currentTime.toFixed(3));
+      const { data, error } = await supabaseClient.from("watch_party_rooms")
+        .update({
+          is_playing: !!playing,
+          position_seconds: position,
+          playback_updated_at: new Date().toISOString()
+        })
+        .eq("id", activeWatchRoom.id)
+        .select("id")
+        .maybeSingle();
+      if (error) {
+        console.warn("Watch Party playback sync failed:", error);
+        document.getElementById("watch-party-playback-status").textContent = "Could not sync playback. Check Admin login.";
+      } else if (data) {
+        activeWatchRoom.is_playing = !!playing;
+        activeWatchRoom.position_seconds = position;
+        activeWatchRoom.playback_updated_at = new Date().toISOString();
+      }
+    }
+
+    async function applyWatchPartyPlayback(room) {
+      if (!activeWatchRoom || activeWatchRoom.id !== room.id || room.owner_id === profile.id) return;
+      const video = document.getElementById("watch-party-video");
+      if (!video) return;
+      const basePosition = Math.max(0, Number(room.position_seconds) || 0);
+      const elapsed = room.is_playing && room.playback_updated_at
+        ? Math.max(0, (Date.now() - Date.parse(room.playback_updated_at)) / 1000)
+        : 0;
+      const target = basePosition + elapsed;
+      if (video.readyState >= 1 && Math.abs(video.currentTime - target) > 1.25) {
+        try { video.currentTime = target; } catch (_) {}
+      }
+      if (room.is_playing) {
+        if (video.paused) {
+          try { await video.play(); }
+          catch (_) { document.getElementById("watch-party-playback-status").textContent = "Tap Enable sound to let the browser start synced playback."; }
+        }
+        document.getElementById("watch-party-playback-status").textContent = "🔴 LIVE • Admin is controlling the video.";
+      } else {
+        if (!video.paused) video.pause();
+        document.getElementById("watch-party-playback-status").textContent = "⏸ Paused by Admin.";
+      }
+    }
+
+    async function enableWatchPartySound() {
+      const video = document.getElementById("watch-party-video");
+      if (!video) return;
+      video.muted = false;
+      try {
+        await video.play();
+        document.getElementById("watch-party-playback-status").textContent = "Sound enabled • playback follows Admin.";
+      } catch (err) {
+        showToast("Browser could not play this video. Tap the video again or try another MP4.");
+      }
+    }
+
+    function watchPartySeek(deltaSeconds) {
+      const video = document.getElementById("watch-party-video");
+      if (!activeWatchRoom || activeWatchRoom.owner_id !== profile.id || !isRgaAdminSession() || !video) return;
+      video.currentTime = Math.max(0, Math.min(video.duration || Infinity, video.currentTime + deltaSeconds));
+      saveWatchPartyPlayback(!video.paused, true);
+    }
+
+    async function endWatchParty() {
+      if (!activeWatchRoom || activeWatchRoom.owner_id !== profile.id || !isRgaAdminSession()) {
+        showToast("Only Admin can end this Watch Party.");
+        return;
+      }
+      const { error } = await supabaseClient.from("watch_party_rooms")
+        .update({ status: "ended", is_playing: false, playback_updated_at: new Date().toISOString() })
+        .eq("id", activeWatchRoom.id);
+      if (error) { showToast(error.message || "Could not end Watch Party."); return; }
+      await closeWatchPartyRoom(false);
+      await loadWatchPartyRooms();
+      showToast("Watch Party ended for everyone.");
+    }
+
+    async function closeWatchPartyRoom(refreshList = true) {
+      await hangupWatchCall(false);
+      if (watchRoomChannel && supabaseClient) {
+        try { await supabaseClient.removeChannel(watchRoomChannel); } catch (_) {}
+        watchRoomChannel = null;
+      }
+      const video = document.getElementById("watch-party-video");
+      if (video) {
+        video.pause();
+        video.removeAttribute("src");
+        video.load();
+      }
+      activeWatchRoom = null;
+      watchPendingCall = null;
+      watchPendingIce = [];
+      document.getElementById("watch-party-session")?.classList.add("hidden");
+      if (refreshList && !document.getElementById("watch-party-panel")?.classList.contains("hidden")) loadWatchPartyRooms();
+    }
+
+    function setWatchCallStatus(message, error = false) {
+      const el = document.getElementById("watch-call-status");
+      if (el) {
+        el.textContent = message;
+        el.className = "text-[10px] " + (error ? "text-rose-300" : "text-zinc-300");
+      }
+    }
+
+    function updateWatchCallUI(active) {
+      ["watch-call-mic","watch-call-cam","watch-call-hangup"].forEach(id => {
+        document.getElementById(id)?.classList.toggle("hidden", !active);
+      });
+      ["watch-call-voice","watch-call-video"].forEach(id => {
+        document.getElementById(id)?.classList.toggle("hidden", active);
+      });
+      document.getElementById("watch-call-media")?.classList.toggle("hidden", !active);
+      document.getElementById("watch-call-accept")?.classList.add("hidden");
+      document.getElementById("watch-call-decline")?.classList.add("hidden");
+    }
+
+    async function insertWatchPartySignal(kind, payload = {}) {
+      if (!activeWatchRoom || !watchCallPeerId) throw new Error("Watch Party call partner is missing.");
+      const { error } = await supabaseClient.from("watch_party_signals").insert({
+        room_id: activeWatchRoom.id,
+        from_id: profile.id,
+        to_id: watchCallPeerId,
+        kind,
+        payload
+      });
+      if (error) throw error;
+    }
+
+    async function createWatchCallPeer(mode) {
+      await ensureMeteredTurnServers();
+      const pc = new RTCPeerConnection(RTC_CONFIG);
+      watchCallPc = pc;
+      watchCallMode = mode;
+      pc.onicecandidate = event => {
+        if (event.candidate) insertWatchPartySignal("ice", event.candidate.toJSON()).catch(err => console.warn("Watch call ICE signal:", err));
+      };
+      pc.ontrack = event => {
+        const stream = event.streams?.[0] || new MediaStream([event.track]);
+        const remoteVideo = document.getElementById("watch-call-remote");
+        const remoteAudio = document.getElementById("watch-call-remote-audio");
+        remoteVideo.srcObject = stream;
+        remoteAudio.srcObject = stream;
+        remoteVideo.classList.toggle("hidden", mode !== "video");
+        remoteAudio.play().catch(() => {});
+        if (mode === "video") remoteVideo.play().catch(() => {});
+      };
+      pc.onconnectionstatechange = () => {
+        if (pc.connectionState === "connected") setWatchCallStatus("🟢 Connected • Enjoy the movie together.");
+        if (["failed","disconnected"].includes(pc.connectionState)) setWatchCallStatus("Call connection interrupted. TURN relay may be needed.", true);
+        if (pc.connectionState === "closed") setWatchCallStatus("Call ended.");
+      };
+      return pc;
+    }
+
+    async function startWatchCall(mode = "video") {
+      if (!activeWatchRoom || !ensureOnlineAllowed()) return;
+      if (watchCallPc || watchPendingCall) { showToast("A call is already active or waiting."); return; }
+      watchCallMode = mode === "voice" ? "voice" : "video";
+      watchCallPeerId = activeWatchRoom.owner_id === profile.id ? activeWatchRoom.friend_id : activeWatchRoom.owner_id;
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          audio: true,
+          video: watchCallMode === "video" ? { facingMode: "user" } : false
+        });
+        watchCallLocalStream = stream;
+        document.getElementById("watch-call-local").srcObject = stream;
+        document.getElementById("watch-call-local").classList.toggle("hidden", watchCallMode !== "video");
+        const pc = await createWatchCallPeer(watchCallMode);
+        stream.getTracks().forEach(track => pc.addTrack(track, stream));
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+        await insertWatchPartySignal("offer", { description: pc.localDescription.toJSON(), mode: watchCallMode });
+        updateWatchCallUI(true);
+        setWatchCallStatus("Calling your friend… Allow microphone/camera access.");
+      } catch (err) {
+        await hangupWatchCall(false);
+        setWatchCallStatus(err.message || "Could not start the call.", true);
+      }
+    }
+
+    async function acceptWatchCall() {
+      if (!watchPendingCall || !activeWatchRoom) return;
+      const signal = watchPendingCall;
+      watchPendingCall = null;
+      watchCallPeerId = signal.from_id;
+      watchCallMode = signal.payload?.mode === "voice" ? "voice" : "video";
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          audio: true,
+          video: watchCallMode === "video" ? { facingMode: "user" } : false
+        });
+        watchCallLocalStream = stream;
+        document.getElementById("watch-call-local").srcObject = stream;
+        document.getElementById("watch-call-local").classList.toggle("hidden", watchCallMode !== "video");
+        const pc = await createWatchCallPeer(watchCallMode);
+        await pc.setRemoteDescription(new RTCSessionDescription(signal.payload.description));
+        watchPendingIce.forEach(candidate => pc.addIceCandidate(new RTCIceCandidate(candidate)).catch(() => {}));
+        watchPendingIce = [];
+        stream.getTracks().forEach(track => pc.addTrack(track, stream));
+        const answer = await pc.createAnswer();
+        await pc.setLocalDescription(answer);
+        await insertWatchPartySignal("answer", { description: pc.localDescription.toJSON(), mode: watchCallMode });
+        updateWatchCallUI(true);
+        setWatchCallStatus("🟢 Call connected. Video is playing in sync.");
+      } catch (err) {
+        await hangupWatchCall(false);
+        setWatchCallStatus(err.message || "Could not accept the call.", true);
+      }
+    }
+
+    async function declineWatchCall() {
+      if (watchPendingCall) {
+        watchCallPeerId = watchPendingCall.from_id;
+        try { await insertWatchPartySignal("decline", {}); } catch (_) {}
+      }
+      watchPendingCall = null;
+      watchPendingIce = [];
+      document.getElementById("watch-call-accept")?.classList.add("hidden");
+      document.getElementById("watch-call-decline")?.classList.add("hidden");
+      setWatchCallStatus("Incoming call declined.");
+    }
+
+    async function handleWatchPartySignal(signal) {
+      if (!signal || signal.to_id !== profile.id || !activeWatchRoom || signal.room_id !== activeWatchRoom.id) return;
+      if (signal.kind === "offer") {
+        if (watchCallPc || watchPendingCall) {
+          const previous = watchCallPeerId;
+          watchCallPeerId = signal.from_id;
+          try { await insertWatchPartySignal("decline", {}); } catch (_) {}
+          watchCallPeerId = previous;
+          return;
+        }
+        watchPendingCall = signal;
+        watchCallPeerId = signal.from_id;
+        const accept = document.getElementById("watch-call-accept");
+        const decline = document.getElementById("watch-call-decline");
+        accept?.classList.remove("hidden");
+        decline?.classList.remove("hidden");
+        setWatchCallStatus("📞 Incoming " + (signal.payload?.mode === "voice" ? "voice" : "video") + " call from your friend.");
+      } else if (signal.kind === "answer") {
+        if (!watchCallPc) return;
+        try {
+          await watchCallPc.setRemoteDescription(new RTCSessionDescription(signal.payload.description));
+          watchPendingIce.forEach(candidate => watchCallPc.addIceCandidate(new RTCIceCandidate(candidate)).catch(() => {}));
+          watchPendingIce = [];
+          setWatchCallStatus("Connecting…");
+        } catch (err) { setWatchCallStatus(err.message || "Could not accept call answer.", true); }
+      } else if (signal.kind === "ice") {
+        if (watchCallPc?.remoteDescription) {
+          watchCallPc.addIceCandidate(new RTCIceCandidate(signal.payload)).catch(err => console.warn("Watch call ICE:", err));
+        } else {
+          watchPendingIce.push(signal.payload);
+        }
+      } else if (signal.kind === "hangup" || signal.kind === "decline") {
+        await hangupWatchCall(false);
+        setWatchCallStatus(signal.kind === "decline" ? "Your friend declined the call." : "Your friend ended the call.");
+      }
+    }
+
+    async function hangupWatchCall(notifyPeer = true) {
+      if (notifyPeer && activeWatchRoom && watchCallPeerId) {
+        try { await insertWatchPartySignal("hangup", {}); } catch (_) {}
+      }
+      if (watchCallPc) {
+        watchCallPc.onicecandidate = null;
+        watchCallPc.ontrack = null;
+        watchCallPc.close();
+        watchCallPc = null;
+      }
+      if (watchCallLocalStream) {
+        watchCallLocalStream.getTracks().forEach(track => track.stop());
+        watchCallLocalStream = null;
+      }
+      const local = document.getElementById("watch-call-local");
+      const remote = document.getElementById("watch-call-remote");
+      const remoteAudio = document.getElementById("watch-call-remote-audio");
+      if (local) local.srcObject = null;
+      if (remote) remote.srcObject = null;
+      if (remoteAudio) remoteAudio.srcObject = null;
+      watchCallPeerId = null;
+      watchPendingCall = null;
+      watchPendingIce = [];
+      updateWatchCallUI(false);
+    }
+
+    function toggleWatchCallMic() {
+      if (!watchCallLocalStream) return;
+      const tracks = watchCallLocalStream.getAudioTracks();
+      if (!tracks.length) return;
+      const enabled = !tracks[0].enabled;
+      tracks.forEach(track => track.enabled = enabled);
+      document.getElementById("watch-call-mic").textContent = enabled ? "🎙️ Mute" : "🔇 Unmute";
+    }
+
+    function toggleWatchCallCamera() {
+      if (!watchCallLocalStream) return;
+      const tracks = watchCallLocalStream.getVideoTracks();
+      if (!tracks.length) { showToast("This is a voice-only call."); return; }
+      const enabled = !tracks[0].enabled;
+      tracks.forEach(track => track.enabled = enabled);
+      document.getElementById("watch-call-cam").textContent = enabled ? "📷 Camera Off" : "📷 Camera On";
     }
 
     async function closePrivateChat() {
