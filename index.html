@@ -1484,6 +1484,7 @@
           if (insertError) throw insertError;
         }
         cloudReady = true;
+        if (currentTab === "live-video") setTimeout(() => arenaLiveInit().catch(err => console.warn("Arena Live init:", err)), 0);
         if (document.getElementById("profile-modal") && !document.getElementById("profile-modal").classList.contains("hidden")) refreshRgaAuthStatus();
         if (currentTab === "chat") loadDmUsers();
         if (hillClimbFrameReady) sendHillClimbGameInit();
@@ -5045,8 +5046,13 @@
     async function joinArenaLiveByCode() {
       const code = (document.getElementById("arena-live-join-code").value || "").trim().toUpperCase();
       if (!/^[A-Z0-9]{6}$/.test(code)) { showToast("6-character invite code daalo."); return; }
-      const { data, error } = await supabaseClient.from("arena_live_videos").select("id").eq("room_code",code).eq("status","live").maybeSingle();
-      if (error || !data) { showToast("Live room nahi mila. Invite code check karo."); return; }
+      const status = document.getElementById("arena-live-status");
+      if (status) status.textContent = "Connecting to live server…";
+      for (let i=0; i<20 && (!cloudReady || !supabaseClient); i++) await new Promise(resolve => setTimeout(resolve,500));
+      if (!cloudReady || !supabaseClient) { if(status) status.textContent = "Server connect nahi hua. Page refresh karke dobara try karo."; showToast("Supabase connection abhi ready nahi hai."); return; }
+      const { data, error } = await supabaseClient.from("arena_live_videos").select("id,room_code,status").eq("room_code",code).eq("status","live").maybeSingle();
+      if (error) { if(status) status.textContent = "Room lookup error: " + error.message; showToast("Live room lookup failed: " + error.message); console.error("Arena live lookup:",error); return; }
+      if (!data) { if(status) status.textContent = "Is code ka active live room nahi mila."; showToast("Active live room nahi mila. Admin se current code lo."); return; }
       await openArenaLiveRoom(data.id);
     }
     async function openArenaLiveRoom(id) {
