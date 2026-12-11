@@ -4262,16 +4262,16 @@
         if (file.size < 1 || file.size > 50 * 1024 * 1024) throw new Error("Video limit is 50 MB. Compress the video and try again.");
         const mime = (file.type || "").toLowerCase();
         const extension = (file.name.split(".").pop() || "").toLowerCase();
-        const allowed = ["video/mp4","video/webm","video/quicktime"].includes(mime) ||
-          (mime === "" && ["mp4","webm","mov"].includes(extension));
-        if (!allowed) throw new Error("Only MP4, WebM or MOV videos are supported.");
+        const inferredMime = extension === "webm" ? "video/webm" : (extension === "mov" ? "video/quicktime" : "video/mp4");
+        const uploadMime = ["video/mp4","video/webm","video/quicktime"].includes(mime) ? mime : (mime ? "" : inferredMime);
+        if (!uploadMime) throw new Error("Only MP4, WebM or MOV videos are supported.");
         const roomId = makeWatchPartyId();
         const roomCode = genCode(6);
         const safeName = (file.name || "video").replace(/[^a-z0-9._-]/gi, "_").slice(-80) || "video.mp4";
         const storagePath = profile.id + "/" + roomId + "/" + safeName;
         if (button) { button.disabled = true; button.textContent = "UPLOADING VIDEO…"; }
         const { error: uploadError } = await supabaseClient.storage.from("rga-watch-party").upload(storagePath, file, {
-          contentType: mime || "video/mp4",
+          contentType: uploadMime,
           cacheControl: "3600",
           upsert: false
         });
@@ -4284,7 +4284,7 @@
           friend_id: dmSelectedUser.id,
           title,
           storage_path: storagePath,
-          mime_type: mime || "video/mp4",
+          mime_type: uploadMime,
           file_size: file.size,
           status: "active",
           is_playing: false,
