@@ -36,10 +36,21 @@
 
   <main class="max-w-7xl mx-auto px-4 py-7">
     <section id="login-view" class="max-w-md mx-auto panel p-6 sm:p-8 mt-8">
-      <div class="text-center"><div class="text-5xl">👑</div><p class="mt-3 text-[10px] tracking-[.25em] text-amber-400 font-extrabold">AUTHORIZED ADMIN ONLY</p><h2 class="royal text-2xl gold font-black mt-1">Secret Admin Login</h2><p class="text-xs text-zinc-400 mt-2">A secure sign-in link will be sent to the registered admin email.</p></div>
-      <label class="block text-[11px] text-amber-100 font-bold mt-6 mb-1.5">Admin email</label><input id="admin-email" class="field" type="email" readonly value="ashisharmy1982@gmail.com" />
-      <button id="send-link-btn" class="btn btn-gold w-full mt-4">Send Secure Login Link</button>
-      <p id="login-status" class="text-xs text-zinc-400 text-center mt-4" aria-live="polite">Only the configured admin email can open this dashboard.</p>
+      <div class="text-center"><div class="text-5xl">👑</div><p class="mt-3 text-[10px] tracking-[.25em] text-amber-400 font-extrabold">AUTHORIZED ADMIN ONLY</p><h2 class="royal text-2xl gold font-black mt-1">Admin Name & Password</h2><p class="text-xs text-zinc-400 mt-2">Royal Gold Arena Admin access</p></div>
+      <div id="admin-password-login" class="space-y-3 mt-6">
+        <div><label class="block text-[11px] text-amber-100 font-bold mb-1.5">Admin Name</label><input id="admin-name" class="field" type="text" autocomplete="username" placeholder="Ashish Rathor" /></div>
+        <div><label class="block text-[11px] text-amber-100 font-bold mb-1.5">Password</label><input id="admin-password" class="field" type="password" autocomplete="current-password" placeholder="Enter admin password" /></div>
+        <div class="text-[10px] text-zinc-500">Registered Admin email: <span class="text-amber-200 font-bold">ashisharmy1982@gmail.com</span></div>
+        <button id="password-login-btn" class="btn btn-gold w-full">Login to Admin Panel</button>
+        <button id="reset-password-btn" class="btn btn-soft w-full">Set / Forgot Password</button>
+      </div>
+      <div id="admin-password-recovery" class="hidden space-y-3 mt-6">
+        <div class="text-xs text-amber-100 font-bold">Set a new Admin password</div>
+        <input id="admin-new-password" class="field" type="password" autocomplete="new-password" placeholder="New password (minimum 10 characters)" />
+        <input id="admin-confirm-password" class="field" type="password" autocomplete="new-password" placeholder="Confirm new password" />
+        <button id="save-admin-password-btn" class="btn btn-gold w-full">Save New Password</button>
+      </div>
+      <p id="login-status" class="text-xs text-zinc-400 text-center mt-4" aria-live="polite">Only the approved Admin name and registered email account can open this dashboard.</p>
       <div class="border-t border-amber-300/10 mt-5 pt-4 text-[10px] text-zinc-500 text-center">Protected by Supabase Auth + database Row Level Security.</div>
     </section>
 
@@ -103,6 +114,7 @@
   const SUPABASE_URL = "https://kmjfwvnblomeaqvnybbr.supabase.co";
   const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_hkrLdKw9jretJI4ESrX2GQ_5cxKenGZ";
   const ADMIN_EMAIL = "ashisharmy1982@gmail.com";
+  const ADMIN_NAME = "Ashish Rathor";
   const { createClient } = window.supabase || {};
   const $ = id => document.getElementById(id);
   let client = null;
@@ -156,18 +168,76 @@
     showDashboard(user);
     return true;
   }
-  async function sendLoginLink() {
-    const btn = $("send-link-btn"); btn.disabled = true;
-    $("login-status").textContent = "Sending secure sign-in link...";
+  async function loginWithPassword() {
+    const btn = $("password-login-btn");
+    const enteredName = $("admin-name").value.trim();
+    const password = $("admin-password").value;
+    if (enteredName.toLowerCase() !== ADMIN_NAME.toLowerCase()) {
+      $("login-status").textContent = "Admin Name does not match the authorized account.";
+      return;
+    }
+    if (!password) { $("login-status").textContent = "Enter your Admin password."; return; }
+    btn.disabled = true;
+    $("login-status").textContent = "Verifying Admin credentials...";
     try {
-      const { error } = await client.auth.signInWithOtp({
-        email: ADMIN_EMAIL,
-        options: { emailRedirectTo: window.location.href, shouldCreateUser: true }
-      });
+      const { data, error } = await client.auth.signInWithPassword({ email: ADMIN_EMAIL, password });
       if (error) throw error;
-      $("login-status").textContent = "Login link sent. Open the email on this device to enter the Admin Panel.";
+      if (String(data.user?.email || "").toLowerCase() !== ADMIN_EMAIL) {
+        await client.auth.signOut();
+        throw new Error("Access denied. This email is not the authorized Admin.");
+      }
+      $("admin-password").value = "";
+      await requireAdmin(data.session);
     } catch (err) {
-      $("login-status").textContent = err.message || "Could not send login link.";
+      $("login-status").textContent = err.message || "Admin login failed.";
+    } finally { btn.disabled = false; }
+  }
+
+  async function sendAdminPasswordReset() {
+    const btn = $("reset-password-btn"); btn.disabled = true;
+    $("login-status").textContent = "Sending password setup link to the registered Admin email...";
+    try {
+      const redirectTo = window.location.origin + window.location.pathname;
+      const { error } = await client.auth.resetPasswordForEmail(ADMIN_EMAIL, { redirectTo });
+      if (error) throw error;
+      $("login-status").textContent = "Password setup link sent to " + ADMIN_EMAIL + ". Open that email on this device, then set your new password here.";
+    } catch (err) {
+      $("login-status").textContent = err.message || "Could not send password setup link.";
+    } finally { btn.disabled = false; }
+  }
+
+  function showPasswordRecovery() {
+    $("login-view").classList.remove("hidden");
+    $("dashboard-view").classList.add("hidden");
+    $("admin-password-login").classList.add("hidden");
+    $("admin-password-recovery").classList.remove("hidden");
+    $("logout-btn").classList.add("hidden");
+    $("session-email").classList.add("hidden");
+    $("login-status").textContent = "Verified Admin recovery session. Set a new password.";
+  }
+
+  async function saveAdminPassword() {
+    const password = $("admin-new-password").value;
+    const confirm = $("admin-confirm-password").value;
+    if (password.length < 10) { $("login-status").textContent = "Use at least 10 characters for the Admin password."; return; }
+    if (password !== confirm) { $("login-status").textContent = "Passwords do not match."; return; }
+    const btn = $("save-admin-password-btn"); btn.disabled = true;
+    try {
+      const { data, error } = await client.auth.updateUser({ password });
+      if (error) throw error;
+      $("admin-new-password").value = "";
+      $("admin-confirm-password").value = "";
+      $("admin-password-recovery").classList.add("hidden");
+      $("admin-password-login").classList.remove("hidden");
+      history.replaceState(null, "", window.location.pathname);
+      const sessionResult = await client.auth.getSession();
+      if (data.user && String(data.user.email || "").toLowerCase() === ADMIN_EMAIL && sessionResult.data?.session) {
+        await requireAdmin(sessionResult.data.session);
+      } else {
+        $("login-status").textContent = "Password updated. Sign in with your Admin Name and new password.";
+      }
+    } catch (err) {
+      $("login-status").textContent = err.message || "Could not update password.";
     } finally { btn.disabled = false; }
   }
 
@@ -335,7 +405,11 @@
   async function boot() {
     if (!createClient) { showLogin("Supabase library failed to load. Refresh the page."); return; }
     client = createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
-    $("send-link-btn").addEventListener("click",sendLoginLink);
+    $("password-login-btn").addEventListener("click",loginWithPassword);
+    $("admin-password").addEventListener("keydown",e=>{if(e.key==="Enter")loginWithPassword();});
+    $("admin-name").addEventListener("keydown",e=>{if(e.key==="Enter")loginWithPassword();});
+    $("reset-password-btn").addEventListener("click",sendAdminPasswordReset);
+    $("save-admin-password-btn").addEventListener("click",saveAdminPassword);
     $("logout-btn").addEventListener("click",async()=>{await client.auth.signOut();showLogin("Signed out securely.");});
     $("refresh-btn").addEventListener("click",refreshAll);
     $("search-btn").addEventListener("click",searchUsers);
@@ -346,8 +420,14 @@
     $("load-rooms-btn").addEventListener("click",loadRooms);
     const {data,error}=await client.auth.getSession();
     if (error) { showLogin(error.message); return; }
-    await requireAdmin(data.session);
-    client.auth.onAuthStateChange((_event,session)=>{ if(session?.user) requireAdmin(session); else showLogin(); });
+    const recovering = /type=recovery/i.test(window.location.hash);
+    if (recovering) showPasswordRecovery();
+    else await requireAdmin(data.session);
+    client.auth.onAuthStateChange((event,session)=>{
+      if (event === "PASSWORD_RECOVERY") showPasswordRecovery();
+      else if (session?.user) requireAdmin(session);
+      else showLogin();
+    });
   }
   document.addEventListener("DOMContentLoaded",boot);
 })();
