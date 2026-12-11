@@ -4986,19 +4986,33 @@
       const list = document.getElementById("arena-live-list");
       if (!list || !supabaseClient) return;
       list.replaceChildren();
-      const { data, error } = await supabaseClient.from("arena_live_videos").select("id,room_code,title,owner_id,created_at,status").in("status",arenaLiveIsAdmin?["saved","live","ended"]:["live"]).order("created_at",{ascending:false}).limit(100);
+      // Students must never receive a public list of every active room.
+      // They can open only the single room returned by their exact invite code.
+      if (!arenaLiveIsAdmin) {
+        list.classList.add("hidden");
+        const status = document.getElementById("arena-live-status");
+        if (status) status.textContent = "Connected • Admin se mila invite code daal kar JOIN karein.";
+        return;
+      }
+      list.classList.remove("hidden");
+      let query = supabaseClient.from("arena_live_videos")
+        .select("id,room_code,title,owner_id,created_at,status")
+        .in("status",["saved","live","ended"])
+        .order("created_at",{ascending:false}).limit(100);
+      if (currentAuthUser?.id) query = query.eq("owner_id", currentAuthUser.id);
+      const { data, error } = await query;
       if (error) { document.getElementById("arena-live-status").textContent = error.message; return; }
-      if (!data?.length) { list.innerHTML = '<div class="text-center text-xs text-zinc-500 py-5">No live videos right now.</div>'; return; }
+      if (!data?.length) { list.innerHTML = '<div class="text-center text-xs text-zinc-500 py-5">No saved videos yet. Upload a video to get started.</div>'; return; }
       data.forEach(room => {
         const card = document.createElement("button"); card.type = "button";
         card.className = "vip-card w-full rounded-xl p-3 flex items-center justify-between gap-3 text-left";
         const left = document.createElement("div"); left.className = "min-w-0";
-        const title = document.createElement("div"); title.className = "text-xs font-extrabold text-amber-100 truncate"; title.textContent = room.title;
+        const title = document.createElement("div"); title.className = "text-xs font-extrabold text-amber-100 truncate"; title.textContent = room.title || "Untitled video";
         const meta = document.createElement("div"); meta.className = "text-[10px] mt-1 " + (room.status==="live"?"text-emerald-300":"text-zinc-400"); meta.textContent = room.status==="live" ? "● LIVE • Code " + room.room_code : (room.status==="ended" ? "SAVED • Last live ended" : "SAVED • Ready to go live");
         left.append(title,meta);
-        const action = document.createElement("span"); action.className = "text-[10px] font-bold text-amber-300"; action.textContent = room.status==="live" ? "WATCH →" : (arenaLiveIsAdmin ? "GO LIVE →" : "SAVED");
+        const action = document.createElement("span"); action.className = "text-[10px] font-bold text-amber-300"; action.textContent = room.status==="live" ? "WATCH →" : "GO LIVE →";
         card.append(left,action);
-        card.onclick = () => room.status==="live" ? openArenaLiveRoom(room.id) : (arenaLiveIsAdmin ? launchArenaLiveVideo(room.id) : null);
+        card.onclick = () => room.status==="live" ? openArenaLiveRoom(room.id) : launchArenaLiveVideo(room.id);
         list.append(card);
       });
     }
