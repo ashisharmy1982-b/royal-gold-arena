@@ -4226,7 +4226,7 @@
       document.getElementById("watch-party-admin-login-note")?.classList.toggle("hidden", admin);
       if (!admin) {
         const note = document.getElementById("watch-party-admin-login-note");
-        if (note) note.textContent = "📺 Is private chat mein video sirf ROYAL GOLD ARENA Admin upload kar sakta hai. Admin video share karega to yahan Join button dikhega.";
+        if (note) note.innerHTML = '📺 Video sirf ROYAL GOLD ARENA Admin upload kar sakta hai. Admin upload ke liye <a href="./admin.html" target="_blank" rel="noopener noreferrer" class="underline font-bold text-amber-200">Admin Panel</a> mein registered email se secure login karke Arena page refresh kare.';
       }
       await loadWatchPartyRooms();
     }
@@ -4544,7 +4544,7 @@
     }
 
     async function closeWatchPartyRoom(refreshList = true) {
-      await hangupWatchCall(false);
+      await hangupWatchCall(!!(watchCallPc || watchPendingCall));
       if (watchRoomChannel && supabaseClient) {
         try { await supabaseClient.removeChannel(watchRoomChannel); } catch (_) {}
         watchRoomChannel = null;
