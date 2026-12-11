@@ -223,6 +223,13 @@
             <p class="text-[11px] text-zinc-400 mt-1 leading-snug">10 Cars • 10 Roads • Nitro • Stunts</p>
             <div class="mt-3 text-[11px] font-bold text-amber-300">Race Now →</div>
           </button>
+          <button onclick="openArenaLiveVideos()" class="vip-card rounded-2xl p-3.5 text-left relative overflow-hidden active:scale-[0.98] transition group">
+            <div class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-rose-500/20 text-rose-300 border border-rose-400/40">LIVE VIDEO</div>
+            <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-rose-400/20 to-amber-500/20 border border-amber-400/40 flex items-center justify-center text-3xl mb-3">▶️</div>
+            <div class="font-royal text-sm font-bold text-amber-100">LIVE VIDEO</div>
+            <p class="text-[11px] text-zinc-400 mt-1 leading-snug">Watch Together • Invite Code • Live Comments</p>
+            <div class="mt-3 text-[11px] font-bold text-amber-300">Open Live →</div>
+          </button>
         </div>
       </div>
 
@@ -233,6 +240,42 @@
           <div class="text-[11px] text-zinc-400">6-digit code se doston ko 1 second mein jodein</div>
         </div>
         <button onclick="openRoyalMeet()" class="gold-btn px-3.5 py-2 rounded-xl text-xs shrink-0">Start Meet</button>
+      </div>
+    </section>
+
+    <!-- ==================== TAB: GLOBAL LIVE VIDEOS ==================== -->
+    <section id="tab-live-video" class="hidden h-full scroll-area p-4 pb-24 space-y-3">
+      <div class="vip-card rounded-2xl p-4">
+        <div class="flex items-center justify-between gap-2">
+          <div><div class="text-[10px] tracking-[.2em] text-amber-400 font-bold">ROYAL GOLD ARENA</div><h2 class="font-royal text-xl font-black gold-text">LIVE VIDEO</h2><p class="text-[11px] text-zinc-400 mt-1">Watch together and comment live.</p></div>
+          <button onclick="switchTab('lobby')" class="vip-pill rounded-xl px-3 py-2 text-xs">← Back</button>
+        </div>
+      </div>
+      <div id="arena-live-admin-tools" class="hidden vip-card rounded-2xl p-3 space-y-2">
+        <div class="flex items-center justify-between"><div class="text-sm font-extrabold text-amber-200">＋ Admin: Add Video</div><span class="text-[9px] text-emerald-300">ADMIN</span></div>
+        <input id="arena-live-title" maxlength="120" placeholder="Video title..." class="w-full bg-zinc-950 border border-amber-400/30 rounded-xl px-3 py-2.5 text-xs text-white outline-none"/>
+        <label class="block rounded-xl border border-dashed border-amber-400/40 p-3 text-center text-xs text-amber-100 cursor-pointer">🎬 Choose MP4 / WebM / MOV video (max 250 MB)
+          <input id="arena-live-file" type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov" class="hidden" onchange="arenaLiveFileChosen(event)"/>
+        </label>
+        <div id="arena-live-file-name" class="text-[10px] text-zinc-500">No video selected</div>
+        <button id="arena-live-upload-btn" onclick="uploadArenaLiveVideo()" class="gold-btn w-full rounded-xl py-2.5 text-xs font-extrabold">UPLOAD & CREATE INVITE</button>
+      </div>
+      <div class="vip-card rounded-2xl p-3 space-y-2">
+        <div class="text-xs font-extrabold text-amber-200">Join with Invite Code</div>
+        <div class="flex gap-2"><input id="arena-live-join-code" maxlength="6" placeholder="6-DIGIT CODE" class="flex-1 min-w-0 bg-zinc-950 border border-sky-400/30 rounded-xl px-3 py-2.5 text-xs text-white uppercase tracking-widest"/><button onclick="joinArenaLiveByCode()" class="gold-btn px-4 rounded-xl text-xs font-extrabold">JOIN</button></div>
+        <div id="arena-live-status" class="text-[10px] text-zinc-500" aria-live="polite">Connect to join a live video.</div>
+      </div>
+      <div id="arena-live-list" class="space-y-2"></div>
+      <div id="arena-live-session" class="hidden vip-card rounded-2xl p-3 space-y-3">
+        <div class="flex items-center justify-between gap-2"><div class="min-w-0"><div id="arena-live-session-title" class="text-sm font-extrabold text-amber-100 truncate"></div><div id="arena-live-session-code" class="text-[10px] text-emerald-300"></div></div><button onclick="closeArenaLiveRoom()" class="vip-pill rounded-lg px-3 py-2 text-[10px]">Close</button></div>
+        <div class="grid grid-cols-1 md:grid-cols-[minmax(0,1.5fr)_minmax(240px,1fr)] gap-3">
+          <div class="space-y-2 min-w-0"><video id="arena-live-video" playsinline preload="metadata" class="w-full rounded-xl bg-black border border-amber-400/20" style="max-height:56vh;min-height:190px;"></video>
+            <div id="arena-live-playback-status" class="text-[10px] text-sky-200">Waiting for Admin…</div>
+            <div id="arena-live-admin-controls" class="hidden flex flex-wrap gap-2"><span class="text-[9px] text-amber-300 font-bold self-center">ADMIN CONTROLS</span><button onclick="arenaLiveSeek(-10)" class="vip-pill px-3 py-2 rounded-lg text-[10px]">↶ 10s</button><button onclick="arenaLiveSeek(10)" class="vip-pill px-3 py-2 rounded-lg text-[10px]">10s ↷</button><button onclick="endArenaLiveRoom()" class="vip-pill px-3 py-2 rounded-lg text-[10px] text-rose-200">End for everyone</button></div>
+          </div>
+          <div class="rounded-xl border border-emerald-400/20 bg-[#07150f]/70 p-3 flex flex-col min-h-[300px]"><div class="flex justify-between items-center border-b border-white/10 pb-2"><b class="text-xs text-emerald-200">💬 LIVE COMMENTS</b><span class="text-[9px] text-emerald-300">● LIVE</span></div><div id="arena-live-comments" class="flex-1 min-h-[200px] overflow-y-auto space-y-2 py-2"></div><form onsubmit="sendArenaLiveComment(event)" class="flex gap-2 border-t border-white/10 pt-2"><input id="arena-live-comment-input" maxlength="1000" placeholder="Write a live comment..." class="flex-1 min-w-0 bg-zinc-950 border border-emerald-400/25 rounded-xl px-3 py-2.5 text-xs text-white outline-none"/><button class="gold-btn px-3 rounded-xl text-xs font-bold" type="submit">Send</button></form></div>
+        </div>
+        <div class="flex flex-wrap gap-2"><button onclick="copyArenaLiveInvite()" class="vip-pill rounded-lg px-3 py-2 text-[10px] text-amber-100">🔗 Copy Invite Link</button><button onclick="copyText(document.getElementById('arena-live-room-code').value)" class="hidden" id="arena-live-copy-code">Copy code</button></div>
       </div>
     </section>
 
@@ -571,68 +614,12 @@
         <div class="flex items-center justify-between gap-2 border-b border-amber-400/15 pb-2 shrink-0">
           <div class="flex items-center gap-2 min-w-0"><div id="dm-thread-avatar" class="w-10 h-10 rounded-full bg-zinc-900 border border-amber-400/40 flex items-center justify-center text-xl shrink-0">👑</div><div class="min-w-0"><div id="dm-thread-name" class="text-sm font-bold text-amber-100 truncate">Player</div><div class="text-[10px] text-emerald-300">🔒 Private conversation</div></div></div>
           <div class="flex items-center gap-1.5 shrink-0">
-            <button id="dm-watch-open" onclick="toggleWatchPartyPanel()" class="vip-pill px-2.5 py-2 rounded-lg text-[10px] font-bold text-sky-200 border border-sky-400/30">📺 Watch</button>
+            
             <button onclick="closePrivateChat()" class="vip-pill px-3 py-2 rounded-lg text-[10px] font-bold text-amber-100">← People</button>
           </div>
         </div>
         <div id="dm-messages" class="flex-1 min-h-0 overflow-y-auto space-y-2 py-2 px-1" aria-live="polite"><div class="text-center text-xs text-zinc-500 py-6">Your private messages will appear here.</div></div>
-        <section id="watch-party-panel" class="hidden rounded-2xl border border-sky-400/25 bg-sky-950/10 p-3 space-y-3 shrink-0" style="max-height:72vh;overflow-y:auto;">
-          <div class="flex items-center justify-between gap-2">
-            <div><div class="text-[9px] tracking-[.2em] text-sky-300 font-extrabold">PRIVATE DM • SYNCED SCREENING</div><div class="text-sm font-black text-sky-100">👑 ROYAL WATCH PARTY</div></div>
-            <button type="button" onclick="toggleWatchPartyPanel(false)" class="text-xs text-zinc-400 px-2 py-1">✕</button>
-          </div>
-          <div id="watch-party-admin-upload" class="hidden rounded-xl bg-black/30 border border-amber-300/20 p-3 space-y-2">
-            <div class="text-xs font-extrabold text-amber-200">Admin: Upload a video for this friend</div>
-            <input id="watch-party-title" type="text" maxlength="120" placeholder="Video title..." class="w-full bg-zinc-950 border border-amber-400/30 rounded-xl px-3 py-2 text-xs text-white outline-none" />
-            <label class="block rounded-xl border border-dashed border-sky-400/35 bg-sky-400/5 p-3 text-center text-xs text-sky-100 cursor-pointer">
-              🎬 Choose MP4 / WebM / MOV video (max 50 MB)
-              <input id="watch-party-file" type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov" class="hidden" onchange="watchPartyFileChosen(event)" />
-            </label>
-            <div id="watch-party-file-name" class="text-[10px] text-zinc-500">No video selected</div>
-            <button id="watch-party-upload-btn" type="button" onclick="uploadWatchPartyVideo()" class="gold-btn w-full py-2.5 rounded-xl text-xs font-extrabold">⬆️ UPLOAD & START WATCH PARTY</button>
-            <div class="text-[9px] text-zinc-500 leading-relaxed">Only the Admin can upload, play, pause or seek. This room is shared with the friend in this open DM only.</div>
-          </div>
-          <div id="watch-party-admin-login-note" class="hidden rounded-xl border border-amber-400/20 bg-amber-400/5 p-3 text-[10px] leading-relaxed text-amber-100">
-            Admin upload ke liye isi browser mein <a href="./admin.html" target="_blank" class="underline font-bold">Admin Panel</a> par registered Admin email se login karo, phir yahan wapas aao.
-          </div>
-          <div id="watch-party-list" class="space-y-2">
-            <div class="text-[10px] text-zinc-500">Loading watch rooms…</div>
-          </div>
-          <div id="watch-party-session" class="hidden space-y-2">
-            <div class="flex items-center justify-between gap-2">
-              <div class="min-w-0"><div id="watch-party-session-title" class="text-xs font-extrabold text-sky-100 truncate">Watch Party</div><div id="watch-party-session-meta" class="text-[9px] text-zinc-400"></div></div>
-              <button type="button" onclick="closeWatchPartyRoom()" class="vip-pill px-2.5 py-1.5 text-[9px] rounded-lg text-zinc-200 shrink-0">Close</button>
-            </div>
-            <div class="grid grid-cols-1 md:grid-cols-[minmax(0,1.55fr)_minmax(260px,1fr)] gap-3">
-              <div class="space-y-2 min-w-0">
-                <video id="watch-party-video" playsinline preload="metadata" class="w-full rounded-xl bg-black border border-sky-400/20" style="max-height:54vh;min-height:180px;"></video>
-                <div class="flex items-center justify-between gap-2">
-                  <div id="watch-party-playback-status" class="text-[10px] text-sky-200" aria-live="polite">Waiting for Admin…</div>
-                  <button id="watch-party-sound-btn" type="button" onclick="enableWatchPartySound()" class="vip-pill px-2.5 py-1.5 rounded-lg text-[9px] text-amber-100">🔊 Enable sound</button>
-                </div>
-                <div id="watch-party-owner-controls" class="hidden flex flex-wrap gap-2">
-                  <span class="text-[9px] text-amber-300 font-bold self-center">ADMIN CONTROLS PLAYER</span>
-                  <button type="button" onclick="watchPartySeek(-10)" class="vip-pill px-3 py-2 rounded-lg text-[10px] text-amber-100">↶ 10s</button>
-                  <button type="button" onclick="watchPartySeek(10)" class="vip-pill px-3 py-2 rounded-lg text-[10px] text-amber-100">10s ↷</button>
-                  <button type="button" onclick="endWatchParty()" class="vip-pill px-3 py-2 rounded-lg text-[10px] text-rose-200 border border-rose-400/30">End for everyone</button>
-                </div>
-              </div>
-              <div class="rounded-xl border border-emerald-400/20 bg-[#07150f]/70 p-3 flex flex-col min-h-[300px] md:min-h-[360px]">
-                <div class="flex items-center justify-between gap-2 pb-2 border-b border-white/10">
-                  <div><div class="text-xs font-extrabold text-emerald-200">💬 LIVE COMMENTS</div><div class="text-[9px] text-zinc-500">Chat with everyone watching this video</div></div>
-                  <span class="text-[9px] text-emerald-300">● LIVE</span>
-                </div>
-                <div id="watch-party-comments" class="flex-1 min-h-[210px] overflow-y-auto space-y-2 py-2" aria-live="polite">
-                  <div class="text-[10px] text-zinc-500 text-center py-5">Be the first to comment on this video.</div>
-                </div>
-                <form onsubmit="sendWatchPartyComment(event)" class="flex items-center gap-2 border-t border-white/10 pt-2">
-                  <input id="watch-party-comment-input" maxlength="1000" autocomplete="off" placeholder="Write a live comment…" class="flex-1 min-w-0 bg-zinc-950 border border-emerald-400/25 rounded-xl px-3 py-2.5 text-xs text-white outline-none focus:border-emerald-300" />
-                  <button type="submit" class="gold-btn px-3 py-2.5 rounded-xl text-xs font-bold">Send</button>
-                </form>
-              </div>
-            </div>
-          </div>
-        </section>
+        
         <div id="dm-emoji-panel" class="hidden rounded-xl border border-amber-400/20 bg-zinc-950 p-2 grid grid-cols-8 gap-1 shrink-0"></div>
         <div id="dm-sticker-panel" class="hidden rounded-xl border border-amber-400/20 bg-zinc-950 p-2 grid grid-cols-4 gap-2 shrink-0"></div>
         <div id="dm-upload-status" class="hidden text-[10px] text-amber-200 px-1" aria-live="polite"></div>
@@ -1224,7 +1211,7 @@
     function switchTab(tab) {
       SFX.click();
       currentTab = tab;
-      ["lobby", "chess", "video", "carrom", "chat", "nitro", "stats"].forEach((t) => {
+      ["lobby", "live-video", "chess", "video", "carrom", "chat", "nitro", "stats"].forEach((t) => {
         const section = document.getElementById("tab-" + t);
         const nav = document.getElementById("nav-" + t);
         if (section) section.classList.toggle("hidden", t !== tab);
@@ -4957,6 +4944,180 @@
       loadAppConfig();
       updateChessUI();
     });
-  </script>
+  
+    /* GLOBAL LIVE VIDEO: invite-code rooms with admin-controlled playback */
+    let arenaLiveRoom = null;
+    let arenaLiveChannel = null;
+    let arenaLiveWriteAt = 0;
+    let arenaLiveIsAdmin = false;
+
+    async function arenaLiveRefreshAdmin() {
+      try {
+        const { data, error } = await auth.getUser();
+        if (error) throw error;
+        currentAuthUser = data?.user || null;
+        arenaLiveIsAdmin = !!currentAuthUser && !currentAuthUser.is_anonymous &&
+          String(currentAuthUser.email || "").toLowerCase() === RGA_ADMIN_EMAIL.toLowerCase() &&
+          currentAuthUser.id === profile.id;
+      } catch (_) { arenaLiveIsAdmin = false; }
+      document.getElementById("arena-live-admin-tools")?.classList.toggle("hidden", !arenaLiveIsAdmin);
+      return arenaLiveIsAdmin;
+    }
+    function openArenaLiveVideos() {
+      switchTab("live-video");
+      arenaLiveInit();
+    }
+    function arenaLiveFileChosen(event) {
+      const file = event.target.files?.[0];
+      const label = document.getElementById("arena-live-file-name");
+      if (label) label.textContent = file ? file.name + " • " + (file.size / 1048576).toFixed(1) + " MB" : "No video selected";
+      const title = document.getElementById("arena-live-title");
+      if (file && title && !title.value.trim()) title.value = file.name.replace(/\.[^.]+$/, "").slice(0,120);
+    }
+    async function arenaLiveInit() {
+      if (!cloudReady || !supabaseClient) { document.getElementById("arena-live-status").textContent = "Online service is connecting. Please wait."; return; }
+      await arenaLiveRefreshAdmin();
+      await loadArenaLiveVideos();
+      const code = new URLSearchParams(location.search).get("live");
+      if (code) { document.getElementById("arena-live-join-code").value = code.toUpperCase(); await joinArenaLiveByCode(); }
+    }
+    async function loadArenaLiveVideos() {
+      const list = document.getElementById("arena-live-list");
+      if (!list || !supabaseClient) return;
+      list.replaceChildren();
+      const { data, error } = await supabaseClient.from("arena_live_videos").select("id,room_code,title,owner_id,created_at").eq("status","live").order("created_at",{ascending:false}).limit(30);
+      if (error) { document.getElementById("arena-live-status").textContent = error.message; return; }
+      if (!data?.length) { list.innerHTML = '<div class="text-center text-xs text-zinc-500 py-5">No live videos right now.</div>'; return; }
+      data.forEach(room => {
+        const card = document.createElement("button"); card.type = "button";
+        card.className = "vip-card w-full rounded-xl p-3 flex items-center justify-between gap-3 text-left";
+        const left = document.createElement("div"); left.className = "min-w-0";
+        const title = document.createElement("div"); title.className = "text-xs font-extrabold text-amber-100 truncate"; title.textContent = room.title;
+        const meta = document.createElement("div"); meta.className = "text-[10px] text-emerald-300 mt-1"; meta.textContent = "● LIVE • Code " + room.room_code;
+        left.append(title,meta);
+        const action = document.createElement("span"); action.className = "text-[10px] font-bold text-amber-300"; action.textContent = "WATCH →";
+        card.append(left,action); card.onclick = () => openArenaLiveRoom(room.id); list.append(card);
+      });
+    }
+    async function uploadArenaLiveVideo() {
+      if (!ensureOnlineAllowed()) return;
+      const btn = document.getElementById("arena-live-upload-btn");
+      const file = document.getElementById("arena-live-file")?.files?.[0];
+      try {
+        if (!await arenaLiveRefreshAdmin()) throw new Error("Admin Panel wale authorized email se login karke Arena refresh karo.");
+        if (!file) throw new Error("Pehle video select karo.");
+        if (file.size < 1 || file.size > 250 * 1024 * 1024) throw new Error("Video limit 250 MB hai.");
+        const ext = (file.name.split(".").pop() || "").toLowerCase();
+        const mime = ["video/mp4","video/webm","video/quicktime"].includes(file.type) ? file.type : (ext==="webm"?"video/webm":ext==="mov"?"video/quicktime":ext==="mp4"?"video/mp4":"");
+        if (!mime) throw new Error("Only MP4, WebM ya MOV supported hai.");
+        const id = makeWatchPartyId();
+        const code = genCode(6).toUpperCase();
+        const path = currentAuthUser.id + "/" + id + "/" + file.name.replace(/[^a-z0-9._-]/gi,"_").slice(-90);
+        btn.disabled = true; btn.textContent = "UPLOADING…";
+        const { error: upErr } = await supabaseClient.storage.from("rga-live-videos").upload(path,file,{contentType:mime,cacheControl:"3600",upsert:false});
+        if (upErr) throw upErr;
+        const title = (document.getElementById("arena-live-title").value || file.name.replace(/\.[^.]+$/,"")).trim().slice(0,120) || "Royal Live Video";
+        const { data: room, error } = await supabaseClient.from("arena_live_videos").insert({id,room_code:code,owner_id:currentAuthUser.id,title,storage_path:path,mime_type:mime,status:"live",is_playing:false,position_seconds:0}).select("*").single();
+        if (error) { await supabaseClient.storage.from("rga-live-videos").remove([path]); throw error; }
+        document.getElementById("arena-live-file").value = "";
+        document.getElementById("arena-live-title").value = "";
+        document.getElementById("arena-live-file-name").textContent = "No video selected";
+        document.getElementById("arena-live-status").textContent = "Video live room created. Invite link share karo.";
+        await loadArenaLiveVideos(); await openArenaLiveRoom(room.id);
+      } catch (err) { showToast(err.message || "Video upload nahi hua."); }
+      finally { btn.disabled = false; btn.textContent = "UPLOAD & CREATE INVITE"; }
+    }
+    async function joinArenaLiveByCode() {
+      const code = (document.getElementById("arena-live-join-code").value || "").trim().toUpperCase();
+      if (!/^[A-Z0-9]{6}$/.test(code)) { showToast("6-character invite code daalo."); return; }
+      const { data, error } = await supabaseClient.from("arena_live_videos").select("id").eq("room_code",code).eq("status","live").maybeSingle();
+      if (error || !data) { showToast("Live room nahi mila. Invite code check karo."); return; }
+      await openArenaLiveRoom(data.id);
+    }
+    async function openArenaLiveRoom(id) {
+      try {
+        if (!cloudReady || !supabaseClient) throw new Error("Online service ready nahi hai.");
+        await closeArenaLiveRoom(false);
+        const { data: room, error } = await supabaseClient.from("arena_live_videos").select("*").eq("id",id).single();
+        if (error) throw error;
+        if (room.status !== "live") throw new Error("Ye live room end ho chuka hai.");
+        arenaLiveRoom = room;
+        const admin = await arenaLiveRefreshAdmin() && room.owner_id === profile.id;
+        document.getElementById("arena-live-session").classList.remove("hidden");
+        document.getElementById("arena-live-session-title").textContent = room.title;
+        document.getElementById("arena-live-session-code").textContent = "INVITE CODE: " + room.room_code;
+        document.getElementById("arena-live-admin-controls").classList.toggle("hidden",!admin);
+        const video = document.getElementById("arena-live-video");
+        video.controls = admin;
+        video.src = supabaseClient.storage.from("rga-live-videos").getPublicUrl(room.storage_path).data.publicUrl;
+        video.onplay = () => { if (admin) saveArenaLivePlayback(true,true); };
+        video.onpause = () => { if (admin) saveArenaLivePlayback(false,true); };
+        video.onseeked = () => { if (admin) saveArenaLivePlayback(!video.paused,true); };
+        video.ontimeupdate = () => { if (admin) saveArenaLivePlayback(!video.paused,false); };
+        if (admin) { video.currentTime = Number(room.position_seconds||0); if (room.is_playing) video.play().catch(()=>{}); }
+        else { video.controls = false; await applyArenaLivePlayback(room); }
+        await loadArenaLiveComments();
+        arenaLiveChannel = supabaseClient.channel("arena-live-"+room.id)
+          .on("postgres_changes",{event:"UPDATE",schema:"public",table:"arena_live_videos",filter:"id=eq."+room.id},async payload=>{
+            const updated=payload.new||{}; if(!arenaLiveRoom||updated.id!==arenaLiveRoom.id)return;
+            arenaLiveRoom={...arenaLiveRoom,...updated};
+            if(updated.status==="ended"){showToast("Admin ne live video end kar diya.");await closeArenaLiveRoom();return;}
+            if(!admin) await applyArenaLivePlayback(updated);
+          })
+          .on("postgres_changes",{event:"INSERT",schema:"public",table:"arena_live_comments",filter:"room_id=eq."+room.id},payload=>renderArenaLiveComment(payload.new))
+          .subscribe(status=>{if(status==="SUBSCRIBED")loadArenaLiveComments();});
+        document.getElementById("arena-live-status").textContent = "Connected • Share code " + room.room_code;
+      } catch(err) { showToast(err.message||"Live room open nahi hua."); }
+    }
+    async function saveArenaLivePlayback(playing,force) {
+      if(!arenaLiveRoom||!arenaLiveIsAdmin)return;
+      const video=document.getElementById("arena-live-video"); if(!video)return;
+      if(!force&&Date.now()-arenaLiveWriteAt<3500)return; arenaLiveWriteAt=Date.now();
+      const {error}=await supabaseClient.from("arena_live_videos").update({is_playing:!!playing,position_seconds:Number(video.currentTime.toFixed(2)),playback_updated_at:new Date().toISOString()}).eq("id",arenaLiveRoom.id);
+      if(error)console.warn("Live playback sync",error);
+    }
+    async function applyArenaLivePlayback(room) {
+      const video=document.getElementById("arena-live-video"); if(!video||!arenaLiveRoom||room.id!==arenaLiveRoom.id)return;
+      const elapsed=room.is_playing?Math.max(0,(Date.now()-Date.parse(room.playback_updated_at||Date.now()))/1000):0;
+      const target=Math.max(0,Number(room.position_seconds||0)+elapsed);
+      if(video.readyState>=1&&Math.abs(video.currentTime-target)>1.5){try{video.currentTime=target;}catch(_){}}
+      if(room.is_playing){if(video.paused)video.play().catch(()=>{document.getElementById("arena-live-playback-status").textContent="Tap the video once to allow playback.";});document.getElementById("arena-live-playback-status").textContent="🔴 LIVE • Admin is controlling playback.";}
+      else{if(!video.paused)video.pause();document.getElementById("arena-live-playback-status").textContent="⏸ Paused by Admin.";}
+    }
+    function arenaLiveSeek(delta){const video=document.getElementById("arena-live-video");if(!arenaLiveIsAdmin||!video)return;video.currentTime=Math.max(0,video.currentTime+delta);saveArenaLivePlayback(!video.paused,true);}
+    async function endArenaLiveRoom(){if(!arenaLiveRoom||!arenaLiveIsAdmin)return;const {error}=await supabaseClient.from("arena_live_videos").update({status:"ended",is_playing:false}).eq("id",arenaLiveRoom.id);if(error){showToast(error.message);return;}await closeArenaLiveRoom();await loadArenaLiveVideos();}
+    async function loadArenaLiveComments(){
+      if(!arenaLiveRoom)return;const list=document.getElementById("arena-live-comments");
+      const {data,error}=await supabaseClient.from("arena_live_comments").select("*").eq("room_id",arenaLiveRoom.id).order("created_at",{ascending:true}).limit(250);
+      if(error){list.textContent=error.message;return;}list.replaceChildren();(data||[]).forEach(renderArenaLiveComment);
+    }
+    function renderArenaLiveComment(row){
+      if(!row||!arenaLiveRoom||row.room_id!==arenaLiveRoom.id)return;const list=document.getElementById("arena-live-comments");
+      if(list.querySelector('[data-comment-id="'+row.id+'"]'))return;
+      const card=document.createElement("div");card.dataset.commentId=String(row.id);card.className="rounded-lg bg-white/5 px-2.5 py-2";
+      const name=document.createElement("div");name.className="text-[9px] font-bold text-emerald-200";name.textContent=row.author_name||"Player";
+      const body=document.createElement("div");body.className="text-[11px] text-zinc-100 whitespace-pre-wrap break-words";body.textContent=row.body||"";
+      card.append(name,body);list.append(card);list.scrollTop=list.scrollHeight;
+    }
+    async function sendArenaLiveComment(event){
+      event?.preventDefault();if(!arenaLiveRoom||!ensureOnlineAllowed())return;
+      const input=document.getElementById("arena-live-comment-input");const body=(input.value||"").trim();if(!body)return;
+      const user=await auth.getUser();const uid=user.data?.user?.id;if(!uid){showToast("Login required.");return;}
+      const {error}=await supabaseClient.from("arena_live_comments").insert({room_id:arenaLiveRoom.id,author_id:uid,author_name:profile.name||"Player",body});
+      if(error){showToast(error.message||"Comment send nahi hua.");return;}input.value="";
+    }
+    function copyArenaLiveInvite(){
+      if(!arenaLiveRoom)return;const url=new URL(location.href);url.searchParams.set("live",arenaLiveRoom.room_code);
+      if(navigator.clipboard?.writeText)navigator.clipboard.writeText(url.href).then(()=>showToast("Invite link copied!")).catch(()=>copyText(url.href));
+      else copyText(url.href);
+    }
+    async function closeArenaLiveRoom(refresh=true){
+      if(arenaLiveChannel){try{await supabaseClient.removeChannel(arenaLiveChannel);}catch(_){}arenaLiveChannel=null;}
+      const video=document.getElementById("arena-live-video");if(video){video.onplay=video.onpause=video.onseeked=video.ontimeupdate=null;video.pause();video.removeAttribute("src");video.load();}
+      arenaLiveRoom=null;document.getElementById("arena-live-session")?.classList.add("hidden");if(refresh)loadArenaLiveVideos();
+    }
+    setTimeout(()=>{if(new URLSearchParams(location.search).has("live"))openArenaLiveVideos();},1600);
+
+</script>
 </body>
 </html>
