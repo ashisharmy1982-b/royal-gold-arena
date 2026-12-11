@@ -31,7 +31,7 @@ jobs:
         run: |
           python3 - <<'PY'
           import pathlib, re, subprocess, tempfile
-          for filename in ("index.html", "ff-hill-climb-racing.html"):
+          for filename in ("index.html", "ff-hill-climb-racing.html", "admin.html"):
               html = pathlib.Path(filename).read_text(encoding="utf-8")
               scripts = [body for body in re.findall("<script[^>]*>(.*?)</script>", html, re.I | re.S) if body.strip()]
               if not scripts:
