@@ -3837,6 +3837,7 @@
       if (!ensureOnlineAllowed()) return;
       const user = dmUsers.find((u) => u.id === userId);
       if (!user) { showToast("Player profile not found. Refresh the list."); return; }
+      if (activeWatchRoom) await closeWatchPartyRoom(false);
       dmSelectedUser = user;
       document.getElementById("dm-people-panel").classList.add("hidden");
       document.getElementById("dm-thread-panel").classList.remove("hidden");
@@ -3856,7 +3857,15 @@
           const r = payload.new || payload.old || {};
           if ((r.owner_id === profile.id && r.friend_id === user.id) ||
               (r.owner_id === user.id && r.friend_id === profile.id)) {
-            if (!document.getElementById("watch-party-panel")?.classList.contains("hidden")) loadWatchPartyRooms();
+            const panel = document.getElementById("watch-party-panel");
+            if (r.status === "active" && panel?.classList.contains("hidden")) {
+              panel.classList.remove("hidden");
+              refreshWatchPartyAdminState().then(isAdmin => {
+                document.getElementById("watch-party-admin-upload")?.classList.toggle("hidden", !isAdmin);
+                document.getElementById("watch-party-admin-login-note")?.classList.toggle("hidden", isAdmin);
+              });
+            }
+            if (panel && !panel.classList.contains("hidden")) loadWatchPartyRooms();
             if (activeWatchRoom?.id === r.id && r.status === "ended") {
               document.getElementById("watch-party-playback-status").textContent = "Admin ended this Watch Party.";
               closeWatchPartyRoom(false);
@@ -4501,11 +4510,13 @@
 
     async function enableWatchPartySound() {
       const video = document.getElementById("watch-party-video");
-      if (!video) return;
+      if (!video || !activeWatchRoom) return;
       video.muted = false;
       try {
-        await video.play();
-        document.getElementById("watch-party-playback-status").textContent = "Sound enabled • playback follows Admin.";
+        if (activeWatchRoom.is_playing) await video.play();
+        else video.pause();
+        document.getElementById("watch-party-playback-status").textContent =
+          activeWatchRoom.is_playing ? "Sound enabled • playback follows Admin." : "Sound enabled • waiting for Admin to press Play.";
       } catch (err) {
         showToast("Browser could not play this video. Tap the video again or try another MP4.");
       }
@@ -4540,6 +4551,10 @@
       }
       const video = document.getElementById("watch-party-video");
       if (video) {
+        video.onplay = null;
+        video.onpause = null;
+        video.onseeked = null;
+        video.ontimeupdate = null;
         video.pause();
         video.removeAttribute("src");
         video.load();
@@ -4759,6 +4774,7 @@
     }
 
     async function closePrivateChat() {
+      if (activeWatchRoom || watchCallPc || watchPendingCall) await closeWatchPartyRoom(false);
       if (dmRecording && dmRecording.state === "recording") dmRecording.stop();
       if (dmRecordingStream) dmRecordingStream.getTracks().forEach((track) => track.stop());
       dmRecordingStream = null;
