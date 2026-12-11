@@ -570,9 +570,70 @@
       <div id="dm-thread-panel" class="hidden vip-card rounded-2xl p-3 flex-1 min-h-0 flex flex-col gap-2">
         <div class="flex items-center justify-between gap-2 border-b border-amber-400/15 pb-2 shrink-0">
           <div class="flex items-center gap-2 min-w-0"><div id="dm-thread-avatar" class="w-10 h-10 rounded-full bg-zinc-900 border border-amber-400/40 flex items-center justify-center text-xl shrink-0">👑</div><div class="min-w-0"><div id="dm-thread-name" class="text-sm font-bold text-amber-100 truncate">Player</div><div class="text-[10px] text-emerald-300">🔒 Private conversation</div></div></div>
-          <button onclick="closePrivateChat()" class="vip-pill px-3 py-2 rounded-lg text-[10px] font-bold text-amber-100 shrink-0">← People</button>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button id="dm-watch-open" onclick="toggleWatchPartyPanel()" class="vip-pill px-2.5 py-2 rounded-lg text-[10px] font-bold text-sky-200 border border-sky-400/30">📺 Watch</button>
+            <button onclick="closePrivateChat()" class="vip-pill px-3 py-2 rounded-lg text-[10px] font-bold text-amber-100">← People</button>
+          </div>
         </div>
         <div id="dm-messages" class="flex-1 min-h-0 overflow-y-auto space-y-2 py-2 px-1" aria-live="polite"><div class="text-center text-xs text-zinc-500 py-6">Your private messages will appear here.</div></div>
+        <section id="watch-party-panel" class="hidden rounded-2xl border border-sky-400/25 bg-sky-950/10 p-3 space-y-3 shrink-0" style="max-height:72vh;overflow-y:auto;">
+          <div class="flex items-center justify-between gap-2">
+            <div><div class="text-[9px] tracking-[.2em] text-sky-300 font-extrabold">PRIVATE DM • SYNCED SCREENING</div><div class="text-sm font-black text-sky-100">👑 ROYAL WATCH PARTY</div></div>
+            <button type="button" onclick="toggleWatchPartyPanel(false)" class="text-xs text-zinc-400 px-2 py-1">✕</button>
+          </div>
+          <div id="watch-party-admin-upload" class="hidden rounded-xl bg-black/30 border border-amber-300/20 p-3 space-y-2">
+            <div class="text-xs font-extrabold text-amber-200">Admin: Upload a video for this friend</div>
+            <input id="watch-party-title" type="text" maxlength="120" placeholder="Video title..." class="w-full bg-zinc-950 border border-amber-400/30 rounded-xl px-3 py-2 text-xs text-white outline-none" />
+            <label class="block rounded-xl border border-dashed border-sky-400/35 bg-sky-400/5 p-3 text-center text-xs text-sky-100 cursor-pointer">
+              🎬 Choose MP4 / WebM / MOV video (max 50 MB)
+              <input id="watch-party-file" type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov" class="hidden" onchange="watchPartyFileChosen(event)" />
+            </label>
+            <div id="watch-party-file-name" class="text-[10px] text-zinc-500">No video selected</div>
+            <button id="watch-party-upload-btn" type="button" onclick="uploadWatchPartyVideo()" class="gold-btn w-full py-2.5 rounded-xl text-xs font-extrabold">⬆️ UPLOAD & START WATCH PARTY</button>
+            <div class="text-[9px] text-zinc-500 leading-relaxed">Only the Admin can upload, play, pause or seek. This room is shared with the friend in this open DM only.</div>
+          </div>
+          <div id="watch-party-admin-login-note" class="hidden rounded-xl border border-amber-400/20 bg-amber-400/5 p-3 text-[10px] leading-relaxed text-amber-100">
+            Admin upload ke liye isi browser mein <a href="./admin.html" target="_blank" class="underline font-bold">Admin Panel</a> par registered Admin email se login karo, phir yahan wapas aao.
+          </div>
+          <div id="watch-party-list" class="space-y-2">
+            <div class="text-[10px] text-zinc-500">Loading watch rooms…</div>
+          </div>
+          <div id="watch-party-session" class="hidden space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="min-w-0"><div id="watch-party-session-title" class="text-xs font-extrabold text-sky-100 truncate">Watch Party</div><div id="watch-party-session-meta" class="text-[9px] text-zinc-400"></div></div>
+              <button type="button" onclick="closeWatchPartyRoom()" class="vip-pill px-2.5 py-1.5 text-[9px] rounded-lg text-zinc-200 shrink-0">Close</button>
+            </div>
+            <video id="watch-party-video" playsinline preload="metadata" class="w-full rounded-xl bg-black border border-sky-400/20" style="max-height:38vh;min-height:150px;"></video>
+            <div class="flex items-center justify-between gap-2">
+              <div id="watch-party-playback-status" class="text-[10px] text-sky-200" aria-live="polite">Waiting for Admin…</div>
+              <button id="watch-party-sound-btn" type="button" onclick="enableWatchPartySound()" class="vip-pill px-2.5 py-1.5 rounded-lg text-[9px] text-amber-100">🔊 Enable sound</button>
+            </div>
+            <div id="watch-party-owner-controls" class="hidden flex flex-wrap gap-2">
+              <span class="text-[9px] text-amber-300 font-bold self-center">ADMIN CONTROLS PLAYER</span>
+              <button type="button" onclick="watchPartySeek(-10)" class="vip-pill px-3 py-2 rounded-lg text-[10px] text-amber-100">↶ 10s</button>
+              <button type="button" onclick="watchPartySeek(10)" class="vip-pill px-3 py-2 rounded-lg text-[10px] text-amber-100">10s ↷</button>
+              <button type="button" onclick="endWatchParty()" class="vip-pill px-3 py-2 rounded-lg text-[10px] text-rose-200 border border-rose-400/30">End for everyone</button>
+            </div>
+            <div class="rounded-xl border border-white/10 bg-black/25 p-2 space-y-2">
+              <div class="text-[10px] font-bold text-emerald-200">🎙️ Talk while watching</div>
+              <div class="flex flex-wrap gap-2">
+                <button id="watch-call-voice" type="button" onclick="startWatchCall('voice')" class="vip-pill px-3 py-2 rounded-lg text-[10px] text-emerald-100">📞 Voice Call</button>
+                <button id="watch-call-video" type="button" onclick="startWatchCall('video')" class="vip-pill px-3 py-2 rounded-lg text-[10px] text-sky-100">📹 Video Call</button>
+                <button id="watch-call-accept" type="button" onclick="acceptWatchCall()" class="hidden gold-btn px-3 py-2 rounded-lg text-[10px]">Accept Call</button>
+                <button id="watch-call-decline" type="button" onclick="declineWatchCall()" class="hidden vip-pill px-3 py-2 rounded-lg text-[10px] text-rose-200">Decline</button>
+                <button id="watch-call-mic" type="button" onclick="toggleWatchCallMic()" class="hidden vip-pill px-3 py-2 rounded-lg text-[10px] text-zinc-100">🎙️ Mute</button>
+                <button id="watch-call-cam" type="button" onclick="toggleWatchCallCamera()" class="hidden vip-pill px-3 py-2 rounded-lg text-[10px] text-zinc-100">📷 Camera Off</button>
+                <button id="watch-call-hangup" type="button" onclick="hangupWatchCall(true)" class="hidden vip-pill px-3 py-2 rounded-lg text-[10px] text-rose-200 border border-rose-400/30">End Call</button>
+              </div>
+              <div id="watch-call-status" class="text-[10px] text-zinc-400" aria-live="polite">Private voice/video call is optional.</div>
+              <div id="watch-call-media" class="hidden grid grid-cols-2 gap-2">
+                <video id="watch-call-local" autoplay playsinline muted class="w-full rounded-lg bg-black" style="max-height:120px;"></video>
+                <video id="watch-call-remote" autoplay playsinline muted class="w-full rounded-lg bg-black" style="max-height:120px;"></video>
+                <audio id="watch-call-remote-audio" autoplay playsinline></audio>
+              </div>
+            </div>
+          </div>
+        </section>
         <div id="dm-emoji-panel" class="hidden rounded-xl border border-amber-400/20 bg-zinc-950 p-2 grid grid-cols-8 gap-1 shrink-0"></div>
         <div id="dm-sticker-panel" class="hidden rounded-xl border border-amber-400/20 bg-zinc-950 p-2 grid grid-cols-4 gap-2 shrink-0"></div>
         <div id="dm-upload-status" class="hidden text-[10px] text-amber-200 px-1" aria-live="polite"></div>
