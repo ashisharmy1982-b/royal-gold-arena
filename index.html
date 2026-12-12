@@ -5,8 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0a0a0c" />
   <title>ROYAL GOLD ARENA — 3D Chess &amp; VIP Video Call</title>
-  <script src="https://cdn.tailwindcss.com">
-    
+  <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -5286,7 +5285,10 @@
         document.getElementById("sb-admin-code-wrap").classList.remove("hidden");
         document.getElementById("sb-stop-btn").classList.remove("hidden");
         start.classList.add("hidden");
-        sbSetStatus("sb-admin-status", "Room live. Student invite code share karo. Browser tab audio share karna na bhoolein.");
+        const hasSharedAudio = sbLocalStream.getAudioTracks().length > 0;
+        sbSetStatus("sb-admin-status", hasSharedAudio
+          ? "Room live. Screen + tab audio share ho raha hai. Invite code students ko bhejo."
+          : "Screen live hai, lekin audio track nahi mila. Stop karke Chrome tab share karo aur ‘Share tab audio’ tick karo.");
         showToast("Shared Browser room live!");
       } catch (err) {
         await sbCleanup(true);
