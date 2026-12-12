@@ -5266,14 +5266,18 @@
       sbChannel = channel;
     }
     async function sbStartSharing() {
-      if (!await sbRefreshRole()) { showToast("Admin Google account se login karo."); return; }
+      if (!sbIsAdmin) { showToast("Admin Google account se login karo."); return; }
       if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) { showToast("Screen sharing ke liye desktop Chrome/Edge use karo."); return; }
       const start = document.getElementById("sb-start-btn");
+      // Invoke the browser permission prompt immediately in the click gesture.
+      let capturePromise;
+      try { capturePromise = navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 15, max: 24 } }, audio: true }); }
+      catch (captureError) { showToast(captureError.message || "Screen capture permission nahi mili."); return; }
       start.disabled = true; start.textContent = "CONNECTING…";
       try {
         await sbCleanup(true);
         const code = sbMakeCode();
-        sbLocalStream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 15, max: 24 } }, audio: true });
+        sbLocalStream = await capturePromise;
         await sbSubscribe(code, sbHandleAdminEvent);
         sbRoomCode = code;
         const videoTrack = sbLocalStream.getVideoTracks()[0];
