@@ -75,11 +75,11 @@
       const start = document.getElementById("sb-start-btn");
       start.disabled = true; start.textContent = "CONNECTING…";
       try {
-        await sbCleanup(false);
+        await sbCleanup(true);
         const code = sbMakeCode();
+        sbLocalStream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 15, max: 24 } }, audio: true });
         await sbSubscribe(code, sbHandleAdminEvent);
         sbRoomCode = code;
-        sbLocalStream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 15, max: 24 } }, audio: true });
         const videoTrack = sbLocalStream.getVideoTracks()[0];
         if (!videoTrack) throw new Error("Screen capture start nahi hua.");
         videoTrack.addEventListener("ended", function(){ sbStopSharing(); }, { once: true });
@@ -148,7 +148,7 @@
       const join = document.querySelector('#sb-student-panel button[onclick="sbJoinRoom()"]');
       join.disabled = true; join.textContent = "JOINING…";
       try {
-        await sbCleanup(false);
+        await sbCleanup(true);
         sbRoomCode = code;
         await sbSubscribe(code, sbHandleStudentEvent);
         document.getElementById("sb-viewer-panel").classList.remove("hidden");
@@ -911,10 +911,7 @@
         <div id="leaderboard-list" class="space-y-2"></div>
       </div>
     </section>
-  </main>
-
-
-  <!-- SHARED BROWSER: ADMIN SCREEN + TAB AUDIO TO MAX TWO STUDENTS -->
+    <!-- SHARED BROWSER: ADMIN SCREEN + TAB AUDIO TO MAX TWO STUDENTS -->
   <section id="tab-shared-browser" class="hidden h-full scroll-area p-4 pb-24 space-y-3">
     <div class="vip-card rounded-2xl p-4">
       <div class="flex items-center justify-between gap-2">
@@ -952,6 +949,11 @@
       <strong class="text-sky-200">Free setup note:</strong> Screen/audio WebRTC se direct share honge; Supabase sirf invite-code signalling karega. Free STUN par kuch networks connect nahi karte; aise network mein TURN relay ki zarurat ho sakti hai. Screen sharing ke liye Admin ko browser permission deni hogi.
     </div>
   </section>
+
+  </main>
+
+
+
 
   <!-- BOTTOM NAVIGATION BAR -->
   <nav class="fixed bottom-0 inset-x-0 z-30 h-14 px-2 bg-[#0a0a0e]/95 border-t border-amber-400/20 backdrop-blur-md grid grid-cols-4 gap-1.5 items-center">
