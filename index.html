@@ -710,8 +710,17 @@
     </div>
     <div id="sb-viewer-panel" class="hidden vip-card rounded-2xl p-3 space-y-2">
       <div class="flex items-center justify-between"><div class="text-xs font-extrabold text-amber-200">🔴 ADMIN LIVE SCREEN</div><button onclick="sbLeaveRoom()" class="vip-pill rounded-lg px-3 py-1.5 text-[10px] text-amber-200">LEAVE</button></div>
-      <video id="sb-student-video" class="w-full max-h-[62vh] rounded-xl bg-black border border-amber-400/20" autoplay playsinline controls></video>
+      <video id="sb-student-video" class="w-full max-h-[62vh] rounded-xl bg-black border border-amber-400/20" autoplay muted playsinline controls></video>
+      <button id="sb-audio-enable" onclick="sbEnableAudio()" class="gold-btn w-full rounded-lg py-2 text-[11px] font-extrabold">🔊 TAP TO ENABLE LIVE AUDIO</button>
       <div id="sb-viewer-status" class="text-[10px] text-zinc-400">Connecting…</div>
+    </div>
+    <div id="sb-chat-panel" class="hidden vip-card rounded-xl p-2.5 space-y-2">
+      <div class="flex items-center justify-between"><div class="text-[11px] font-extrabold text-amber-200">💬 SHARED LIVE CHAT</div><span class="text-[9px] text-zinc-500">Room members only</span></div>
+      <div id="sb-chat-list" class="scroll-area h-[108px] max-h-[108px] overflow-y-auto rounded-lg bg-black/35 border border-amber-400/10 p-1.5 space-y-1.5" aria-live="polite"><div class="text-[10px] text-zinc-500 text-center py-2">Chat started — say hello!</div></div>
+      <form onsubmit="sbSendChat(event)" class="flex gap-1.5">
+        <input id="sb-chat-input" maxlength="300" autocomplete="off" placeholder="Message likho..." class="flex-1 min-w-0 bg-zinc-950 border border-amber-400/25 rounded-lg px-2.5 py-2 text-[11px] text-white outline-none"/>
+        <button type="submit" class="gold-btn rounded-lg px-3 text-[10px] font-extrabold">SEND</button>
+      </form>
     </div>
     <div class="rounded-xl border border-sky-400/20 bg-sky-500/5 p-3 text-[10px] leading-relaxed text-zinc-400">
       <strong class="text-sky-200">Free setup note:</strong> Screen/audio WebRTC se direct share honge; Supabase sirf invite-code signalling karega. Free STUN par kuch networks connect nahi karte; aise network mein TURN relay ki zarurat ho sakti hai. Screen sharing ke liye Admin ko browser permission deni hogi.
@@ -5249,7 +5258,7 @@
     async function sbSubscribe(code, onEvent) {
       if (!supabaseClient || !cloudReady) throw new Error("Supabase connection ready nahi hai. Refresh karke try karo.");
       const channel = supabaseClient.channel("rga-shared-browser-" + code, { config: { broadcast: { self: false } } });
-      ["join","offer","answer","ice","room-ended","peer-full"].forEach(function(eventName) {
+      ["join","offer","answer","ice","room-ended","peer-full","chat"].forEach(function(eventName) {
         channel.on("broadcast", { event: eventName }, function(message) {
           const payload = message && message.payload ? message.payload : {};
           if (payload.from === sbClientId) return;
@@ -5290,9 +5299,10 @@
         document.getElementById("sb-stop-btn").classList.remove("hidden");
         start.classList.add("hidden");
         const hasSharedAudio = sbLocalStream.getAudioTracks().length > 0;
+        document.getElementById("sb-chat-panel").classList.remove("hidden");
         sbSetStatus("sb-admin-status", hasSharedAudio
-          ? "Room live. Screen + tab audio share ho raha hai. Invite code students ko bhejo."
-          : "Screen live hai, lekin audio track nahi mila. Stop karke Chrome tab share karo aur ‘Share tab audio’ tick karo.");
+          ? "Room live. Screen + tab audio track ready hai. Invite code students ko bhejo."
+          : "Screen live hai, lekin browser ne audio track nahi diya. Chrome mein tab select karke ‘Share tab audio’ tick karo.");
         showToast("Shared Browser room live!");
       } catch (err) {
         await sbCleanup(true);
@@ -5312,6 +5322,8 @@
         sbJoinedPeers.add(peerId);
         document.getElementById("sb-peer-count").textContent = sbPeerConnections.size + " / 2";
         await sbCreateAdminPeer(peerId);
+      } else if (eventName === "chat") {
+        sbRenderChatMessage(payload);
       } else if (payload.to === sbClientId && eventName === "answer") {
         const pc = sbPeerConnections.get(peerId);
         if (pc && payload.description) {
@@ -5355,6 +5367,7 @@
         sbRoomCode = code;
         await sbSubscribe(code, sbHandleStudentEvent);
         document.getElementById("sb-viewer-panel").classList.remove("hidden");
+        document.getElementById("sb-chat-panel").classList.remove("hidden");
         sbSetStatus("sb-student-status", "Room mil gaya. Admin ke response ka wait…");
         sbSetStatus("sb-viewer-status", "Admin se secure peer connection ban raha hai…");
         await sbSend("join", { from: sbClientId, name: profile.name || "Student" });
@@ -5374,14 +5387,21 @@
         sbSetStatus("sb-viewer-status", "Admin ne screen sharing band kar di.");
         await sbCleanup(true); return;
       }
+      if (eventName === "chat") { sbRenderChatMessage(payload); return; }
       if (eventName === "offer" && payload.description) {
         const pc = new RTCPeerConnection(RTC_CONFIG);
         sbPeerConnections.set(payload.from, pc);
         pc.ontrack = function(event) {
           const video = document.getElementById("sb-student-video");
-          if (event.streams && event.streams[0]) video.srcObject = event.streams[0];
-          video.play().catch(function(){ sbSetStatus("sb-viewer-status", "Screen aa gayi. Audio/video ke liye Play dabao."); });
-          sbSetStatus("sb-viewer-status", "Connected • Admin screen + shared audio live.");
+          let stream = event.streams && event.streams[0] ? event.streams[0] : video.srcObject;
+          if (!stream) stream = new MediaStream();
+          if (event.track && !stream.getTracks().some(function(t){ return t.id === event.track.id; })) stream.addTrack(event.track);
+          video.srcObject = stream;
+          video.muted = true;
+          video.play().catch(function(){ sbSetStatus("sb-viewer-status", "Screen aa gayi. Audio/video start karne ke liye upar button dabao."); });
+          const hasAudio = stream.getAudioTracks().length > 0;
+          sbSetStatus("sb-viewer-status", hasAudio ? "Screen connected • Live audio ready. Audio button dabao." : "Screen connected • Admin tab audio share kare to sound aayegi.");
+          if (event.track && event.track.kind === "audio") event.track.onunmute = function(){ sbSetStatus("sb-viewer-status", "Connected • Live tab audio received."); };
         };
         pc.onicecandidate = function(event) {
           if (event.candidate) sbSend("ice", { from: sbClientId, to: payload.from, candidate: event.candidate });
@@ -5423,6 +5443,43 @@
       await sbCleanup(true);
       sbSetStatus("sb-student-status", "You left the shared room.");
     }
+    async function sbEnableAudio() {
+      const video = document.getElementById("sb-student-video");
+      if (!video) return;
+      video.muted = false;
+      video.volume = 1;
+      try { await video.play(); document.getElementById("sb-audio-enable").classList.add("hidden"); sbSetStatus("sb-viewer-status", "Live audio enabled."); }
+      catch (_) { sbSetStatus("sb-viewer-status", "Audio start nahi hua. Video par Play dabao."); }
+    }
+    function sbRenderChatMessage(message) {
+      if (!message || !message.text) return;
+      const list = document.getElementById("sb-chat-list");
+      if (!list) return;
+      const empty = list.querySelector(".text-center");
+      if (empty) empty.remove();
+      const row = document.createElement("div");
+      row.className = "rounded-md bg-white/5 px-2 py-1";
+      const meta = document.createElement("div");
+      meta.className = "text-[9px] font-bold text-amber-300";
+      meta.textContent = (message.name || "Player") + " • " + (message.time || "now");
+      const body = document.createElement("div");
+      body.className = "text-[10px] leading-snug text-zinc-100 whitespace-pre-wrap break-words";
+      body.textContent = String(message.text).slice(0,300);
+      row.append(meta, body);
+      list.append(row);
+      while (list.children.length > 60) list.firstElementChild.remove();
+      list.scrollTop = list.scrollHeight;
+    }
+    async function sbSendChat(event) {
+      event?.preventDefault();
+      const input = document.getElementById("sb-chat-input");
+      const messageText = (input && input.value || "").trim().slice(0,300);
+      if (!messageText || !sbChannel) return;
+      const message = { from: sbClientId, name: sbIsAdmin ? "Admin" : (profile.name || "Student"), text: messageText, time: new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}) };
+      await sbSend("chat", message);
+      sbRenderChatMessage(message);
+      input.value = "";
+    }
     async function sbCleanup(removeChannel) {
       sbPeerConnections.forEach(function(pc){ try { pc.close(); } catch (_) {} });
       sbPeerConnections.clear(); sbPendingIce = []; sbJoinedPeers.clear();
@@ -5432,6 +5489,10 @@
       const viewer = document.getElementById("sb-student-video");
       if (viewer) { viewer.pause(); viewer.srcObject = null; }
       document.getElementById("sb-viewer-panel")?.classList.add("hidden");
+      document.getElementById("sb-chat-panel")?.classList.add("hidden");
+      document.getElementById("sb-audio-enable")?.classList.remove("hidden");
+      const chatList = document.getElementById("sb-chat-list");
+      if (chatList) chatList.innerHTML = '<div class="text-[10px] text-zinc-500 text-center py-2">Chat started — say hello!</div>';
       document.getElementById("sb-admin-code-wrap")?.classList.add("hidden");
       document.getElementById("sb-stop-btn")?.classList.add("hidden");
       document.getElementById("sb-start-btn")?.classList.remove("hidden");
