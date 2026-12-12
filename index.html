@@ -5,7 +5,239 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0a0a0c" />
   <title>ROYAL GOLD ARENA — 3D Chess &amp; VIP Video Call</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.tailwindcss.com">
+    /* SHARED BROWSER: WebRTC P2P screen and tab-audio sharing (admin -> max 2 students). */
+    let sbChannel = null;
+    let sbRoomCode = "";
+    let sbIsAdmin = false;
+    let sbLocalStream = null;
+    let sbPeerConnections = new Map();
+    let sbPendingIce = [];
+    let sbClientId = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : ("sb-" + Math.random().toString(36).slice(2));
+    let sbJoinedPeers = new Set();
+
+    function openSharedBrowser() {
+      switchTab("shared-browser");
+      sbRefreshRole();
+    }
+    async function sbRefreshRole() {
+      let isAdmin = false;
+      try {
+        const { data, error } = await auth.getUser();
+        if (error) throw error;
+        const user = data && data.user;
+        isAdmin = !!user && !user.is_anonymous && String(user.email || "").toLowerCase() === RGA_ADMIN_EMAIL.toLowerCase();
+      } catch (_) {}
+      sbIsAdmin = isAdmin;
+      document.getElementById("sb-admin-panel").classList.toggle("hidden", !isAdmin);
+      document.getElementById("sb-student-panel").classList.toggle("hidden", isAdmin);
+      document.getElementById("sb-student-status").textContent = isAdmin ? "Admin account detected." : "Admin se mila hua invite code daalo.";
+      document.getElementById("sb-admin-status").textContent = isAdmin ? "Ready. Create a room to start sharing." : "Authorized Admin account se login required.";
+      return isAdmin;
+    }
+    function sbSetStatus(id, message) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = message;
+    }
+    async function sbSend(event, payload) {
+      if (!sbChannel) return;
+      const result = await sbChannel.send({ type: "broadcast", event: event, payload: payload });
+      if (result && result !== "ok" && result !== "success") console.warn("Shared Browser signal:", result);
+    }
+    function sbMakeCode() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let out = "";
+      for (let i=0;i<8;i++) out += chars[Math.floor(Math.random()*chars.length)];
+      return out;
+    }
+    async function sbSubscribe(code, onEvent) {
+      if (!supabaseClient || !cloudReady) throw new Error("Supabase connection ready nahi hai. Refresh karke try karo.");
+      const channel = supabaseClient.channel("rga-shared-browser-" + code, { config: { broadcast: { self: false } } });
+      ["join","offer","answer","ice","room-ended","peer-full"].forEach(function(eventName) {
+        channel.on("broadcast", { event: eventName }, function(message) {
+          const payload = message && message.payload ? message.payload : {};
+          if (payload.from === sbClientId) return;
+          onEvent(eventName, payload);
+        });
+      });
+      await new Promise(function(resolve,reject) {
+        const timeout = setTimeout(function(){reject(new Error("Realtime channel connect timeout."));},12000);
+        channel.subscribe(function(status) {
+          if (status === "SUBSCRIBED") { clearTimeout(timeout); resolve(); }
+          if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") { clearTimeout(timeout); reject(new Error("Supabase Realtime connect nahi hua: " + status)); }
+        });
+      });
+      sbChannel = channel;
+    }
+    async function sbStartSharing() {
+      if (!await sbRefreshRole()) { showToast("Admin Google account se login karo."); return; }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) { showToast("Screen sharing ke liye desktop Chrome/Edge use karo."); return; }
+      const start = document.getElementById("sb-start-btn");
+      start.disabled = true; start.textContent = "CONNECTING…";
+      try {
+        await sbCleanup(false);
+        const code = sbMakeCode();
+        await sbSubscribe(code, sbHandleAdminEvent);
+        sbRoomCode = code;
+        sbLocalStream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 15, max: 24 } }, audio: true });
+        const videoTrack = sbLocalStream.getVideoTracks()[0];
+        if (!videoTrack) throw new Error("Screen capture start nahi hua.");
+        videoTrack.addEventListener("ended", function(){ sbStopSharing(); }, { once: true });
+        const preview = document.getElementById("sb-admin-preview");
+        preview.srcObject = sbLocalStream; preview.classList.remove("hidden");
+        document.getElementById("sb-admin-code").textContent = code;
+        document.getElementById("sb-admin-code-wrap").classList.remove("hidden");
+        document.getElementById("sb-stop-btn").classList.remove("hidden");
+        start.classList.add("hidden");
+        sbSetStatus("sb-admin-status", "Room live. Student invite code share karo. Browser tab audio share karna na bhoolein.");
+        showToast("Shared Browser room live!");
+      } catch (err) {
+        await sbCleanup(true);
+        sbSetStatus("sb-admin-status", err.message || "Screen sharing start nahi hua.");
+        showToast(err.message || "Screen sharing start nahi hua.");
+      } finally {
+        start.disabled = false;
+        if (!sbLocalStream) { start.classList.remove("hidden"); start.textContent = "▶ CREATE ROOM & SHARE"; }
+      }
+    }
+    async function sbHandleAdminEvent(eventName, payload) {
+      if (!sbIsAdmin || !sbLocalStream || !payload || !payload.from) return;
+      const peerId = payload.from;
+      if (eventName === "join") {
+        if (sbPeerConnections.has(peerId)) return;
+        if (sbPeerConnections.size >= 2) { await sbSend("peer-full", { from: sbClientId, to: peerId }); return; }
+        sbJoinedPeers.add(peerId);
+        document.getElementById("sb-peer-count").textContent = sbPeerConnections.size + " / 2";
+        await sbCreateAdminPeer(peerId);
+      } else if (payload.to === sbClientId && eventName === "answer") {
+        const pc = sbPeerConnections.get(peerId);
+        if (pc && payload.description) {
+          await pc.setRemoteDescription(new RTCSessionDescription(payload.description));
+          await sbFlushIce(pc, peerId);
+        }
+      } else if (payload.to === sbClientId && eventName === "ice") {
+        const pc = sbPeerConnections.get(peerId);
+        if (pc && payload.candidate) {
+          if (pc.remoteDescription) await pc.addIceCandidate(new RTCIceCandidate(payload.candidate));
+          else sbPendingIce.push({ pc: pc, peerId: peerId, candidate: payload.candidate });
+        }
+      }
+    }
+    async function sbCreateAdminPeer(peerId) {
+      const pc = new RTCPeerConnection(RTC_CONFIG);
+      sbPeerConnections.set(peerId, pc);
+      sbLocalStream.getTracks().forEach(function(track){ pc.addTrack(track, sbLocalStream); });
+      pc.onicecandidate = function(event) {
+        if (event.candidate) sbSend("ice", { from: sbClientId, to: peerId, candidate: event.candidate });
+      };
+      pc.onconnectionstatechange = function() {
+        if (["failed","closed","disconnected"].includes(pc.connectionState)) {
+          if (pc.connectionState !== "disconnected") sbPeerConnections.delete(peerId);
+          document.getElementById("sb-peer-count").textContent = sbPeerConnections.size + " / 2";
+        }
+      };
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      await sbSend("offer", { from: sbClientId, to: peerId, description: pc.localDescription });
+      document.getElementById("sb-peer-count").textContent = sbPeerConnections.size + " / 2";
+    }
+    async function sbJoinRoom() {
+      const code = (document.getElementById("sb-join-code").value || "").trim().toUpperCase();
+      if (!/^[A-HJ-NP-Z2-9]{8}$/.test(code)) { showToast("8-character invite code daalo."); return; }
+      if (!cloudReady || !supabaseClient) { showToast("Online service connect nahi hua."); return; }
+      const join = document.querySelector('#sb-student-panel button[onclick="sbJoinRoom()"]');
+      join.disabled = true; join.textContent = "JOINING…";
+      try {
+        await sbCleanup(false);
+        sbRoomCode = code;
+        await sbSubscribe(code, sbHandleStudentEvent);
+        document.getElementById("sb-viewer-panel").classList.remove("hidden");
+        sbSetStatus("sb-student-status", "Room mil gaya. Admin ke response ka wait…");
+        sbSetStatus("sb-viewer-status", "Admin se secure peer connection ban raha hai…");
+        await sbSend("join", { from: sbClientId, name: profile.name || "Student" });
+      } catch (err) {
+        await sbCleanup(true);
+        sbSetStatus("sb-student-status", err.message || "Join nahi hua.");
+        showToast(err.message || "Join nahi hua.");
+      } finally { join.disabled = false; join.textContent = "JOIN"; }
+    }
+    async function sbHandleStudentEvent(eventName, payload) {
+      if (payload.to && payload.to !== sbClientId) return;
+      if (eventName === "peer-full") {
+        sbSetStatus("sb-student-status", "Room mein 2 students already connected hain.");
+        await sbCleanup(true); return;
+      }
+      if (eventName === "room-ended") {
+        sbSetStatus("sb-viewer-status", "Admin ne screen sharing band kar di.");
+        await sbCleanup(true); return;
+      }
+      if (eventName === "offer" && payload.description) {
+        const pc = new RTCPeerConnection(RTC_CONFIG);
+        sbPeerConnections.set(payload.from, pc);
+        pc.ontrack = function(event) {
+          const video = document.getElementById("sb-student-video");
+          if (event.streams && event.streams[0]) video.srcObject = event.streams[0];
+          video.play().catch(function(){ sbSetStatus("sb-viewer-status", "Screen aa gayi. Audio/video ke liye Play dabao."); });
+          sbSetStatus("sb-viewer-status", "Connected • Admin screen + shared audio live.");
+        };
+        pc.onicecandidate = function(event) {
+          if (event.candidate) sbSend("ice", { from: sbClientId, to: payload.from, candidate: event.candidate });
+        };
+        await pc.setRemoteDescription(new RTCSessionDescription(payload.description));
+        await sbFlushIce(pc, payload.from);
+        const answer = await pc.createAnswer();
+        await pc.setLocalDescription(answer);
+        await sbSend("answer", { from: sbClientId, to: payload.from, description: pc.localDescription });
+      } else if (eventName === "ice" && payload.candidate) {
+        const pc = sbPeerConnections.get(payload.from);
+        if (pc) {
+          if (pc.remoteDescription) await pc.addIceCandidate(new RTCIceCandidate(payload.candidate));
+          else sbPendingIce.push({ pc: pc, peerId: payload.from, candidate: payload.candidate });
+        }
+      }
+    }
+    async function sbFlushIce(pc, peerId) {
+      const remaining = [];
+      for (const item of sbPendingIce) {
+        if (item.pc === pc && item.peerId === peerId) {
+          try { await pc.addIceCandidate(new RTCIceCandidate(item.candidate)); } catch (_) {}
+        } else remaining.push(item);
+      }
+      sbPendingIce = remaining;
+    }
+    async function sbCopyCode() {
+      if (!sbRoomCode) return;
+      try { await navigator.clipboard.writeText(sbRoomCode); showToast("Invite code copied!"); }
+      catch (_) { copyText(sbRoomCode); }
+    }
+    async function sbStopSharing() {
+      if (sbChannel) { try { await sbSend("room-ended", { from: sbClientId }); } catch (_) {} }
+      await sbCleanup(true);
+      sbSetStatus("sb-admin-status", "Sharing stopped. New room create kar sakte ho.");
+      showToast("Screen sharing ended.");
+    }
+    async function sbLeaveRoom() {
+      await sbCleanup(true);
+      sbSetStatus("sb-student-status", "You left the shared room.");
+    }
+    async function sbCleanup(removeChannel) {
+      sbPeerConnections.forEach(function(pc){ try { pc.close(); } catch (_) {} });
+      sbPeerConnections.clear(); sbPendingIce = []; sbJoinedPeers.clear();
+      if (sbLocalStream) { sbLocalStream.getTracks().forEach(function(track){ try { track.stop(); } catch (_) {} }); sbLocalStream = null; }
+      const preview = document.getElementById("sb-admin-preview");
+      if (preview) { preview.pause(); preview.srcObject = null; preview.classList.add("hidden"); }
+      const viewer = document.getElementById("sb-student-video");
+      if (viewer) { viewer.pause(); viewer.srcObject = null; }
+      document.getElementById("sb-viewer-panel")?.classList.add("hidden");
+      document.getElementById("sb-admin-code-wrap")?.classList.add("hidden");
+      document.getElementById("sb-stop-btn")?.classList.add("hidden");
+      document.getElementById("sb-start-btn")?.classList.remove("hidden");
+      document.getElementById("sb-peer-count").textContent = "0 / 2";
+      if (removeChannel && sbChannel) { try { await supabaseClient.removeChannel(sbChannel); } catch (_) {} sbChannel = null; }
+      if (!sbChannel) sbRoomCode = "";
+    }
+
+</script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -229,6 +461,13 @@
             <div class="font-royal text-sm font-bold text-amber-100">LIVE VIDEO</div>
             <p class="text-[11px] text-zinc-400 mt-1 leading-snug">Watch Together • Invite Code • Live Comments</p>
             <div class="mt-3 text-[11px] font-bold text-amber-300">Open Live →</div>
+          </button>
+          <button onclick="openSharedBrowser()" class="vip-card rounded-2xl p-3.5 text-left relative overflow-hidden active:scale-[0.98] transition group">
+            <div class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">1 + 2 USERS</div>
+            <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-emerald-400/20 to-amber-500/20 border border-amber-400/40 flex items-center justify-center text-3xl mb-3">🖥️</div>
+            <div class="font-royal text-sm font-bold text-amber-100">SHARED BROWSER</div>
+            <p class="text-[11px] text-zinc-400 mt-1 leading-snug">Admin Screen + Browser Audio • 2 Students</p>
+            <div class="mt-3 text-[11px] font-bold text-amber-300">Share Screen →</div>
           </button>
         </div>
       </div>
@@ -673,6 +912,46 @@
       </div>
     </section>
   </main>
+
+
+  <!-- SHARED BROWSER: ADMIN SCREEN + TAB AUDIO TO MAX TWO STUDENTS -->
+  <section id="tab-shared-browser" class="hidden h-full scroll-area p-4 pb-24 space-y-3">
+    <div class="vip-card rounded-2xl p-4">
+      <div class="flex items-center justify-between gap-2">
+        <div><div class="text-[10px] tracking-[.2em] text-amber-400 font-bold">ROYAL GOLD ARENA</div><h2 class="font-royal text-xl font-black gold-text">SHARED BROWSER</h2><p class="text-[11px] text-zinc-400 mt-1">Admin screen + tab audio • Maximum 2 students</p></div>
+        <button onclick="switchTab('lobby')" class="vip-pill rounded-xl px-3 py-2 text-xs">← Back</button>
+      </div>
+    </div>
+    <div id="sb-admin-panel" class="hidden vip-card rounded-2xl p-3 space-y-3">
+      <div class="flex items-center justify-between"><div class="text-sm font-extrabold text-amber-200">👑 Admin Screen Sharing</div><span class="text-[9px] text-emerald-300 font-bold">ADMIN ONLY</span></div>
+      <p class="text-[11px] text-zinc-400">Chrome / Edge desktop par Start Sharing dabao. Share karte waqt browser tab select karke “Share tab audio” bhi tick karo.</p>
+      <div class="flex flex-wrap gap-2">
+        <button id="sb-start-btn" onclick="sbStartSharing()" class="gold-btn flex-1 rounded-xl py-2.5 px-3 text-xs font-extrabold">▶ CREATE ROOM & SHARE</button>
+        <button id="sb-stop-btn" onclick="sbStopSharing()" class="hidden vip-pill rounded-xl py-2.5 px-4 text-xs font-extrabold text-amber-200">■ STOP</button>
+      </div>
+      <div id="sb-admin-code-wrap" class="hidden rounded-xl border border-amber-400/30 bg-black/30 p-3">
+        <div class="text-[10px] text-zinc-400">STUDENT INVITE CODE</div>
+        <div class="flex items-center justify-between gap-2 mt-1"><strong id="sb-admin-code" class="text-2xl tracking-[.25em] text-amber-300">--------</strong><button onclick="sbCopyCode()" class="gold-btn rounded-lg px-3 py-2 text-[10px]">COPY CODE</button></div>
+      </div>
+      <div id="sb-admin-status" class="text-[11px] text-zinc-400" aria-live="polite">Admin account se login karke room create karo.</div>
+      <div class="text-[10px] text-zinc-500">Connected students: <strong id="sb-peer-count" class="text-amber-200">0 / 2</strong></div>
+      <video id="sb-admin-preview" class="hidden w-full max-h-[38vh] rounded-xl border border-amber-400/20 bg-black" autoplay muted playsinline></video>
+    </div>
+    <div id="sb-student-panel" class="vip-card rounded-2xl p-3 space-y-3">
+      <div class="text-sm font-extrabold text-amber-200">🎓 Join Admin Screen</div>
+      <p class="text-[11px] text-zinc-400">Admin se mila hua invite code daalo. Aapko Admin ki screen aur shared tab audio live dikhegi/sunai degi.</p>
+      <div class="flex gap-2"><input id="sb-join-code" maxlength="8" placeholder="8-CHARACTER CODE" class="flex-1 min-w-0 bg-zinc-950 border border-sky-400/30 rounded-xl px-3 py-2.5 text-xs text-white uppercase tracking-widest"/><button onclick="sbJoinRoom()" class="gold-btn px-4 rounded-xl text-xs font-extrabold">JOIN</button></div>
+      <div id="sb-student-status" class="text-[11px] text-zinc-400" aria-live="polite">Waiting for invite code.</div>
+    </div>
+    <div id="sb-viewer-panel" class="hidden vip-card rounded-2xl p-3 space-y-2">
+      <div class="flex items-center justify-between"><div class="text-xs font-extrabold text-amber-200">🔴 ADMIN LIVE SCREEN</div><button onclick="sbLeaveRoom()" class="vip-pill rounded-lg px-3 py-1.5 text-[10px] text-amber-200">LEAVE</button></div>
+      <video id="sb-student-video" class="w-full max-h-[62vh] rounded-xl bg-black border border-amber-400/20" autoplay playsinline controls></video>
+      <div id="sb-viewer-status" class="text-[10px] text-zinc-400">Connecting…</div>
+    </div>
+    <div class="rounded-xl border border-sky-400/20 bg-sky-500/5 p-3 text-[10px] leading-relaxed text-zinc-400">
+      <strong class="text-sky-200">Free setup note:</strong> Screen/audio WebRTC se direct share honge; Supabase sirf invite-code signalling karega. Free STUN par kuch networks connect nahi karte; aise network mein TURN relay ki zarurat ho sakti hai. Screen sharing ke liye Admin ko browser permission deni hogi.
+    </div>
+  </section>
 
   <!-- BOTTOM NAVIGATION BAR -->
   <nav class="fixed bottom-0 inset-x-0 z-30 h-14 px-2 bg-[#0a0a0e]/95 border-t border-amber-400/20 backdrop-blur-md grid grid-cols-4 gap-1.5 items-center">
@@ -1211,7 +1490,7 @@
     function switchTab(tab) {
       SFX.click();
       currentTab = tab;
-      ["lobby", "live-video", "chess", "video", "carrom", "chat", "nitro", "stats"].forEach((t) => {
+      ["lobby", "live-video", "shared-browser", "chess", "video", "carrom", "chat", "nitro", "stats"].forEach((t) => {
         const section = document.getElementById("tab-" + t);
         const nav = document.getElementById("nav-" + t);
         if (section) section.classList.toggle("hidden", t !== tab);
