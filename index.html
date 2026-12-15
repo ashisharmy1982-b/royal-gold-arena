@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0a0a0c" />
-  <title>ROYAL GOLD ARENA — 3D Chess &amp; VIP Video Call</title>
+  <title>ROYAL GOLD ARENA — Crown Chat, 3D Chess &amp; VIP Arena</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
@@ -83,6 +83,15 @@
     }
     .scroll-area::-webkit-scrollbar { width: 5px; }
     .scroll-area::-webkit-scrollbar-thumb { background: rgba(245,200,76,0.3); border-radius: 99px; }
+    .dm-chat-surface {
+      background: radial-gradient(circle at 50% 0%, rgba(193,145,38,0.09), transparent 38%), linear-gradient(180deg, #100d08 0%, #09090b 55%, #0b0906 100%);
+      border: 1px solid rgba(245,200,76,0.28);
+      box-shadow: inset 0 1px 0 rgba(255,240,190,0.06), 0 18px 45px rgba(0,0,0,0.55);
+    }
+    .dm-message-own { background: linear-gradient(145deg, rgba(111,78,18,0.96), rgba(43,29,7,0.98)); border: 1px solid rgba(245,200,76,0.42); box-shadow: 0 5px 18px rgba(0,0,0,0.22), inset 0 1px 0 rgba(255,238,176,0.1); }
+    .dm-message-peer { background: linear-gradient(145deg, rgba(31,28,22,0.98), rgba(17,17,19,0.98)); border: 1px solid rgba(245,200,76,0.17); box-shadow: 0 5px 18px rgba(0,0,0,0.2); }
+    .dm-quick-actions { background: rgba(14,12,9,0.97); border: 1px solid rgba(245,200,76,0.5); box-shadow: 0 10px 28px rgba(0,0,0,0.62), 0 0 16px rgba(210,160,48,0.12); backdrop-filter: blur(16px); }
+    .dm-quick-actions button { touch-action: manipulation; }
     .nav-active {
       color: #f5c84c !important;
       background: rgba(245, 200, 76, 0.12);
@@ -569,7 +578,7 @@
     <!-- ==================== SLOT 5: WHATSAPP-STYLE ROYAL PRIVATE CHAT ==================== -->
     <section id="tab-chat" class="hidden h-full min-h-0 p-3 pb-16 flex flex-col gap-3">
       <div class="flex items-center justify-between gap-3 shrink-0">
-        <div><div class="text-[10px] tracking-[0.2em] text-emerald-300 font-bold">SLOT #5 • PRIVATE MESSENGER</div><h2 class="font-royal text-xl font-black gold-text">ROYAL CHAT</h2></div>
+        <div><div class="text-[10px] tracking-[0.2em] text-amber-300 font-bold">PRIVATE MESSENGER • VIP</div><h2 class="font-royal text-xl font-black gold-text">CROWN CHAT</h2></div>
         <button onclick="switchTab('lobby')" class="vip-pill px-3 py-2 rounded-xl text-xs font-bold text-amber-100">← Arena</button>
       </div>
       <div id="dm-inbox-panel" class="flex-1 min-h-0 space-y-3">
@@ -598,7 +607,7 @@
           <div id="dm-users" class="flex-1 min-h-0 space-y-2 overflow-y-auto text-xs text-zinc-500">Loading contacts...</div>
         </div>
       </div>
-      <div id="dm-thread-panel" class="hidden vip-card rounded-2xl p-3 flex-1 min-h-0 flex flex-col gap-2">
+      <div id="dm-thread-panel" class="hidden dm-chat-surface rounded-2xl p-3 flex-1 min-h-0 flex flex-col gap-2">
         <div class="flex items-center justify-between gap-2 border-b border-amber-400/15 pb-2 shrink-0">
           <div class="flex items-center gap-2 min-w-0"><div id="dm-thread-avatar" class="w-10 h-10 rounded-full bg-zinc-900 border border-amber-400/40 flex items-center justify-center text-xl shrink-0">👑</div><div class="min-w-0"><div id="dm-thread-name" class="text-sm font-bold text-amber-100 truncate">Player</div><div class="text-[10px] text-emerald-300">🔒 Private conversation</div></div></div>
           <div class="flex items-center gap-1.5 shrink-0">
@@ -607,21 +616,36 @@
             <button onclick="closePrivateChat()" class="vip-pill px-3 py-2 rounded-lg text-[10px] font-bold text-amber-100">← Chats</button>
           </div>
         </div>
-        <div id="dm-messages" class="flex-1 min-h-0 overflow-y-auto space-y-2 py-2 px-1" aria-live="polite"><div class="text-center text-xs text-zinc-500 py-6">Your private messages will appear here.</div></div>
+        <div class="shrink-0 rounded-xl border border-amber-400/20 bg-black/25 px-2.5 py-2">
+          <div class="flex items-center justify-between gap-2">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center justify-between text-[9px] text-amber-200"><span>♛ PERSONAL CHAT VAULT</span><span id="dm-storage-label">0.0 / 30 MB</span></div>
+              <div class="h-1.5 rounded-full bg-zinc-900 overflow-hidden mt-1.5"><div id="dm-storage-bar" class="h-full w-0 rounded-full bg-gradient-to-r from-amber-200 via-amber-400 to-amber-700 transition-all"></div></div>
+            </div>
+            <button type="button" onclick="clearAllDmChats()" class="vip-pill rounded-lg px-2.5 py-1.5 text-[9px] font-bold text-amber-100 shrink-0">Clear All</button>
+          </div>
+          <div id="dm-storage-note" class="text-[9px] text-zinc-500 mt-1">Your media uploads • 30 MB per account</div>
+        </div>
+        <div id="dm-messages" class="flex-1 min-h-0 overflow-y-auto space-y-3 py-3 px-1 rounded-xl" aria-live="polite"><div class="text-center text-xs text-zinc-500 py-6">Your private messages will appear here.</div></div>
         
         <div id="dm-emoji-panel" class="hidden rounded-xl border border-amber-400/20 bg-zinc-950 p-2 grid grid-cols-8 gap-1 shrink-0"></div>
         <div id="dm-sticker-panel" class="hidden rounded-xl border border-amber-400/20 bg-zinc-950 p-2 grid grid-cols-4 gap-2 shrink-0"></div>
+        <div id="dm-reply-preview" class="hidden shrink-0 rounded-xl border-l-2 border-amber-400 bg-amber-400/10 px-3 py-2">
+          <div class="flex items-center justify-between gap-2"><div class="min-w-0"><div class="text-[9px] font-bold text-amber-300">REPLYING TO</div><div id="dm-reply-text" class="text-[10px] text-zinc-200 truncate"></div></div><button type="button" onclick="cancelDmReply()" class="text-zinc-400 px-2" title="Cancel reply">✕</button></div>
+        </div>
         <div id="dm-upload-status" class="hidden text-[10px] text-amber-200 px-1" aria-live="polite"></div>
-        <form onsubmit="sendPrivateMessage(event)" class="flex items-center gap-1.5 border-t border-amber-400/15 pt-2 shrink-0">
+        <form onsubmit="sendPrivateMessage(event)" class="flex items-center gap-1.5 border-t border-amber-300/20 pt-2 shrink-0">
           <button type="button" onclick="toggleDmPanel('emoji')" class="vip-pill w-9 h-10 rounded-xl text-lg shrink-0" title="Emoji">😊</button>
           <button type="button" onclick="toggleDmPanel('sticker')" class="vip-pill w-9 h-10 rounded-xl text-lg shrink-0" title="Stickers">🧸</button>
+          <button type="button" onclick="document.getElementById('dm-camera-input').click()" class="gold-btn w-9 h-10 rounded-xl text-lg shrink-0" title="Take photo">📷</button>
+          <input id="dm-camera-input" type="file" accept="image/*" capture="environment" class="hidden" onchange="handleDmAttachment(event)" />
           <button type="button" onclick="document.getElementById('dm-file-input').click()" class="vip-pill w-9 h-10 rounded-xl text-lg shrink-0" title="Photo / Video / File">＋</button>
           <input id="dm-file-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,application/pdf" class="hidden" onchange="handleDmAttachment(event)" />
-          <input id="dm-message-input" type="text" maxlength="2000" autocomplete="off" placeholder="Message..." class="flex-1 min-w-0 bg-zinc-950 border border-amber-400/30 rounded-xl px-3 py-2.5 text-xs text-white outline-none focus:border-amber-400" />
+          <input id="dm-message-input" type="text" maxlength="2000" autocomplete="off" placeholder="Message securely..." class="flex-1 min-w-0 bg-black/55 border border-amber-400/35 rounded-xl px-3 py-2.5 text-xs text-white outline-none focus:border-amber-300" />
           <button type="button" id="dm-voice-btn" onclick="toggleDmRecording()" class="vip-pill w-9 h-10 rounded-xl text-lg shrink-0" title="Voice note">🎙️</button>
           <button type="submit" class="gold-btn px-3 py-2.5 rounded-xl text-xs font-bold shrink-0">Send</button>
         </form>
-        <div class="text-[9px] text-zinc-500 text-center shrink-0">Private messages • Emoji • Stickers • Photos • Videos • Voice notes</div>
+        <div class="text-[9px] text-amber-200/55 text-center shrink-0">Crown Chat • Private messages • Voice • Photos • Stickers</div>
       </div>
     </section>
 
