@@ -3901,6 +3901,10 @@
     let dmChannel = null;
     let dmInboxChannel = null;
     let dmInboxRequest = 0;
+    const DM_STORAGE_LIMIT_BYTES = 30 * 1024 * 1024;
+    let dmStorageUsedBytes = 0;
+    let dmReplyTarget = null;
+    let dmLongPressConsumed = false;
     let dmSending = false;
     let dmRecording = null;
     let dmRecordingStream = null;
@@ -4236,6 +4240,186 @@
       if (!input) return;
       input.value += emoji;
       input.focus();
+    }
+
+    function setDmReply(message) {
+      dmReplyTarget = message;
+      const preview = document.getElementById("dm-reply-preview");
+      const label = document.getElementById("dm-reply-text");
+      if (label) label.textContent = message.message_type === "sticker"
+        ? "Sticker"
+        : (message.body || message.attachment_name || "Media message").slice(0, 110);
+      preview?.classList.remove("hidden");
+      document.getElementById("dm-message-input")?.focus();
+      closeDmMessageActions();
+    }
+
+    function cancelDmReply() {
+      dmReplyTarget = null;
+      document.getElementById("dm-reply-preview")?.classList.add("hidden");
+    }
+
+    function closeDmMessageActions() {
+      document.querySelectorAll(".dm-quick-actions").forEach(el => el.classList.add("hidden"));
+    }
+
+    function bindDmMessageLongPress(target, openMenu) {
+      let timer = null;
+      const cancel = () => { if (timer) clearTimeout(timer); timer = null; };
+      target.addEventListener("pointerdown", (event) => {
+        if (event.pointerType === "mouse" && event.button !== 0) return;
+        cancel();
+        dmLongPressConsumed = false;
+        timer = setTimeout(() => {
+          timer = null;
+          dmLongPressConsumed = true;
+          openMenu();
+        }, 520);
+      });
+      target.addEventListener("pointerup", cancel);
+      target.addEventListener("pointerleave", cancel);
+      target.addEventListener("pointercancel", cancel);
+      target.addEventListener("contextmenu", (event) => {
+        event.preventDefault();
+        cancel();
+        dmLongPressConsumed = true;
+        openMenu();
+      });
+    }
+
+    async function getDmHiddenMessageIds() {
+      const hidden = new Set();
+      if (!supabaseClient || !profile.id) return hidden;
+      let start = 0;
+      const pageSize = 1000;
+      while (true) {
+        const { data, error } = await supabaseClient.from("private_message_hidden")
+          .select("message_id")
+          .eq("user_id", profile.id)
+          .range(start, start + pageSize - 1);
+        if (error) throw error;
+        (data || []).forEach(row => hidden.add(String(row.message_id)));
+        if (!data || data.length < pageSize) break;
+        start += pageSize;
+      }
+      return hidden;
+    }
+
+    async function refreshDmStorageUsage() {
+      const label = document.getElementById("dm-storage-label");
+      const bar = document.getElementById("dm-storage-bar");
+      const note = document.getElementById("dm-storage-note");
+      if (!label || !bar || !supabaseClient || !profile.id) return 0;
+      try {
+        let used = 0;
+        let start = 0;
+        const pageSize = 1000;
+        while (true) {
+          const { data, error } = await supabaseClient.from("private_messages")
+            .select("attachment_size")
+            .eq("sender_id", profile.id)
+            .not("attachment_path", "is", null)
+            .range(start, start + pageSize - 1);
+          if (error) throw error;
+          (data || []).forEach(row => { used += Math.max(0, Number(row.attachment_size) || 0); });
+          if (!data || data.length < pageSize) break;
+          start += pageSize;
+        }
+        dmStorageUsedBytes = used;
+        const pct = Math.min(100, used / DM_STORAGE_LIMIT_BYTES * 100);
+        label.textContent = (used / 1048576).toFixed(1) + " / 30 MB";
+        bar.style.width = pct.toFixed(1) + "%";
+        bar.classList.toggle("from-rose-300", pct >= 85);
+        bar.classList.toggle("to-rose-700", pct >= 85);
+        if (note) note.textContent = pct >= 100
+          ? "Storage full • Clear all chats to upload more media."
+          : "Your uploaded media • " + Math.max(0, 30 - used / 1048576).toFixed(1) + " MB available";
+        if (pct >= 100 && !refreshDmStorageUsage.warned) {
+          refreshDmStorageUsage.warned = true;
+          showToast("Your 30 MB private chat storage is full. Clear all chats to send more media.");
+        } else if (pct < 100) refreshDmStorageUsage.warned = false;
+        return used;
+      } catch (err) {
+        if (note) note.textContent = "Could not check storage usage.";
+        console.warn("Private chat storage check failed:", err);
+        return dmStorageUsedBytes;
+      }
+    }
+
+    async function clearAllDmChats() {
+      if (!ensureOnlineAllowed()) return;
+      const confirmed = window.confirm(
+        "Clear all chats from your account?\n\nYour old chat history will be hidden on this account. Media files uploaded by you will be permanently removed to free your 30 MB storage. Other users will keep text messages, but your cleared media attachments will no longer be available to them."
+      );
+      if (!confirmed) return;
+      const button = document.querySelector("#dm-thread-panel button[onclick='clearAllDmChats()']");
+      if (button) { button.disabled = true; button.textContent = "Clearing…"; }
+      try {
+        let start = 0;
+        const pageSize = 500;
+        const allMessageIds = [];
+        while (true) {
+          const { data, error } = await supabaseClient.from("private_messages")
+            .select("id")
+            .or("sender_id.eq." + profile.id + ",receiver_id.eq." + profile.id)
+            .order("id", { ascending: true })
+            .range(start, start + pageSize - 1);
+          if (error) throw error;
+          allMessageIds.push(...(data || []).map(row => row.id));
+          if (!data || data.length < pageSize) break;
+          start += pageSize;
+        }
+
+        let attachmentStart = 0;
+        const outgoingAttachments = [];
+        while (true) {
+          const { data, error } = await supabaseClient.from("private_messages")
+            .select("id,attachment_path")
+            .eq("sender_id", profile.id)
+            .not("attachment_path", "is", null)
+            .range(attachmentStart, attachmentStart + pageSize - 1);
+          if (error) throw error;
+          outgoingAttachments.push(...(data || []));
+          if (!data || data.length < pageSize) break;
+          attachmentStart += pageSize;
+        }
+
+        const paths = outgoingAttachments.map(row => row.attachment_path).filter(Boolean);
+        for (let i = 0; i < paths.length; i += 100) {
+          const { error } = await supabaseClient.storage.from("rga-private-chat").remove(paths.slice(i, i + 100));
+          if (error) throw error;
+        }
+
+        const attachmentIds = outgoingAttachments.map(row => row.id);
+        for (let i = 0; i < attachmentIds.length; i += 200) {
+          const { error } = await supabaseClient.from("private_messages")
+            .update({ attachment_path: null, attachment_name: null, attachment_mime: null, attachment_size: 0 })
+            .eq("sender_id", profile.id)
+            .in("id", attachmentIds.slice(i, i + 200));
+          if (error) throw error;
+        }
+
+        const hiddenRows = allMessageIds.map(id => ({ message_id: id, user_id: profile.id }));
+        for (let i = 0; i < hiddenRows.length; i += 500) {
+          const { error } = await supabaseClient.from("private_message_hidden")
+            .upsert(hiddenRows.slice(i, i + 500), { onConflict: "message_id,user_id", ignoreDuplicates: true });
+          if (error) throw error;
+        }
+
+        const { error: reactionError } = await supabaseClient.from("private_message_reactions")
+          .delete().eq("user_id", profile.id);
+        if (reactionError) throw reactionError;
+
+        cancelDmReply();
+        dmConversations = [];
+        await refreshDmStorageUsage();
+        await closePrivateChat();
+        showToast("All chats cleared from your account. 30 MB vault space is ready.");
+      } catch (err) {
+        showToast(err.message || "Could not clear all chats.");
+      } finally {
+        if (button) { button.disabled = false; button.textContent = "Clear All"; }
+      }
     }
 
     async function loadDmMessages() {
