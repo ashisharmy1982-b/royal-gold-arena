@@ -1647,42 +1647,49 @@
         // 3. PROCEDURAL TERRAIN & TRACK OBJECTS
         // ============================================================
         function getTerrainY(x, mapId) {
-            if (x < 160) return 380; // Flat starting pad
-            const d = (x - 160) / 100; // Distance factor
-            const diff = Math.min(2.3, 1 + d * 0.015); // Progressive hill steepness
+            // A perfectly flat start pad must blend into every road without a vertical
+            // step. Previously several maps started 34–60 px above the pad at x=160,
+            // creating a wall/gap that trapped the car and made the road look broken.
+            if (x < 160) return 380;
+            const d = (x - 160) / 100;
+            const diff = Math.min(2.3, 1 + d * 0.015);
+            let targetY;
 
             if (mapId === 'bermuda') {
-                return 380
+                targetY = 380
                     - Math.sin(d * 0.55) * 58 * diff
                     - Math.sin(d * 1.25 + 1.2) * 28 * Math.min(1.6, diff)
                     - Math.cos(d * 0.22) * 45;
             } else if (mapId === 'kalahari') {
-                return 380
+                targetY = 380
                     - Math.sin(d * 0.48) * 70 * diff
                     - Math.abs(Math.sin(d * 0.95)) * 42 * Math.min(1.6, diff)
                     - Math.sin(d * 2.1) * 12;
             } else if (mapId === 'circuit') {
-                // Smooth fast circuit with periodic mega launch ramps
                 const rampWave = Math.pow(Math.max(0, Math.sin(d * 0.35)), 4) * 115;
-                return 380
+                targetY = 380
                     - Math.sin(d * 0.28) * 42 * Math.min(1.5, diff)
                     - rampWave;
             } else if (mapId === 'purgatory') {
-                return 380 - Math.sin(d * 0.62) * 76 * diff - Math.cos(d * 1.45) * 34 * Math.min(1.7, diff) - Math.sin(d * 0.18) * 55;
+                targetY = 380 - Math.sin(d * 0.62) * 76 * diff - Math.cos(d * 1.45) * 34 * Math.min(1.7, diff) - Math.sin(d * 0.18) * 55;
             } else if (mapId === 'alpine') {
-                return 380 - Math.sin(d * 0.42) * 52 * diff - Math.sin(d * 1.18) * 24 - Math.pow(Math.max(0, Math.sin(d * 0.2)), 3) * 70;
+                targetY = 380 - Math.sin(d * 0.42) * 52 * diff - Math.sin(d * 1.18) * 24 - Math.pow(Math.max(0, Math.sin(d * 0.2)), 3) * 70;
             } else if (mapId === 'neon') {
-                return 380 - Math.sin(d * 0.7) * 42 * diff - Math.sin(d * 1.55) * 18 - Math.sin(d * 0.12) * 66;
+                targetY = 380 - Math.sin(d * 0.7) * 42 * diff - Math.sin(d * 1.55) * 18 - Math.sin(d * 0.12) * 66;
             } else if (mapId === 'volcano') {
-                return 380 - Math.abs(Math.sin(d * 0.38)) * 78 * diff - Math.sin(d * 1.3) * 25 - Math.sin(d * 0.09) * 42;
+                targetY = 380 - Math.abs(Math.sin(d * 0.38)) * 78 * diff - Math.sin(d * 1.3) * 25 - Math.sin(d * 0.09) * 42;
             } else if (mapId === 'jungle') {
-                return 380 - Math.sin(d * 0.5) * 56 * diff - Math.sin(d * 1.06 + 1.2) * 34 - Math.cos(d * 0.16) * 38;
+                targetY = 380 - Math.sin(d * 0.5) * 56 * diff - Math.sin(d * 1.06 + 1.2) * 34 - Math.cos(d * 0.16) * 38;
             } else if (mapId === 'harbor') {
-                return 380 - Math.sin(d * 0.3) * 32 * diff - Math.pow(Math.max(0, Math.sin(d * 0.82)), 4) * 88 - Math.sin(d * 1.8) * 8;
+                targetY = 380 - Math.sin(d * 0.3) * 32 * diff - Math.pow(Math.max(0, Math.sin(d * 0.82)), 4) * 88 - Math.sin(d * 1.8) * 8;
             } else {
-                // Wasteland canyon: rough, broken ridges and steep drops.
-                return 380 - Math.abs(Math.sin(d * 0.54)) * 72 * diff - Math.sin(d * 1.6) * 28 - Math.cos(d * 0.2) * 46;
+                targetY = 380 - Math.abs(Math.sin(d * 0.54)) * 72 * diff - Math.sin(d * 1.6) * 28 - Math.cos(d * 0.2) * 46;
             }
+
+            // Smoothstep keeps both height and slope continuous at the start pad.
+            const blendT = Math.max(0, Math.min(1, (x - 160) / 280));
+            const blend = blendT * blendT * (3 - 2 * blendT);
+            return 380 + (targetY - 380) * blend;
         }
 
         function getTerrainNormal(x, mapId) {
@@ -2450,7 +2457,9 @@
             const m = MAPS[selectedMapIdx];
             const upg = saveData.upgrades;
 
-            const startY = getTerrainY(120, m.id) - v.suspRest - v.wheelRadius - 6;
+            // Start with slight suspension compression so both tyres have traction
+            // from the first frame instead of falling through a small initial air gap.
+            const startY = getTerrainY(120, m.id) - v.suspRest - v.wheelRadius + 2;
             car = {
                 x: 120,
                 y: startY,
@@ -3218,18 +3227,52 @@
             if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.brake = false;
             if (e.code === 'Space' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') keys.nitro = false;
         });
+        window.addEventListener('blur', () => {
+            keys.gas = false;
+            keys.brake = false;
+            keys.nitro = false;
+        });
 
         function bindPedal(id, key) {
             const el = document.getElementById(id);
-            const onDown = e => { e.preventDefault(); AudioSys.init(); keys[key] = true; el.classList.add('pressed'); };
-            const onUp = e => { e.preventDefault(); keys[key] = false; el.classList.remove('pressed'); };
-            el.addEventListener('touchstart', onDown, { passive: false });
-            el.addEventListener('touchend', onUp, { passive: false });
-            el.addEventListener('touchcancel', onUp, { passive: false });
-            el.addEventListener('mousedown', onDown);
-            el.addEventListener('mouseup', onUp);
-            el.addEventListener('mouseleave', onUp);
+            if (!el) return;
+            const onDown = e => {
+                if (e.pointerType === 'mouse' && e.button !== 0) return;
+                e.preventDefault();
+                AudioSys.init();
+                keys[key] = true;
+                el.classList.add('pressed');
+                try { el.setPointerCapture(e.pointerId); } catch (_) {}
+            };
+            const onUp = e => {
+                e.preventDefault();
+                keys[key] = false;
+                el.classList.remove('pressed');
+                try {
+                    if (e.pointerId !== undefined && el.hasPointerCapture(e.pointerId)) {
+                        el.releasePointerCapture(e.pointerId);
+                    }
+                } catch (_) {}
+            };
+            el.addEventListener('pointerdown', onDown);
+            el.addEventListener('pointerup', onUp);
+            el.addEventListener('pointercancel', onUp);
+            el.addEventListener('lostpointercapture', onUp);
         }
+
+        // Never leave a pedal held if the browser loses focus or the player switches tabs.
+        function releaseAllPedals() {
+            keys.gas = false;
+            keys.brake = false;
+            keys.nitro = false;
+            ['touch-gas', 'touch-brake', 'touch-nitro'].forEach(id => {
+                document.getElementById(id)?.classList.remove('pressed');
+            });
+        }
+        window.addEventListener('blur', releaseAllPedals);
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) releaseAllPedals();
+        });
 
         bindPedal('touch-gas', 'gas');
         bindPedal('touch-brake', 'brake');
