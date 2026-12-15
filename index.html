@@ -758,6 +758,7 @@
       </div>
       <div id="dm-call-active-actions" class="hidden flex items-center justify-center gap-3">
         <button id="dm-call-mic-btn" type="button" onclick="togglePrivateCallMic()" class="vip-pill w-12 h-12 rounded-full text-xl" title="Mute microphone">🎙️</button>
+        <button id="dm-call-speaker-btn" type="button" onclick="enablePrivateCallAudio()" class="vip-pill w-12 h-12 rounded-full text-xl" title="Enable speaker">🔊</button>
         <button id="dm-call-camera-btn" type="button" onclick="togglePrivateCallCamera()" class="hidden vip-pill w-12 h-12 rounded-full text-xl" title="Camera on/off">📹</button>
         <button type="button" onclick="hangupPrivateCall()" class="w-14 h-12 rounded-full bg-rose-600 text-white text-xl font-bold shadow-lg">📞</button>
       </div>
@@ -5211,7 +5212,7 @@
         const audio = document.getElementById("dm-call-remote-audio");
         audio.srcObject = stream;
         audio.muted = false;
-        audio.play().catch(() => updatePrivateCallStatus("Connected • tap once to enable speaker audio"));
+        audio.play().catch(() => updatePrivateCallStatus("Connected • tap 🔊 to enable speaker audio"));
         if (call.type === "video") {
           const remoteVideo = document.getElementById("dm-call-remote-video");
           remoteVideo.srcObject = stream;
@@ -5309,6 +5310,19 @@
       document.getElementById("dm-call-mic-btn").textContent = privateCall.micOn ? "🎙️" : "🔇";
     }
 
+    async function enablePrivateCallAudio() {
+      const audio = document.getElementById("dm-call-remote-audio");
+      if (!audio || !privateCall) return;
+      audio.muted = false;
+      try {
+        await audio.play();
+        updatePrivateCallStatus(privateCall.connectedAt ? "Speaker enabled • call in progress" : "Speaker enabled • connecting…");
+      } catch (_) {
+        updatePrivateCallStatus("Browser audio is blocked • check site sound permissions");
+        showToast("Browser ne call audio block kiya. Site sound permission Allow karo.");
+      }
+    }
+
     function togglePrivateCallCamera() {
       if (!privateCall?.localStream || privateCall.type !== "video") return;
       privateCall.cameraOn = !privateCall.cameraOn;
@@ -5344,6 +5358,14 @@
       if (call.channel && supabaseClient) {
         try { await supabaseClient.removeChannel(call.channel); } catch (_) {}
       }
+      // Keep signalling rows briefly so the other device receives the final call event,
+      // then clean up this call's temporary offers, answers and ICE candidates.
+      setTimeout(() => {
+        if (supabaseClient) {
+          supabaseClient.from("private_call_signals").delete().eq("call_id", call.id)
+            .then(({ error }) => { if (error) console.warn("Private call signal cleanup failed:", error); });
+        }
+      }, 5 * 60 * 1000);
       privateCall = null;
       document.getElementById("dm-call-overlay").classList.add("hidden");
       document.getElementById("dm-call-incoming-actions").classList.add("hidden");
