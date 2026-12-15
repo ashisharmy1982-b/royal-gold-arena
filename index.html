@@ -4198,6 +4198,7 @@
           }
         });
       await loadDmMessages();
+      await refreshDmStorageUsage();
       loadDmInbox();
       buildDmPickers();
       setTimeout(() => document.getElementById("dm-message-input")?.focus(), 80);
@@ -4639,9 +4640,15 @@
     async function insertPrivateMessage(body, messageType = "text", file = null) {
       if (!dmSelectedUser || !ensureOnlineAllowed()) return;
       const row = { sender_id: profile.id, receiver_id: dmSelectedUser.id, body: body || "", message_type: messageType };
+      if (dmReplyTarget?.id) row.reply_to_id = dmReplyTarget.id;
       let uploadedPath = null;
       if (file) {
-        if (file.size > 20 * 1024 * 1024) throw new Error("File size limit is 20 MB.");
+        const used = await refreshDmStorageUsage();
+        if (used + file.size > DM_STORAGE_LIMIT_BYTES) {
+          showToast("30 MB chat storage full. Clear All chats to free space before uploading more media.");
+          throw new Error("Your 30 MB private chat storage is full. Use Clear All to free space.");
+        }
+        if (file.size > 20 * 1024 * 1024) throw new Error("Each file must be 20 MB or smaller.");
         const mime = (file.type || "application/octet-stream").split(";")[0].toLowerCase();
         const allowed = mime.startsWith("image/") || mime.startsWith("video/") || mime.startsWith("audio/") || mime === "application/pdf";
         if (!allowed) throw new Error("This file type is not supported.");
@@ -4661,7 +4668,9 @@
         if (uploadedPath) await supabaseClient.storage.from("rga-private-chat").remove([uploadedPath]).catch(() => {});
         throw error;
       }
+      cancelDmReply();
       await loadDmMessages();
+      await refreshDmStorageUsage();
       if (currentTab === "chat") loadDmInbox();
     }
 
@@ -4675,6 +4684,7 @@
       try {
         await insertPrivateMessage(body, "text");
         input.value = "";
+        cancelDmReply();
         document.getElementById("dm-emoji-panel").classList.add("hidden");
         document.getElementById("dm-sticker-panel").classList.add("hidden");
       } catch (err) { showToast(err.message || "Message could not be sent."); }
@@ -4703,7 +4713,12 @@
         await insertPrivateMessage("", "file", file);
         status.textContent = "Sent ✓";
         setTimeout(() => status.classList.add("hidden"), 1600);
-      } catch (err) { status.textContent = err.message || "Upload failed."; }
+      } catch (err) {
+        status.textContent = err.message || "Upload failed.";
+        if (String(err.message || "").includes("PRIVATE_CHAT_STORAGE_FULL") || String(err.message || "").includes("30 MB")) {
+          showToast("30 MB storage full. Use Clear All to free space.");
+        }
+      }
       finally { dmSending = false; }
     }
 
@@ -4733,7 +4748,11 @@
           if (!blob.size) return;
           const file = new File([blob], "voice-note-" + Date.now() + ".webm", { type: "audio/webm" });
           try { await insertPrivateMessage("", "audio", file); }
-          catch (err) { showToast(err.message || "Voice note could not be sent."); }
+          catch (err) {
+            showToast(err.message || "Voice note could not be sent.");
+            document.getElementById("dm-upload-status").textContent = err.message || "Voice note could not be sent.";
+            document.getElementById("dm-upload-status").classList.remove("hidden");
+          }
           finally { document.getElementById("dm-upload-status").classList.add("hidden"); }
         };
         dmRecording.start();
@@ -5207,6 +5226,7 @@
         dmChannel = null;
       }
       dmSelectedUser = null;
+      cancelDmReply();
       document.getElementById("dm-thread-panel").classList.add("hidden");
       document.getElementById("dm-people-panel").classList.add("hidden");
       document.getElementById("dm-inbox-panel").classList.remove("hidden");
