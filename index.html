@@ -4,8 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0a0a0c" />
-  <title>ROYAL GOLD ARENA — Arena Messenger, 3D Chess &amp; VIP Arena</title>
-  <meta name="description" content="Arena Messenger is a private student chat app for messaging, photo sharing, voice notes, voice calls and video calls by Royal Gold Arena." />
+  <title>Rathod Hub Student Community | Royal Gold Arena Messenger &amp; Online Games</title>
+  <meta name="description" content="Rathod Hub community for NEET, PW and other students: a WhatsApp-style personal messenger, private chat, voice/video calls and free online 2-player games." />
+  <meta property="og:title" content="Rathod Hub | Royal Gold Arena Messenger &amp; Online Games" />
+  <meta property="og:description" content="Connect with students, chat privately, share photos, make voice/video calls and play online games including VIP XO." />
+  <meta property="og:type" content="website" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
@@ -93,6 +96,27 @@
     .dm-message-peer { background: linear-gradient(145deg, rgba(31,28,22,0.98), rgba(17,17,19,0.98)); border: 1px solid rgba(245,200,76,0.17); box-shadow: 0 5px 18px rgba(0,0,0,0.2); }
     .dm-quick-actions { background: rgba(14,12,9,0.97); border: 1px solid rgba(245,200,76,0.5); box-shadow: 0 10px 28px rgba(0,0,0,0.62), 0 0 16px rgba(210,160,48,0.12); backdrop-filter: blur(16px); }
     .dm-quick-actions button { touch-action: manipulation; }
+    .xo-cell {
+      aspect-ratio: 1 / 1;
+      min-width: 0;
+      border-radius: 1rem;
+      border: 1px solid rgba(245,200,76,0.42);
+      background: linear-gradient(145deg, rgba(35,28,16,0.98), rgba(10,10,12,0.98));
+      box-shadow: inset 0 1px 0 rgba(255,240,190,0.09), 0 7px 18px rgba(0,0,0,0.35);
+      color: #f5c84c;
+      font-family: 'Cinzel', serif;
+      font-size: clamp(2.5rem, 12vw, 4.25rem);
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform .12s ease, border-color .12s ease, background .12s ease;
+    }
+    .xo-cell:active { transform: scale(.96); }
+    .xo-cell:disabled { cursor: default; opacity: 1; }
+    .xo-cell.x-mark { color: #f5c84c; text-shadow: 0 0 20px rgba(245,200,76,.32); }
+    .xo-cell.o-mark { color: #fda4af; text-shadow: 0 0 20px rgba(253,164,175,.28); }
+    .xo-cell.winner-cell { border-color: rgba(255,231,150,.9); background: linear-gradient(145deg, rgba(120,83,16,.55), rgba(45,31,8,.82)); box-shadow: 0 0 20px rgba(245,200,76,.2); }
     .nav-active {
       color: #f5c84c !important;
       background: rgba(245, 200, 76, 0.12);
@@ -162,7 +186,7 @@
       <div>
         <div class="flex items-center justify-between mb-2.5 px-0.5">
           <h2 class="font-royal text-sm font-bold tracking-wider text-amber-200">SELECT ARENA</h2>
-          <span class="text-[11px] text-zinc-400">7 Arenas • Royal Arena</span>
+          <span class="text-[11px] text-zinc-400">8 Arenas • Royal Arena</span>
         </div>
 
         <div class="grid grid-cols-2 gap-3">
@@ -180,6 +204,13 @@
             <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-amber-300/20 to-amber-700/20 border border-amber-400/40 flex items-center justify-center text-3xl mb-3">🎯</div>
             <div class="font-royal text-sm font-bold text-amber-100">GOLD CARROM</div>
 
+          </button>
+
+          <!-- VIP XO: 2 player online tic tac toe -->
+          <button onclick="switchTab('xo')" class="vip-card rounded-2xl p-3.5 text-left relative overflow-hidden active:scale-[0.98] transition group">
+            <div class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">ONLINE 2P</div>
+            <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-amber-300/25 to-rose-500/15 border border-amber-400/40 flex items-center justify-center text-3xl mb-3">❌⭕</div>
+            <div class="font-royal text-sm font-bold text-amber-100">VIP XO</div>
           </button>
 
           <!-- Slot 4: Royal Meet -->
@@ -218,6 +249,7 @@
 
           </button>
         </div>
+        <p class="mt-3 text-center text-[9px] tracking-wide text-amber-200/50">Rathod Hub • NEET &amp; PW Students • WhatsApp-style Personal Messenger • Online Games</p>
       </div>
 
     </section>
@@ -575,6 +607,74 @@
       </div>
     </section>
 
+
+    <!-- ==================== VIP XO: 2 PLAYER ONLINE TIC TAC TOE ==================== -->
+    <section id="tab-xo" class="hidden h-full scroll-area p-4 pb-24 space-y-4">
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <div class="text-[10px] tracking-[0.2em] text-amber-300 font-bold">VIP GAME • 2 PLAYER ONLINE</div>
+          <h2 class="font-royal text-xl font-black gold-text">VIP XO</h2>
+        </div>
+        <button onclick="switchTab('lobby')" class="vip-pill px-3 py-2 rounded-xl text-xs font-bold text-amber-100">← Arena</button>
+      </div>
+      <div id="xo-lobby" class="space-y-3">
+        <div class="vip-card rounded-2xl p-4 space-y-3">
+          <div class="text-center">
+            <div class="text-5xl font-black tracking-widest"><span class="text-amber-300">X</span><span class="text-rose-300">O</span></div>
+            <div class="font-royal text-base font-bold text-amber-100 mt-2">TIC TAC TOE • ONLINE DUEL</div>
+            <p class="text-[11px] text-zinc-400 mt-1">Challenge a friend • Create a room • Join with a 6-character code.</p>
+          </div>
+          <button onclick="createXORoom()" class="gold-btn w-full py-3 rounded-xl text-xs font-extrabold">＋ CREATE ONLINE MATCH</button>
+          <div class="flex items-center gap-2">
+            <input id="xo-join-code" maxlength="6" autocomplete="off" placeholder="ENTER 6-CHARACTER CODE" class="flex-1 min-w-0 bg-zinc-950 border border-amber-400/30 rounded-xl px-3 py-3 text-xs font-mono uppercase tracking-widest text-amber-100 outline-none focus:border-amber-400" />
+            <button onclick="joinXORoom()" class="gold-btn px-4 py-3 rounded-xl text-xs font-bold">JOIN</button>
+          </div>
+        </div>
+        <div class="vip-card rounded-2xl p-3.5 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-xs font-bold text-amber-200">OPEN XO ROOMS</h3>
+            <button onclick="loadXORooms()" class="vip-pill rounded-lg px-2.5 py-1.5 text-[10px] text-amber-200">↻ Refresh</button>
+          </div>
+          <div id="xo-room-list" class="space-y-2 text-xs text-zinc-500">Connect online to find a match.</div>
+        </div>
+      </div>
+      <div id="xo-match" class="hidden space-y-3">
+        <div class="vip-card rounded-2xl p-3.5 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-[10px] tracking-widest text-amber-300 font-bold">LIVE XO MATCH</div>
+              <div id="xo-room-label" class="text-xs text-amber-100 font-bold truncate">Room</div>
+            </div>
+            <button onclick="leaveXORoom()" class="vip-pill rounded-lg px-3 py-2 text-[10px] font-bold text-amber-100">Leave</button>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div id="xo-player-x" class="rounded-xl border border-amber-300/30 bg-amber-300/10 p-2 text-center">
+              <div class="text-[9px] text-zinc-400">PLAYER X</div><div class="text-xs font-bold text-amber-100 truncate">Player X</div>
+            </div>
+            <div id="xo-player-o" class="rounded-xl border border-rose-300/25 bg-rose-300/5 p-2 text-center">
+              <div class="text-[9px] text-zinc-400">PLAYER O</div><div class="text-xs font-bold text-rose-100 truncate">Waiting…</div>
+            </div>
+          </div>
+          <div id="xo-status" class="text-center text-xs font-bold text-amber-200" aria-live="polite">Waiting for Player O…</div>
+        </div>
+        <div class="vip-card rounded-2xl p-3 sm:p-4">
+          <div class="grid grid-cols-3 gap-2 max-w-[360px] mx-auto" id="xo-board">
+            <button id="xo-cell-0" onclick="playXO(0)" class="xo-cell"></button>
+            <button id="xo-cell-1" onclick="playXO(1)" class="xo-cell"></button>
+            <button id="xo-cell-2" onclick="playXO(2)" class="xo-cell"></button>
+            <button id="xo-cell-3" onclick="playXO(3)" class="xo-cell"></button>
+            <button id="xo-cell-4" onclick="playXO(4)" class="xo-cell"></button>
+            <button id="xo-cell-5" onclick="playXO(5)" class="xo-cell"></button>
+            <button id="xo-cell-6" onclick="playXO(6)" class="xo-cell"></button>
+            <button id="xo-cell-7" onclick="playXO(7)" class="xo-cell"></button>
+            <button id="xo-cell-8" onclick="playXO(8)" class="xo-cell"></button>
+          </div>
+          <div class="text-center text-[9px] text-zinc-500 mt-3">X plays first • Take turns • First to get 3 in a row wins</div>
+        </div>
+        <div id="xo-result" class="hidden vip-pill rounded-xl p-3 text-center text-sm font-bold text-amber-200"></div>
+        <button onclick="leaveXORoom()" class="vip-pill w-full py-3 rounded-xl text-xs font-bold text-amber-100">BACK TO XO LOBBY</button>
+      </div>
+    </section>
 
     <!-- ==================== SLOT 5: WHATSAPP-STYLE ROYAL PRIVATE CHAT ==================== -->
     <section id="tab-chat" class="hidden h-full min-h-0 p-3 pb-16 flex flex-col gap-3">
@@ -1355,7 +1455,7 @@
     function switchTab(tab) {
       SFX.click();
       currentTab = tab;
-      ["lobby", "live-video", "shared-browser", "chess", "video", "carrom", "chat", "nitro", "stats"].forEach((t) => {
+      ["lobby", "live-video", "shared-browser", "chess", "video", "carrom", "xo", "chat", "nitro", "stats"].forEach((t) => {
         const section = document.getElementById("tab-" + t);
         const nav = document.getElementById("nav-" + t);
         if (section) section.classList.toggle("hidden", t !== tab);
@@ -1370,6 +1470,7 @@
       }
       if (tab === "stats") loadLeaderboard();
       if (tab === "carrom") { loadCarromRooms(); setTimeout(drawCarromBoard, 50); }
+      if (tab === "xo") loadXORooms();
       if (tab === "chat") loadDmInbox();
       if (tab === "nitro" && hillClimbFrameReady && cloudReady) sendHillClimbGameInit();
       if (tab === "video") { ensureMeteredTurnServers(); if (!vcRoomCode) listenPublicVideoRooms(); }
@@ -3892,6 +3993,289 @@
       loadCarromRooms(); switchTab("lobby");
     }
 
+
+    /* =========================================================================
+       12B. VIP XO — ONLINE 2 PLAYER TIC TAC TOE
+       ========================================================================= */
+    let xoRoom = null;
+    let xoChannel = null;
+    let xoBoard = Array(9).fill("");
+    let xoBusy = false;
+
+    function xoGetMark(userId = profile.id) {
+      if (!xoRoom || !userId) return null;
+      if (userId === xoRoom.host_id) return "X";
+      if (userId === xoRoom.guest_id) return "O";
+      return null;
+    }
+
+    function xoFindWinner(board) {
+      const lines = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+      for (const line of lines) {
+        const mark = board[line[0]];
+        if (mark && mark === board[line[1]] && mark === board[line[2]]) return { mark, line };
+      }
+      return null;
+    }
+
+    function xoRender() {
+      if (!xoRoom) return;
+      const board = Array.isArray(xoRoom.board_state) ? xoRoom.board_state : Array(9).fill("");
+      xoBoard = board.slice(0, 9);
+      while (xoBoard.length < 9) xoBoard.push("");
+      const myMark = xoGetMark();
+      const status = document.getElementById("xo-status");
+      const hostLabel = document.querySelector("#xo-player-x div:last-child");
+      const guestLabel = document.querySelector("#xo-player-o div:last-child");
+      if (hostLabel) hostLabel.textContent = xoRoom.host_name || "Player X";
+      if (guestLabel) guestLabel.textContent = xoRoom.guest_name || "Waiting for Player O…";
+      const hostCard = document.getElementById("xo-player-x");
+      const guestCard = document.getElementById("xo-player-o");
+      hostCard?.classList.toggle("ring-2", xoRoom.status === "playing" && xoRoom.turn_id === xoRoom.host_id);
+      guestCard?.classList.toggle("ring-2", xoRoom.status === "playing" && xoRoom.turn_id === xoRoom.guest_id);
+      hostCard?.classList.toggle("ring-amber-300", xoRoom.status === "playing" && xoRoom.turn_id === xoRoom.host_id);
+      guestCard?.classList.toggle("ring-rose-300", xoRoom.status === "playing" && xoRoom.turn_id === xoRoom.guest_id);
+
+      const roomLabel = document.getElementById("xo-room-label");
+      if (roomLabel) roomLabel.textContent = "INVITE CODE: " + xoRoom.code + " • " + (xoRoom.status === "waiting" ? "WAITING" : "ONLINE");
+      const winner = xoFindWinner(xoBoard);
+      const boardFull = xoBoard.every(Boolean);
+      if (xoRoom.status === "waiting") {
+        if (status) status.textContent = "Waiting for Player O • Share code " + xoRoom.code;
+      } else if (xoRoom.status === "closed") {
+        if (status) status.textContent = "This room has been closed.";
+      } else if (winner) {
+        const winnerId = winner.mark === "X" ? xoRoom.host_id : xoRoom.guest_id;
+        if (status) status.textContent = (winnerId === profile.id ? "You won!" : (winner.mark === "X" ? (xoRoom.host_name || "Player X") : (xoRoom.guest_name || "Player O")) + " won!") + " 👑";
+      } else if (boardFull || xoRoom.status === "finished") {
+        if (status) status.textContent = "Match draw! 🤝";
+      } else {
+        const turnName = xoRoom.turn_id === xoRoom.host_id ? (xoRoom.host_name || "Player X") : (xoRoom.guest_name || "Player O");
+        if (status) status.textContent = xoRoom.turn_id === profile.id ? "Your turn • You are " + myMark : turnName + " is playing…";
+      }
+
+      const result = document.getElementById("xo-result");
+      if (result) {
+        if (winner || boardFull || xoRoom.status === "finished") {
+          result.textContent = winner ? ((winner.mark === "X" ? xoRoom.host_name : xoRoom.guest_name) + " wins the match!") : "It's a draw!";
+          result.classList.remove("hidden");
+        } else result.classList.add("hidden");
+      }
+      const winningCells = new Set(winner?.line || []);
+      xoBoard.forEach((mark, index) => {
+        const button = document.getElementById("xo-cell-" + index);
+        if (!button) return;
+        button.textContent = mark;
+        button.classList.toggle("x-mark", mark === "X");
+        button.classList.toggle("o-mark", mark === "O");
+        button.classList.toggle("winner-cell", winningCells.has(index));
+        button.disabled = xoRoom.status !== "playing" || xoRoom.turn_id !== profile.id || !!mark || !!winner || boardFull;
+        button.setAttribute("aria-label", "Cell " + (index + 1) + (mark ? ": " + mark : ": empty"));
+      });
+    }
+
+    function showXOGame() {
+      document.getElementById("xo-lobby")?.classList.add("hidden");
+      document.getElementById("xo-match")?.classList.remove("hidden");
+      xoRender();
+    }
+
+    async function loadXORooms() {
+      const box = document.getElementById("xo-room-list");
+      if (!box) return;
+      if (!cloudReady || !supabaseClient) {
+        box.textContent = "Online matches ke liye cloud connection zaroori hai.";
+        return;
+      }
+      box.textContent = "Loading open matches…";
+      try {
+        const { data, error } = await supabaseClient.from("xo_rooms")
+          .select("code,host_name,created_at")
+          .eq("status", "waiting")
+          .order("created_at", { ascending: false })
+          .limit(12);
+        if (error) throw error;
+        box.replaceChildren();
+        if (!data?.length) {
+          box.textContent = "No waiting matches. Create a room and invite a friend.";
+          return;
+        }
+        data.forEach(room => {
+          const row = document.createElement("div");
+          row.className = "flex items-center justify-between gap-3 rounded-xl bg-black/30 border border-amber-400/15 px-3 py-2.5";
+          const label = document.createElement("span");
+          label.className = "text-amber-100 text-xs truncate";
+          label.textContent = (room.host_name || "Player X") + " • " + room.code;
+          const join = document.createElement("button");
+          join.type = "button";
+          join.className = "gold-btn rounded-lg px-3 py-1.5 text-[10px] font-bold shrink-0";
+          join.textContent = "JOIN";
+          join.addEventListener("click", () => joinXORoom(room.code));
+          row.append(label, join);
+          box.append(row);
+        });
+      } catch (err) {
+        box.textContent = err.message || "Could not load XO matches.";
+      }
+    }
+
+    async function createXORoom() {
+      if (!ensureOnlineAllowed() || xoBusy) return;
+      xoBusy = true;
+      const code = genCode(6);
+      try {
+        const initialBoard = Array(9).fill("");
+        const { data, error } = await supabaseClient.from("xo_rooms").insert({
+          code,
+          host_id: profile.id,
+          host_name: profile.name || "Player X",
+          guest_id: null,
+          guest_name: null,
+          status: "waiting",
+          board_state: initialBoard,
+          turn_id: profile.id,
+          winner_id: null,
+          winning_mark: null
+        }).select("*").single();
+        if (error) throw error;
+        xoRoom = data;
+        showXOGame();
+        startXORoomSync(code);
+        const roomLabel = document.getElementById("xo-room-label");
+        if (roomLabel) roomLabel.textContent = "INVITE CODE: " + code + " • SHARE WITH FRIEND";
+        copyText(code);
+        showToast("XO room created. Invite code copied!");
+      } catch (err) {
+        showToast(err.message || "Could not create XO room.");
+      } finally {
+        xoBusy = false;
+      }
+    }
+
+    async function joinXORoom(codeOverride) {
+      if (!ensureOnlineAllowed() || xoBusy) return;
+      xoBusy = true;
+      const code = String(codeOverride || document.getElementById("xo-join-code")?.value || "").trim().toUpperCase();
+      if (!/^[A-Z0-9]{6}$/.test(code)) {
+        xoBusy = false;
+        showToast("Enter a valid 6-character room code.");
+        return;
+      }
+      try {
+        const { data: found, error: readError } = await supabaseClient.from("xo_rooms")
+          .select("*").eq("code", code).maybeSingle();
+        if (readError) throw readError;
+        if (!found) throw new Error("XO room not found.");
+        if (found.status === "closed" || found.status === "finished") throw new Error("This XO match has ended.");
+        if (found.host_id === profile.id || found.guest_id === profile.id) {
+          xoRoom = found;
+        } else {
+          if (found.status !== "waiting" || found.guest_id) throw new Error("This XO room is already full.");
+          const { data, error } = await supabaseClient.from("xo_rooms")
+            .update({
+              guest_id: profile.id,
+              guest_name: profile.name || "Player O",
+              status: "playing",
+              turn_id: found.host_id,
+              updated_at: new Date().toISOString()
+            })
+            .eq("code", code)
+            .eq("status", "waiting")
+            .is("guest_id", null)
+            .select("*")
+            .maybeSingle();
+          if (error) throw error;
+          if (!data) throw new Error("Another player joined this room first. Refresh and choose another match.");
+          xoRoom = data;
+        }
+        document.getElementById("xo-join-code").value = code;
+        showXOGame();
+        startXORoomSync(code);
+      } catch (err) {
+        showToast(err.message || "Could not join XO match.");
+      } finally {
+        xoBusy = false;
+      }
+    }
+
+    function startXORoomSync(code) {
+      if (xoChannel && supabaseClient) supabaseClient.removeChannel(xoChannel);
+      xoChannel = supabaseClient.channel("rga-xo-" + code)
+        .on("postgres_changes", { event: "UPDATE", schema: "public", table: "xo_rooms", filter: "code=eq." + code }, payload => {
+          if (payload.new) applyXORoom(payload.new);
+        })
+        .subscribe(async status => {
+          if (status !== "SUBSCRIBED") return;
+          const { data, error } = await supabaseClient.from("xo_rooms").select("*").eq("code", code).maybeSingle();
+          if (!error && data) applyXORoom(data);
+        });
+    }
+
+    function applyXORoom(row) {
+      if (!row || !xoRoom || row.code !== xoRoom.code) return;
+      xoRoom = row;
+      xoRender();
+    }
+
+    async function playXO(index) {
+      if (!xoRoom || !ensureOnlineAllowed() || xoBusy) return;
+      if (xoRoom.status !== "playing" || xoRoom.turn_id !== profile.id || xoBoard[index]) return;
+      xoBusy = true;
+      const board = xoBoard.slice();
+      const mark = xoGetMark();
+      if (!mark) { xoBusy = false; return; }
+      board[index] = mark;
+      const winning = xoFindWinner(board);
+      const draw = !winning && board.every(Boolean);
+      const nextUser = winning || draw ? null : (profile.id === xoRoom.host_id ? xoRoom.guest_id : xoRoom.host_id);
+      const update = {
+        board_state: board,
+        turn_id: nextUser,
+        status: winning || draw ? "finished" : "playing",
+        winner_id: winning ? profile.id : null,
+        winning_mark: winning ? mark : null,
+        updated_at: new Date().toISOString()
+      };
+      try {
+        const { data, error } = await supabaseClient.from("xo_rooms").update(update)
+          .eq("code", xoRoom.code)
+          .eq("turn_id", profile.id)
+          .eq("status", "playing")
+          .select("*")
+          .maybeSingle();
+        if (error) throw error;
+        if (!data) throw new Error("Move not accepted. Wait for the latest board and try again.");
+        xoRoom = data;
+        xoRender();
+      } catch (err) {
+        showToast(err.message || "Could not save your XO move.");
+      } finally {
+        xoBusy = false;
+      }
+    }
+
+    async function leaveXORoom() {
+      const room = xoRoom;
+      if (room && supabaseClient) {
+        try {
+          await supabaseClient.from("xo_rooms")
+            .update({ status: "closed", turn_id: null, updated_at: new Date().toISOString() })
+            .eq("code", room.code);
+        } catch (err) {
+          console.warn("Could not close XO room:", err);
+        }
+      }
+      if (xoChannel && supabaseClient) {
+        try { await supabaseClient.removeChannel(xoChannel); } catch (_) {}
+      }
+      xoChannel = null;
+      xoRoom = null;
+      xoBoard = Array(9).fill("");
+      xoBusy = false;
+      document.getElementById("xo-match")?.classList.add("hidden");
+      document.getElementById("xo-lobby")?.classList.remove("hidden");
+      loadXORooms();
+    }
 
     /* =========================================================================
        13. ROYAL PRIVATE CHAT — EMOJI, STICKERS, MEDIA, VOICE & REACTIONS
