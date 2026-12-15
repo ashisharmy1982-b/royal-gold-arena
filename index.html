@@ -610,11 +610,30 @@
         <div><div class="text-[10px] tracking-[0.2em] text-emerald-300 font-bold">SLOT #5 • PRIVATE MESSENGER</div><h2 class="font-royal text-xl font-black gold-text">ROYAL CHAT</h2></div>
         <button onclick="switchTab('lobby')" class="vip-pill px-3 py-2 rounded-xl text-xs font-bold text-amber-100">← Arena</button>
       </div>
-      <div id="dm-people-panel" class="flex-1 min-h-0 space-y-3">
-        <div class="vip-card rounded-2xl p-3 space-y-2 h-full">
-          <div class="flex items-center justify-between"><div class="text-xs font-bold text-amber-200">Your Arena contacts</div><button onclick="loadDmUsers()" class="text-[10px] text-amber-300">↻ Refresh</button></div>
+      <div id="dm-inbox-panel" class="flex-1 min-h-0 space-y-3">
+        <div class="vip-card rounded-2xl p-3 space-y-3 h-full flex flex-col">
+          <div class="flex items-center justify-between gap-2">
+            <div><div class="text-sm font-bold text-amber-100">Your Chats</div><div class="text-[10px] text-zinc-500 mt-0.5">Har person ki alag private conversation</div></div>
+            <div class="flex items-center gap-1.5">
+              <button onclick="loadDmInbox()" class="vip-pill rounded-lg px-2.5 py-2 text-[10px] text-amber-200" title="Refresh chats">↻</button>
+              <button onclick="openDmContacts()" class="gold-btn rounded-lg px-3 py-2 text-[10px] font-bold">＋ New Chat</button>
+            </div>
+          </div>
+          <input id="dm-inbox-search" type="search" oninput="filterDmInbox()" placeholder="Search your chats..." class="w-full bg-zinc-950 border border-amber-400/30 rounded-xl px-3 py-2.5 text-xs text-white outline-none focus:border-amber-400" />
+          <div id="dm-inbox-list" class="flex-1 min-h-0 space-y-1 overflow-y-auto text-xs text-zinc-500">Loading chats...</div>
+        </div>
+      </div>
+      <div id="dm-people-panel" class="hidden flex-1 min-h-0 space-y-3">
+        <div class="vip-card rounded-2xl p-3 space-y-2 h-full flex flex-col">
+          <div class="flex items-center justify-between gap-2">
+            <div><div class="text-sm font-bold text-amber-100">Arena Contacts</div><div class="text-[10px] text-zinc-500 mt-0.5">Kisi player ko chuno aur nayi chat shuru karo</div></div>
+            <div class="flex items-center gap-1.5">
+              <button onclick="showDmInbox()" class="vip-pill rounded-lg px-2.5 py-2 text-[10px] text-amber-200">← Chats</button>
+              <button onclick="loadDmUsers()" class="vip-pill rounded-lg px-2.5 py-2 text-[10px] text-amber-200" title="Refresh contacts">↻</button>
+            </div>
+          </div>
           <input id="dm-search" type="search" oninput="filterDmUsers()" placeholder="Search player name..." class="w-full bg-zinc-950 border border-amber-400/30 rounded-xl px-3 py-2.5 text-xs text-white outline-none focus:border-amber-400" />
-          <div id="dm-users" class="space-y-2 overflow-y-auto text-xs text-zinc-500" style="max-height:calc(100% - 80px)">Loading players...</div>
+          <div id="dm-users" class="flex-1 min-h-0 space-y-2 overflow-y-auto text-xs text-zinc-500">Loading contacts...</div>
         </div>
       </div>
       <div id="dm-thread-panel" class="hidden vip-card rounded-2xl p-3 flex-1 min-h-0 flex flex-col gap-2">
@@ -622,7 +641,7 @@
           <div class="flex items-center gap-2 min-w-0"><div id="dm-thread-avatar" class="w-10 h-10 rounded-full bg-zinc-900 border border-amber-400/40 flex items-center justify-center text-xl shrink-0">👑</div><div class="min-w-0"><div id="dm-thread-name" class="text-sm font-bold text-amber-100 truncate">Player</div><div class="text-[10px] text-emerald-300">🔒 Private conversation</div></div></div>
           <div class="flex items-center gap-1.5 shrink-0">
             
-            <button onclick="closePrivateChat()" class="vip-pill px-3 py-2 rounded-lg text-[10px] font-bold text-amber-100">← People</button>
+            <button onclick="closePrivateChat()" class="vip-pill px-3 py-2 rounded-lg text-[10px] font-bold text-amber-100">← Chats</button>
           </div>
         </div>
         <div id="dm-messages" class="flex-1 min-h-0 overflow-y-auto space-y-2 py-2 px-1" aria-live="polite"><div class="text-center text-xs text-zinc-500 py-6">Your private messages will appear here.</div></div>
@@ -1284,7 +1303,7 @@
       }
       if (tab === "stats") loadLeaderboard();
       if (tab === "carrom") { loadCarromRooms(); setTimeout(drawCarromBoard, 50); }
-      if (tab === "chat") loadDmUsers();
+      if (tab === "chat") loadDmInbox();
       if (tab === "nitro" && hillClimbFrameReady && cloudReady) sendHillClimbGameInit();
       if (tab === "video") { ensureMeteredTurnServers(); if (!vcRoomCode) listenPublicVideoRooms(); }
     }
@@ -1544,7 +1563,7 @@
         cloudReady = true;
         if (currentTab === "live-video") setTimeout(() => arenaLiveInit().catch(err => console.warn("Arena Live init:", err)), 0);
         if (document.getElementById("profile-modal") && !document.getElementById("profile-modal").classList.contains("hidden")) refreshRgaAuthStatus();
-        if (currentTab === "chat") loadDmUsers();
+        if (currentTab === "chat") loadDmInbox();
         if (hillClimbFrameReady) sendHillClimbGameInit();
         supabaseClient.channel("rga-app-config-live")
           .on("postgres_changes", { event: "UPDATE", schema: "public", table: "app_config", filter: "id=eq.1" }, () => loadAppConfig())
@@ -3811,14 +3830,198 @@
        13. ROYAL PRIVATE CHAT — EMOJI, STICKERS, MEDIA, VOICE & REACTIONS
        ========================================================================= */
     let dmUsers = [];
+    let dmConversations = [];
     let dmSelectedUser = null;
     let dmChannel = null;
+    let dmInboxChannel = null;
+    let dmInboxRequest = 0;
     let dmSending = false;
     let dmRecording = null;
     let dmRecordingStream = null;
     let dmRecordChunks = [];
     const DM_EMOJIS = ["😀","😃","😄","😁","😆","🥹","😂","🤣","😊","😍","🥰","😘","😎","🤩","🥳","😭","😡","🙏","👏","👍","👎","❤️","🧡","💛","💚","💙","💜","🔥","✨","🎉","💯","✅","🤝","👑","🚗","🏎️","🎮","⚡","💪","🌹"];
     const DM_STICKERS = ["😂","🤣","🥹","😍","🥰","😎","🤩","🥳","😭","😡","🙏","👏","👍","❤️","🔥","👑","🏎️","🚀","💯","🎉","🫡","🤝","🦁","💎"];
+
+    function ensureDmInboxRealtime() {
+      if (dmInboxChannel || !supabaseClient || !profile.id) return;
+      dmInboxChannel = supabaseClient.channel("rga-dm-inbox-" + profile.id)
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "private_messages", filter: "receiver_id=eq." + profile.id }, () => {
+          if (currentTab === "chat") loadDmInbox();
+        })
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "private_messages", filter: "sender_id=eq." + profile.id }, () => {
+          if (currentTab === "chat") loadDmInbox();
+        })
+        .subscribe();
+    }
+
+    function formatDmListTime(value) {
+      if (!value) return "";
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return "";
+      const now = new Date();
+      if (date.toDateString() === now.toDateString()) {
+        return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      }
+      const yesterday = new Date(now);
+      yesterday.setDate(now.getDate() - 1);
+      if (date.toDateString() === yesterday.toDateString()) return "Yesterday";
+      return date.toLocaleDateString([], { day: "numeric", month: "short" });
+    }
+
+    function getDmPreview(message) {
+      if (!message) return "Start a private conversation";
+      if (message.message_type === "sticker") return "🧸 Sticker";
+      if (message.attachment_mime) {
+        if (message.attachment_mime.startsWith("image/")) return "📷 Photo";
+        if (message.attachment_mime.startsWith("video/")) return "🎬 Video";
+        if (message.attachment_mime.startsWith("audio/")) return "🎤 Voice message";
+        return "📎 File";
+      }
+      const body = String(message.body || "").replace(/\\s+/g, " ").trim();
+      return body.length > 68 ? body.slice(0, 65) + "…" : (body || "Message");
+    }
+
+    function makeDmAvatar(user, sizeClass = "w-12 h-12") {
+      const avatar = document.createElement("span");
+      avatar.className = sizeClass + " shrink-0 rounded-full bg-zinc-900 border border-amber-400/30 flex items-center justify-center overflow-hidden text-xl";
+      if (user?.pfp_url) {
+        const img = document.createElement("img");
+        img.src = user.pfp_url;
+        img.alt = "";
+        img.loading = "lazy";
+        img.className = "w-full h-full object-cover";
+        img.onerror = () => { img.remove(); avatar.textContent = user?.avatar || "👑"; };
+        avatar.append(img);
+      } else {
+        avatar.textContent = user?.avatar || "👑";
+      }
+      return avatar;
+    }
+
+    async function loadDmInbox() {
+      const box = document.getElementById("dm-inbox-list");
+      if (!box) return;
+      if (!cloudReady || !supabaseClient || !profile.id) {
+        box.textContent = "Online service connect hone ke baad aapki chats yahan dikhenगी.";
+        return;
+      }
+      const requestId = ++dmInboxRequest;
+      ensureDmInboxRealtime();
+      box.textContent = "Loading your chats...";
+      try {
+        const { data: messages, error } = await supabaseClient.from("private_messages")
+          .select("id,sender_id,receiver_id,body,message_type,attachment_path,attachment_mime,created_at")
+          .or("sender_id.eq." + profile.id + ",receiver_id.eq." + profile.id)
+          .order("created_at", { ascending: false })
+          .limit(500);
+        if (error) throw error;
+        if (requestId !== dmInboxRequest) return;
+
+        const latestByPerson = new Map();
+        (messages || []).forEach((message) => {
+          const otherId = message.sender_id === profile.id ? message.receiver_id : message.sender_id;
+          if (otherId && otherId !== profile.id && !latestByPerson.has(otherId)) latestByPerson.set(otherId, message);
+        });
+        const contactIds = Array.from(latestByPerson.keys());
+        if (!contactIds.length) {
+          dmConversations = [];
+          dmUsers = [];
+          renderDmInbox([]);
+          return;
+        }
+
+        const { data: people, error: peopleError } = await supabaseClient.from("profiles")
+          .select("id,name,avatar,pfp_url")
+          .in("id", contactIds)
+          .eq("is_banned", false);
+        if (peopleError) throw peopleError;
+        if (requestId !== dmInboxRequest) return;
+
+        const peopleById = new Map((people || []).map((person) => [person.id, person]));
+        dmConversations = contactIds
+          .filter((id) => peopleById.has(id))
+          .map((id) => ({ ...peopleById.get(id), lastMessage: latestByPerson.get(id) }))
+          .sort((a, b) => new Date(b.lastMessage?.created_at || 0) - new Date(a.lastMessage?.created_at || 0));
+        dmUsers = dmConversations.slice();
+        renderDmInbox(dmConversations);
+      } catch (err) {
+        if (requestId === dmInboxRequest) box.textContent = err.message || "Could not load your chats.";
+      }
+    }
+
+    function renderDmInbox(list) {
+      const box = document.getElementById("dm-inbox-list");
+      if (!box) return;
+      box.replaceChildren();
+      if (!list.length) {
+        const empty = document.createElement("div");
+        empty.className = "h-full min-h-[180px] flex flex-col items-center justify-center text-center px-4 py-8";
+        const icon = document.createElement("div");
+        icon.className = "text-4xl mb-3";
+        icon.textContent = "💬";
+        const title = document.createElement("div");
+        title.className = "text-sm font-bold text-amber-100";
+        title.textContent = "No chats yet";
+        const note = document.createElement("div");
+        note.className = "text-[11px] text-zinc-500 mt-1 max-w-[250px]";
+        note.textContent = "New Chat se Arena ke kisi player ko contact karo. Har person ki conversation yahan alag save rahegi.";
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "gold-btn rounded-xl px-4 py-2.5 text-xs font-bold mt-4";
+        button.textContent = "＋ Start New Chat";
+        button.addEventListener("click", openDmContacts);
+        empty.append(icon, title, note, button);
+        box.append(empty);
+        return;
+      }
+      const query = (document.getElementById("dm-inbox-search")?.value || "").trim().toLowerCase();
+      const filtered = list.filter((user) => String(user.name || "Player").toLowerCase().includes(query));
+      if (!filtered.length) {
+        box.textContent = "No chats match this search.";
+        return;
+      }
+      filtered.forEach((user) => {
+        const row = document.createElement("button");
+        row.type = "button";
+        row.className = "w-full flex items-center gap-3 rounded-xl px-2.5 py-3 text-left border-b border-white/5 hover:bg-white/5 active:bg-white/10";
+        const avatar = makeDmAvatar(user);
+        const info = document.createElement("span");
+        info.className = "min-w-0 flex-1";
+        const firstLine = document.createElement("span");
+        firstLine.className = "flex items-center justify-between gap-2";
+        const name = document.createElement("span");
+        name.className = "text-xs font-bold text-amber-100 truncate";
+        name.textContent = user.name || "Player";
+        const time = document.createElement("span");
+        time.className = "text-[9px] text-zinc-500 shrink-0";
+        time.textContent = formatDmListTime(user.lastMessage?.created_at);
+        firstLine.append(name, time);
+        const secondLine = document.createElement("span");
+        secondLine.className = "block text-[10px] text-zinc-400 mt-1 truncate";
+        const mine = user.lastMessage?.sender_id === profile.id;
+        secondLine.textContent = (mine ? "You: " : "") + getDmPreview(user.lastMessage);
+        info.append(firstLine, secondLine);
+        row.append(avatar, info);
+        row.addEventListener("click", () => openPrivateChat(user.id));
+        box.append(row);
+      });
+    }
+
+    function filterDmInbox() {
+      renderDmInbox(dmConversations);
+    }
+
+    function showDmInbox() {
+      document.getElementById("dm-people-panel")?.classList.add("hidden");
+      document.getElementById("dm-inbox-panel")?.classList.remove("hidden");
+      loadDmInbox();
+    }
+
+    function openDmContacts() {
+      document.getElementById("dm-inbox-panel")?.classList.add("hidden");
+      document.getElementById("dm-people-panel")?.classList.remove("hidden");
+      loadDmUsers();
+    }
 
     async function loadDmUsers() {
       const box = document.getElementById("dm-users");
@@ -3827,7 +4030,7 @@
         box.textContent = "Online service connect hone ke baad players yahan dikhenge.";
         return;
       }
-      box.textContent = "Loading players...";
+      box.textContent = "Loading contacts...";
       try {
         const { data, error } = await supabaseClient.from("profiles")
           .select("id,name,avatar,pfp_url")
@@ -3839,7 +4042,7 @@
         dmUsers = data || [];
         filterDmUsers();
       } catch (err) {
-        box.textContent = err.message || "Could not load players.";
+        box.textContent = err.message || "Could not load contacts.";
       }
     }
 
@@ -3850,16 +4053,14 @@
       const list = dmUsers.filter((u) => String(u.name || "Player").toLowerCase().includes(query));
       box.replaceChildren();
       if (!list.length) {
-        box.textContent = dmUsers.length ? "No player matches this search." : "Abhi koi aur player profile nahi mili. Friend se Arena ek baar open karne ko kahen.";
+        box.textContent = dmUsers.length ? "No player matches this search." : "Abhi koi aur Arena contact nahi mila. Friend se Arena ek baar open karne ko kahen.";
         return;
       }
       list.forEach((u) => {
         const row = document.createElement("button");
         row.type = "button";
         row.className = "w-full flex items-center gap-3 rounded-xl bg-black/30 border border-white/10 px-3 py-3 text-left active:scale-[0.99]";
-        const avatar = document.createElement("span");
-        avatar.className = "w-10 h-10 shrink-0 rounded-full bg-zinc-900 border border-amber-400/35 flex items-center justify-center text-xl";
-        avatar.textContent = u.avatar || "👑";
+        const avatar = makeDmAvatar(u, "w-11 h-11");
         const info = document.createElement("span");
         info.className = "min-w-0 flex-1";
         const name = document.createElement("span");
@@ -3867,7 +4068,7 @@
         name.textContent = u.name || "Player";
         const sub = document.createElement("span");
         sub.className = "block text-[10px] text-zinc-500 mt-0.5";
-        sub.textContent = "Open private chat";
+        sub.textContent = "Tap to message privately";
         info.append(name, sub);
         const arrow = document.createElement("span");
         arrow.className = "text-amber-300 text-sm";
@@ -3880,10 +4081,11 @@
 
     async function openPrivateChat(userId) {
       if (!ensureOnlineAllowed()) return;
-      const user = dmUsers.find((u) => u.id === userId);
-      if (!user) { showToast("Player profile not found. Refresh the list."); return; }
+      const user = dmUsers.find((u) => u.id === userId) || dmConversations.find((u) => u.id === userId);
+      if (!user) { showToast("Contact profile not found. Refresh contacts."); return; }
       if (activeWatchRoom) await closeWatchPartyRoom(false);
       dmSelectedUser = user;
+      document.getElementById("dm-inbox-panel").classList.add("hidden");
       document.getElementById("dm-people-panel").classList.add("hidden");
       document.getElementById("dm-thread-panel").classList.remove("hidden");
       document.getElementById("dm-thread-name").textContent = user.name || "Player";
@@ -3924,6 +4126,7 @@
           }
         });
       await loadDmMessages();
+      loadDmInbox();
       buildDmPickers();
       setTimeout(() => document.getElementById("dm-message-input")?.focus(), 80);
     }
@@ -4145,6 +4348,7 @@
         throw error;
       }
       await loadDmMessages();
+      if (currentTab === "chat") loadDmInbox();
     }
 
     async function sendPrivateMessage(event) {
@@ -4690,10 +4894,11 @@
       }
       dmSelectedUser = null;
       document.getElementById("dm-thread-panel").classList.add("hidden");
-      document.getElementById("dm-people-panel").classList.remove("hidden");
+      document.getElementById("dm-people-panel").classList.add("hidden");
+      document.getElementById("dm-inbox-panel").classList.remove("hidden");
       document.getElementById("dm-emoji-panel").classList.add("hidden");
       document.getElementById("dm-sticker-panel").classList.add("hidden");
-      loadDmUsers();
+      loadDmInbox();
     }
 
     /* =========================================================================
