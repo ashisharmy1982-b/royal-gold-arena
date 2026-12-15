@@ -3986,9 +3986,11 @@
           .limit(500);
         if (error) throw error;
         if (requestId !== dmInboxRequest) return;
+        const hiddenIds = await getDmHiddenMessageIds();
+        if (requestId !== dmInboxRequest) return;
 
         const latestByPerson = new Map();
-        (messages || []).forEach((message) => {
+        (messages || []).filter(message => !hiddenIds.has(String(message.id))).forEach((message) => {
           const otherId = message.sender_id === profile.id ? message.receiver_id : message.sender_id;
           if (otherId && otherId !== profile.id && !latestByPerson.has(otherId)) latestByPerson.set(otherId, message);
         });
@@ -4430,13 +4432,28 @@
       const filter = "and(sender_id.eq." + profile.id + ",receiver_id.eq." + otherId + "),and(sender_id.eq." + otherId + ",receiver_id.eq." + profile.id + ")";
       try {
         const { data, error } = await supabaseClient.from("private_messages")
-          .select("id,sender_id,receiver_id,body,message_type,attachment_path,attachment_name,attachment_mime,attachment_size,created_at")
+          .select("id,sender_id,receiver_id,body,message_type,attachment_path,attachment_name,attachment_mime,attachment_size,reply_to_id,created_at")
           .or(filter)
           .order("created_at", { ascending: true })
           .limit(100);
         if (error) throw error;
-        const messages = data || [];
+        const rawMessages = data || [];
+        const hiddenResult = rawMessages.length
+          ? await supabaseClient.from("private_message_hidden").select("message_id").eq("user_id", profile.id).in("message_id", rawMessages.map(m => m.id))
+          : { data: [], error: null };
+        if (hiddenResult.error) throw hiddenResult.error;
+        const hiddenIds = new Set((hiddenResult.data || []).map(row => String(row.message_id)));
+        const messages = rawMessages.filter(m => !hiddenIds.has(String(m.id)));
         const ids = messages.map((m) => m.id);
+        const replyIds = [...new Set(messages.map(m => m.reply_to_id).filter(Boolean).filter(id => !ids.includes(id)))];
+        const replyParents = new Map(messages.map(m => [String(m.id), m]));
+        if (replyIds.length) {
+          const { data: parentRows, error: parentError } = await supabaseClient.from("private_messages")
+            .select("id,body,message_type,attachment_name")
+            .in("id", replyIds);
+          if (parentError) throw parentError;
+          (parentRows || []).forEach(row => replyParents.set(String(row.id), row));
+        }
         let reactions = [];
         if (ids.length) {
           const reactionResult = await supabaseClient.from("private_message_reactions")
@@ -4449,6 +4466,7 @@
           empty.className = "text-center text-xs text-zinc-500 py-8";
           empty.textContent = "👋 Say hello! This chat is private between you and this player.";
           area.append(empty);
+          await refreshDmStorageUsage();
           return;
         }
         for (const m of messages) {
@@ -4458,7 +4476,20 @@
           const stack = document.createElement("div");
           stack.className = "max-w-[88%] min-w-[80px]";
           const bubble = document.createElement("div");
-          bubble.className = "rounded-2xl px-3 py-2 shadow " + (mine ? "bg-emerald-900/70 border border-emerald-400/20 rounded-br-md" : "bg-zinc-800 border border-white/10 rounded-bl-md");
+          bubble.className = "rounded-2xl px-3 py-2.5 shadow " + (mine ? "dm-message-own rounded-br-md" : "dm-message-peer rounded-bl-md");
+          if (m.reply_to_id) {
+            const parent = replyParents.get(String(m.reply_to_id));
+            const quote = document.createElement("div");
+            quote.className = "border-l-2 border-amber-300/70 bg-black/25 rounded-r-lg px-2 py-1 mb-2";
+            const quoteLabel = document.createElement("div");
+            quoteLabel.className = "text-[9px] font-bold text-amber-300";
+            quoteLabel.textContent = "↩ REPLIED MESSAGE";
+            const quoteBody = document.createElement("div");
+            quoteBody.className = "text-[10px] text-zinc-300 truncate";
+            quoteBody.textContent = parent ? (parent.body || parent.attachment_name || (parent.message_type === "sticker" ? "Sticker" : "Media message")) : "Original message";
+            quote.append(quoteLabel, quoteBody);
+            bubble.append(quote);
+          }
           if (m.message_type === "sticker") {
             const sticker = document.createElement("div");
             sticker.className = "text-6xl text-center py-2";
@@ -4469,6 +4500,12 @@
             body.className = "text-xs text-zinc-100 whitespace-pre-wrap break-words";
             body.textContent = m.body;
             bubble.append(body);
+          }
+          if (!m.attachment_path && ["image","video","audio","file"].includes(m.message_type) && !m.body) {
+            const cleared = document.createElement("div");
+            cleared.className = "text-[10px] text-amber-200/70 italic py-1";
+            cleared.textContent = "📎 Media was cleared by sender to free chat storage.";
+            bubble.append(cleared);
           }
           if (m.attachment_path) {
             const signed = await supabaseClient.storage.from("rga-private-chat").createSignedUrl(m.attachment_path, 3600);
@@ -4516,23 +4553,49 @@
           stack.append(bubble);
 
           const messageReactions = reactions.filter((r) => Number(r.message_id) === Number(m.id));
-          const reactionBar = document.createElement("div");
-          reactionBar.className = "flex flex-wrap gap-1 mt-1 px-1";
+          if (messageReactions.length) {
+            const grouped = new Map();
+            messageReactions.forEach(r => grouped.set(r.emoji, (grouped.get(r.emoji) || 0) + 1));
+            const reactionSummary = document.createElement("div");
+            reactionSummary.className = "flex flex-wrap gap-1 mt-1 px-1";
+            grouped.forEach((count, emoji) => {
+              const chip = document.createElement("span");
+              chip.className = "rounded-full px-2 py-0.5 text-[10px] border border-amber-300/30 bg-black/55 text-amber-100";
+              chip.textContent = emoji + (count > 1 ? " " + count : "");
+              reactionSummary.append(chip);
+            });
+            stack.append(reactionSummary);
+          }
+
+          const actions = document.createElement("div");
+          actions.className = "dm-quick-actions hidden rounded-full px-2 py-1.5 mt-2 flex items-center justify-between gap-1";
           ["❤️","😂","🔥","👍","😍"].forEach((emoji) => {
-            const selected = messageReactions.some((r) => r.user_id === profile.id && r.emoji === emoji);
-            const count = messageReactions.filter((r) => r.emoji === emoji).length;
             const btn = document.createElement("button");
             btn.type = "button";
-            btn.className = "rounded-full px-2 py-0.5 text-[10px] border " + (selected ? "border-amber-300/60 bg-amber-300/10" : "border-white/10 bg-black/20");
-            btn.textContent = count ? emoji + " " + count : emoji;
-            btn.addEventListener("click", () => toggleDmReaction(m.id, emoji));
-            reactionBar.append(btn);
+            btn.className = "rounded-full px-1.5 py-0.5 text-lg hover:bg-amber-300/10";
+            btn.textContent = emoji;
+            btn.addEventListener("click", async () => {
+              closeDmMessageActions();
+              await toggleDmReaction(m.id, emoji);
+            });
+            actions.append(btn);
           });
-          stack.append(reactionBar);
+          const replyBtn = document.createElement("button");
+          replyBtn.type = "button";
+          replyBtn.className = "rounded-full px-2 py-1 text-[10px] font-bold text-amber-100 border border-amber-300/35";
+          replyBtn.textContent = "↩ Reply";
+          replyBtn.addEventListener("click", () => setDmReply(m));
+          actions.append(replyBtn);
+          bindDmMessageLongPress(bubble, () => {
+            closeDmMessageActions();
+            actions.classList.remove("hidden");
+          });
+          stack.append(actions);
           wrap.append(stack);
           area.append(wrap);
         }
         area.scrollTop = area.scrollHeight;
+        await refreshDmStorageUsage();
       } catch (err) {
         area.textContent = err.message || "Could not load messages.";
       }
