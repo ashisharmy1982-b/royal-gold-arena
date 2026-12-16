@@ -971,6 +971,27 @@
   </div>
 
   <!-- PROFILE & CUSTOM PFP MODAL -->
+  <div id="rga-google-gate" class="hidden fixed inset-0 z-[105] bg-black/85 backdrop-blur-lg flex items-center justify-center p-4" onclick="if(event.target===this)closeGoogleGate()">
+    <div class="vip-card rounded-2xl p-5 w-full max-w-sm space-y-4" onclick="event.stopPropagation()">
+      <div class="text-center">
+        <div class="text-4xl mb-2">🔐</div>
+        <h3 class="font-royal text-lg font-black gold-text">GOOGLE SIGN-IN REQUIRED</h3>
+        <p class="text-xs text-zinc-300 mt-2">Private Chat, Video Call aur Arena ke baaki features use karne ke liye ek baar Google account connect karo.</p>
+      </div>
+      <div class="vip-pill rounded-xl p-3">
+        <div id="rga-google-gate-status" class="text-[11px] leading-relaxed text-zinc-300" aria-live="polite">Checking account…</div>
+      </div>
+      <button id="rga-google-gate-link-btn" onclick="linkCurrentAccountToGoogle()" class="w-full rounded-xl bg-white text-zinc-900 py-3 text-xs font-extrabold flex items-center justify-center gap-2">
+        <span class="text-base font-black">G</span> CONTINUE WITH GOOGLE
+      </button>
+      <button id="rga-google-gate-login-btn" onclick="signInWithExistingGoogle()" class="w-full rounded-xl border border-amber-400/35 bg-black/25 text-amber-100 py-2.5 text-xs font-bold">
+        I already have a Google account
+      </button>
+      <p class="text-[10px] text-zinc-500 leading-relaxed text-center">Continue with Google se isi Guest ID, Coins aur game progress ko save rakha jayega. Games bina Google login ke bhi chalenge.</p>
+      <button onclick="closeGoogleGate()" class="w-full py-2 text-xs text-zinc-400 font-semibold">Not now — Play games</button>
+    </div>
+  </div>
+
   <div id="profile-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
     <div class="vip-card rounded-2xl p-5 w-full max-w-sm max-h-[90vh] overflow-y-auto space-y-4">
       <div class="flex items-center justify-between">
@@ -1519,6 +1540,51 @@
        ========================================================================= */
     let currentTab = "lobby";
     let vcEntryMode = "call";
+    let googleGatePendingTab = null;
+
+    function hasRgaGoogleIdentity(user = currentAuthUser) {
+      return !!user && !user.is_anonymous &&
+        Array.isArray(user.identities) &&
+        user.identities.some((identity) => identity && identity.provider === "google");
+    }
+
+    function requiresRgaGoogleLogin(tab) {
+      // The lobby and all game screens stay available in Guest mode.
+      return !["lobby", "chess", "carrom", "xo", "nitro"].includes(tab);
+    }
+
+    function showGoogleGate(tab) {
+      googleGatePendingTab = tab;
+      try { sessionStorage.setItem("rgaPendingGoogleTab", tab); } catch (_) {}
+      const gate = document.getElementById("rga-google-gate");
+      if (gate) gate.classList.remove("hidden");
+      setRgaAuthStatus(
+        cloudReady
+          ? "Google se ek baar connect karo. Is Guest ID ka profile, Coins aur progress isi account ke saath save rahega."
+          : "Account service connect ho rahi hai. Connection ready hone ke baad Google se continue karo."
+      );
+      return false;
+    }
+
+    function closeGoogleGate() {
+      googleGatePendingTab = null;
+      try { sessionStorage.removeItem("rgaPendingGoogleTab"); } catch (_) {}
+      document.getElementById("rga-google-gate")?.classList.add("hidden");
+    }
+
+    function restoreRgaPendingGoogleTab(user) {
+      let pendingTab = null;
+      try { pendingTab = sessionStorage.getItem("rgaPendingGoogleTab"); } catch (_) {}
+      if (!pendingTab || !requiresRgaGoogleLogin(pendingTab)) return;
+      googleGatePendingTab = pendingTab;
+      if (hasRgaGoogleIdentity(user)) {
+        try { sessionStorage.removeItem("rgaPendingGoogleTab"); } catch (_) {}
+        googleGatePendingTab = null;
+        setTimeout(() => switchTab(pendingTab), 80);
+      } else {
+        setTimeout(() => showGoogleGate(pendingTab), 80);
+      }
+    }
     function setVideoEntryMode(mode) {
       vcEntryMode = mode === "meet" ? "meet" : "call";
       const isMeet = vcEntryMode === "meet";
@@ -1532,6 +1598,9 @@
     function openVipVideoCall() { setVideoEntryMode("call"); switchTab("video"); }
     function openRoyalMeet() { setVideoEntryMode("meet"); switchTab("video"); }
     function switchTab(tab) {
+      if (requiresRgaGoogleLogin(tab) && !hasRgaGoogleIdentity()) {
+        return showGoogleGate(tab);
+      }
       SFX.click();
       currentTab = tab;
       ["lobby", "live-video", "shared-browser", "chess", "video", "carrom", "xo", "chat", "nitro", "stats"].forEach((t) => {
@@ -1553,6 +1622,7 @@
       if (tab === "chat") loadDmInbox();
       if (tab === "nitro" && hillClimbFrameReady && cloudReady) sendHillClimbGameInit();
       if (tab === "video") { ensureMeteredTurnServers(); if (!vcRoomCode) listenPublicVideoRooms(); }
+      return true;
     }
 
     function openProfileModal() {
@@ -1631,10 +1701,12 @@
     }
 
     function setRgaAuthStatus(message, isError = false) {
-      const box = document.getElementById("rga-auth-status");
-      if (!box) return;
-      box.textContent = message;
-      box.className = "text-[11px] leading-relaxed " + (isError ? "text-rose-300" : "text-zinc-300");
+      ["rga-auth-status", "rga-google-gate-status"].forEach((id) => {
+        const box = document.getElementById(id);
+        if (!box) return;
+        box.textContent = message;
+        box.className = "text-[11px] leading-relaxed " + (isError ? "text-rose-300" : "text-zinc-300");
+      });
     }
 
     async function refreshRgaAuthStatus() {
@@ -1665,7 +1737,7 @@
 
     function setGoogleButtonsBusy(busy) {
       rgaGoogleBusy = busy;
-      ["rga-google-link-btn", "rga-google-login-btn"].forEach((id) => {
+      ["rga-google-link-btn", "rga-google-login-btn", "rga-google-gate-link-btn", "rga-google-gate-login-btn"].forEach((id) => {
         const button = document.getElementById(id);
         if (button) {
           button.disabled = busy;
@@ -1690,6 +1762,11 @@
         if (alreadyLinked) {
           setRgaAuthStatus("✅ Google is already connected to this account.");
           setGoogleButtonsBusy(false);
+          const pendingTab = googleGatePendingTab || (() => { try { return sessionStorage.getItem("rgaPendingGoogleTab"); } catch (_) { return null; } })();
+          googleGatePendingTab = null;
+          try { sessionStorage.removeItem("rgaPendingGoogleTab"); } catch (_) {}
+          document.getElementById("rga-google-gate")?.classList.add("hidden");
+          if (pendingTab) switchTab(pendingTab);
           return;
         }
         const { error } = await auth.linkIdentity({
@@ -1783,6 +1860,12 @@
           user = data.user;
         }
         if (!user?.id) throw new Error("Supabase did not return a user ID");
+        // Fetch the authoritative identity list so Google-gated sections unlock
+        // only when a real Google identity is linked to this exact Arena user.
+        try {
+          const { data: freshUserData, error: freshUserError } = await auth.getUser();
+          if (!freshUserError && freshUserData?.user?.id === user.id) user = freshUserData.user;
+        } catch (_) {}
         currentAuthUser = user;
         profile.id = user.id;
         const { data: saved, error: readError } = await supabaseClient.from("profiles").select("id,name,avatar,pfp_url,coins,elo,wins,losses,draws,is_verified,is_banned").eq("id", user.id).maybeSingle();
@@ -1807,6 +1890,7 @@
           if (insertError) throw insertError;
         }
         cloudReady = true;
+        restoreRgaPendingGoogleTab(user);
         initPrivateCallInbox();
         if (currentTab === "live-video") setTimeout(() => arenaLiveInit().catch(err => console.warn("Arena Live init:", err)), 0);
         if (document.getElementById("profile-modal") && !document.getElementById("profile-modal").classList.contains("hidden")) refreshRgaAuthStatus();
@@ -7151,7 +7235,7 @@
       return arenaLiveIsAdmin;
     }
     function openArenaLiveVideos() {
-      switchTab("live-video");
+      if (!switchTab("live-video")) return;
       arenaLiveInit();
     }
     function arenaLiveFileChosen(event) {
@@ -7350,7 +7434,7 @@
     let sbJoinedPeers = new Set();
 
     function openSharedBrowser() {
-      switchTab("shared-browser");
+      if (!switchTab("shared-browser")) return;
       sbRefreshRole();
     }
     async function sbRefreshRole() {
