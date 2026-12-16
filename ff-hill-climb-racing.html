@@ -918,7 +918,7 @@
                 <div class="preview-stage garage-preview-stage">
                     <canvas id="preview-canvas"></canvas>
                     <div class="preview-name-tag ff-font" id="prev-name">FF Cobra Sports</div>
-                    <div class="preview-desc-tag" id="prev-desc">Black & Red Convertible • Fast Speed & Nitro</div>
+                    <div class="preview-desc-tag" id="prev-desc">Black & Red Convertible • Fast Speed & Boost</div>
                 </div>
                 <div class="garage-list-heading"><strong>SELECT YOUR RIDE</strong><span>Cars • Bike • Trucks</span></div>
                 <div class="vehicle-strip" id="vehicle-strip"></div>
@@ -1383,7 +1383,7 @@
                 id: 'cobra',
                 name: 'FF Cobra Sports',
                 tag: 'SPORTS',
-                desc: 'Black & Red Convertible • Fast Speed & Nitro',
+                desc: 'Black & Red Convertible • Fast Speed & Boost',
                 wheelBase: 86,
                 wheelRadius: 21,
                 suspRest: 24,
@@ -3238,7 +3238,7 @@
                     } else if (it.type === 'airdrop') {
                         run.coins += 1500;
                         run.diamonds += 3;
-                        car.nitro = 100;
+                        car.nitro = car.maxNitro || 100;
                         AudioSys.playSFX('airdrop');
                         addPopup('AIRDROP LOOT +1500!', '#fde047');
                         spawnParticles(it.x, it.y, 24, '#f59e0b', 220);
