@@ -71,6 +71,68 @@
             position: relative;
             z-index: 35;
         }
+        #garage-ui { padding-bottom: 92px; gap: 10px; }
+        .garage-tabs-workspace { width:min(1120px,100%); margin:0 auto 12px; min-height:0; }
+        .garage-tab-page { width:100%; max-width:1120px; margin:0 auto; padding:14px; }
+        .garage-section-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; }
+        .garage-kicker { display:block; color:#fbbf24; font-size:.59rem; font-weight:900; letter-spacing:1.8px; }
+        .garage-section-title { margin:2px 0 0; color:#fff7d6; font-size:clamp(1.2rem,3vw,1.8rem); font-weight:900; }
+        .garage-tag-badge { padding:5px 9px; border-radius:999px; background:rgba(245,158,11,.12); border:1px solid rgba(251,191,36,.35); color:#fde68a; font-size:.62rem; font-weight:900; }
+        .garage-preview-stage { height:clamp(170px,30vw,255px); margin-bottom:12px; background:linear-gradient(180deg,#93d9f2 0%,#c8eff9 75%,#8bc34a 76%,#416d22 100%); }
+        .garage-preview-stage .preview-name-tag { color:#10151c; text-shadow:0 1px 2px rgba(255,255,255,.7); }
+        .garage-preview-stage .preview-desc-tag { color:#263238; text-shadow:0 1px 2px rgba(255,255,255,.55); }
+        .garage-list-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:10px 0 8px; color:#fbbf24; font-size:.67rem; font-weight:900; letter-spacing:1px; }
+        .garage-list-heading span { color:#94a3b8; font-size:.59rem; letter-spacing:.3px; }
+        .vehicle-strip { grid-template-columns:repeat(auto-fill,minmax(125px,1fr)); max-height:none; overflow:visible; }
+        .map-grid { grid-template-columns:repeat(auto-fill,minmax(155px,1fr)); max-height:none; overflow:visible; margin:8px 0 0; }
+        .stage-selected-card,.tune-selected-ride { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:11px 13px; border:1px solid rgba(251,191,36,.26); border-radius:12px; background:linear-gradient(135deg,rgba(120,75,12,.2),rgba(2,6,23,.5)); }
+        .stage-selected-card span,.tune-selected-ride span { color:#94a3b8; font-size:.61rem; font-weight:900; letter-spacing:1px; }
+        .stage-selected-card strong,.tune-selected-ride strong { color:#fde68a; font-size:.78rem; }
+        .garage-bottom-nav {
+            position:fixed; z-index:55; left:50%; bottom:max(8px,env(safe-area-inset-bottom));
+            transform:translateX(-50%); width:min(760px,calc(100vw - 18px)); min-height:62px;
+            display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:4px;
+            padding:6px; border-radius:16px; border:1px solid rgba(251,191,36,.48);
+            background:linear-gradient(180deg,rgba(22,23,29,.98),rgba(4,5,9,.98));
+            box-shadow:0 12px 35px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.06);
+            backdrop-filter:blur(14px); pointer-events:auto;
+        }
+        .garage-bottom-nav button { min-width:0; border-radius:10px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; color:#aeb6c2; background:transparent; border:1px solid transparent; cursor:pointer; }
+        .garage-bottom-nav button span { font-size:1.12rem; line-height:1; }
+        .garage-bottom-nav button small { font-size:clamp(.5rem,1.8vw,.64rem); font-weight:900; letter-spacing:.6px; }
+        .garage-bottom-nav button.active { background:linear-gradient(180deg,rgba(245,158,11,.26),rgba(120,53,15,.2)); border-color:rgba(251,191,36,.55); color:#fde68a; }
+        .garage-bottom-nav button.start-tab { background:linear-gradient(180deg,#65c93b,#258a21); border-color:#a3e635; color:#f7fee7; box-shadow:inset 0 1px 0 rgba(255,255,255,.25); }
+        .boost-shop-card { display:grid; grid-template-columns:minmax(90px, .38fr) 1fr; gap:14px; padding:16px; border-radius:16px; border:1px solid rgba(56,189,248,.32); background:radial-gradient(circle at 15% 50%,rgba(14,165,233,.2),transparent 48%),linear-gradient(140deg,rgba(15,23,42,.95),rgba(3,7,18,.98)); }
+        .boost-shop-art { display:grid; place-items:center; min-height:175px; border-radius:13px; background:linear-gradient(145deg,rgba(56,189,248,.2),rgba(30,64,175,.12)); border:1px solid rgba(125,211,252,.25); font-size:clamp(3rem,10vw,5rem); text-shadow:0 0 28px rgba(56,189,248,.6); }
+        .boost-shop-copy h3 { margin:3px 0 6px; color:#f8fafc; font-size:1.15rem; font-weight:900; letter-spacing:1px; }
+        .boost-shop-copy p { color:#aebccc; font-size:.72rem; line-height:1.5; margin:0 0 12px; }
+        .boost-shop-level,.boost-shop-cost { display:flex; justify-content:space-between; align-items:center; gap:8px; color:#94a3b8; font-size:.65rem; margin-top:8px; }
+        .boost-shop-level strong { color:#e0f2fe; font-size:.78rem; }
+        .boost-shop-cost span:first-child { color:#7dd3fc; font-size:.78rem; font-weight:900; }
+        .boost-buy-button { width:100%; margin-top:13px; padding:11px 14px; border-radius:11px; border:1px solid #7dd3fc; background:linear-gradient(180deg,#0ea5e9,#1d4ed8); color:white; font-size:.72rem; font-weight:900; letter-spacing:.7px; cursor:pointer; }
+        .boost-buy-button:disabled { opacity:.45; cursor:default; }
+        .shop-footnote { color:#8492a6; font-size:.62rem; text-align:center; padding:12px 4px 2px; }
+        @media (max-width:700px) {
+            #garage-ui { padding:9px 9px 86px; gap:9px; }
+            .garage-header { align-items:flex-start; }
+            .brand-title { font-size:clamp(1.12rem,5vw,1.65rem); }
+            .brand-sub { font-size:.56rem; }
+            .currency-bar { gap:4px; }
+            .currency-bar .curr-pill { padding:5px 8px; font-size:.68rem; }
+            .garage-tab-page { padding:10px; border-radius:13px; }
+            .garage-preview-stage { height:clamp(155px,48vw,220px); }
+            .vehicle-strip { grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
+            .map-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
+            .map-card { padding:8px; }
+            .garage-bottom-nav { min-height:58px; padding:5px; }
+            .garage-bottom-nav button span { font-size:1.05rem; }
+            .boost-shop-card { grid-template-columns:1fr; }
+            .boost-shop-art { min-height:95px; }
+        }
+        @media (min-width:701px) and (max-width:1100px) {
+            .garage-tabs-workspace { width:min(920px,100%); }
+            .garage-tab-page { padding:14px; }
+        }
         .hill-race-icon {
             min-width:38px !important; width:38px; height:36px; padding:4px !important;
             border-color:rgba(56,189,248,.5) !important; font-size:1rem;
@@ -798,42 +860,75 @@
             </div>
         </div>
 
-        <div class="garage-grid">
-            <!-- Left: Vehicle Preview + 7 Vehicles -->
-            <div class="glass-panel">
-                <div class="panel-title">
-                    <span>GARAGE • 10 VEHICLES</span>
-                    <span id="veh-tag-badge" style="color:#38bdf8;">SPORTS</span>
+        <div class="garage-tabs-workspace">
+            <section id="garage-tab-vehicle" class="garage-tab-page glass-panel">
+                <div class="garage-section-heading">
+                    <div><span class="garage-kicker">YOUR COLLECTION</span><h2 class="garage-section-title ff-font">VEHICLE</h2></div>
+                    <span id="veh-tag-badge" class="garage-tag-badge">SPORTS</span>
                 </div>
-                <div class="preview-stage">
+                <div class="preview-stage garage-preview-stage">
                     <canvas id="preview-canvas"></canvas>
                     <div class="preview-name-tag ff-font" id="prev-name">FF Cobra Sports</div>
                     <div class="preview-desc-tag" id="prev-desc">Black & Red Convertible • Fast Speed & Nitro</div>
                 </div>
-                <button type="button" id="vehicle-picker-trigger" class="garage-picker-button" onclick="toggleGaragePicker('vehicle')" aria-expanded="false"><span class="picker-icon">🚘</span><span class="picker-copy"><strong>CHOOSE YOUR RIDE</strong><small id="vehicle-picker-name">FF Cobra Sports</small></span><span class="picker-arrow">▼</span></button><div id="vehicle-picker-panel" class="picker-panel" style="display:none;"><div class="picker-panel-heading">ALL RIDES • CARS &amp; BIKE</div><div class="vehicle-strip" id="vehicle-strip"></div></div>
+                <div class="garage-list-heading"><strong>SELECT YOUR RIDE</strong><span>Cars • Bike • Trucks</span></div>
+                <div class="vehicle-strip" id="vehicle-strip"></div>
                 <div class="stats-mini-grid">
                     <div class="stat-row"><span>SPEED</span><div class="stat-track"><div class="stat-fill" id="st-speed"></div></div></div>
                     <div class="stat-row"><span>TORQUE</span><div class="stat-track"><div class="stat-fill" id="st-torque"></div></div></div>
                     <div class="stat-row"><span>SUSP.</span><div class="stat-track"><div class="stat-fill" id="st-susp"></div></div></div>
                     <div class="stat-row"><span>FUEL</span><div class="stat-track"><div class="stat-fill" id="st-fuel"></div></div></div>
                 </div>
-            </div>
+            </section>
 
-            <!-- Right: Maps, Mode & Upgrades -->
-            <div class="glass-panel">
-                <button type="button" id="map-picker-trigger" class="garage-picker-button road-picker-button" onclick="toggleGaragePicker('map')" aria-expanded="false"><span class="picker-icon">🛣️</span><span class="picker-copy"><strong>CHOOSE YOUR ROAD</strong><small id="map-picker-name">BERMUDA HILLS</small></span><span class="picker-arrow">▼</span></button><div id="map-picker-panel" class="picker-panel" style="display:none;"><div class="picker-panel-heading">ALL 11 ROADS • TAP TO SELECT</div><div class="map-grid" id="map-grid"></div></div>
+            <section id="garage-tab-stage" class="garage-tab-page glass-panel" style="display:none;">
+                <div class="garage-section-heading">
+                    <div><span class="garage-kicker">CHOOSE YOUR TERRAIN</span><h2 class="garage-section-title ff-font">STAGE</h2></div>
+                    <span class="garage-tag-badge">11 ROADS</span>
+                </div>
+                <div class="stage-selected-card">
+                    <span>SELECTED ROAD</span>
+                    <strong id="stage-selected-map">BERMUDA HILLS</strong>
+                </div>
+                <div class="map-grid" id="map-grid"></div>
+            </section>
 
-                <div class="panel-title" style="margin-top:4px;"><span>VEHICLE UPGRADES (LV.1 - LV.5)</span></div>
+            <section id="garage-tab-tune" class="garage-tab-page glass-panel" style="display:none;">
+                <div class="garage-section-heading">
+                    <div><span class="garage-kicker">MAKE YOUR RIDE STRONGER</span><h2 class="garage-section-title ff-font">TUNE</h2></div>
+                    <span class="garage-tag-badge">LV.1 - LV.5</span>
+                </div>
+                <div class="tune-selected-ride"><span>UPGRADING</span><strong id="tune-vehicle-name">FF Cobra Sports</strong></div>
                 <div class="upgrade-grid" id="upgrade-grid"></div>
-            </div>
+            </section>
+
+            <section id="garage-tab-shop" class="garage-tab-page glass-panel" style="display:none;">
+                <div class="garage-section-heading">
+                    <div><span class="garage-kicker">POWER UP YOUR RIDE</span><h2 class="garage-section-title ff-font">SHOP</h2></div>
+                    <span class="garage-tag-badge">DIAMOND STORE</span>
+                </div>
+                <div class="boost-shop-card">
+                    <div class="boost-shop-art">⚡</div>
+                    <div class="boost-shop-copy">
+                        <span class="garage-kicker">PERFORMANCE POWER</span>
+                        <h3 class="ff-font">BOOST POWER</h3>
+                        <p>Increase boost capacity and acceleration power. Use the centre BOOST dial while racing.</p>
+                        <div class="boost-shop-level">POWER LEVEL <strong id="boost-power-level">1 / 5</strong></div>
+                        <div class="boost-shop-cost"><span>💎 <strong id="boost-power-cost">10</strong> Diamonds</span><span id="boost-power-next">Next upgrade</span></div>
+                        <button type="button" id="boost-power-buy" class="boost-buy-button" onclick="buyBoostPower()">BUY BOOST POWER</button>
+                    </div>
+                </div>
+                <div class="shop-footnote">Earn diamonds during races, then return here to upgrade your Boost Power.</div>
+            </section>
         </div>
 
-        <div class="garage-footer">
-            <div class="controls-tip">
-                <strong>Controls:</strong> Mobile Pedals (Gas/Brake/Nitro) • PC: <b>→/D</b> Gas/Backflip, <b>←/A</b> Brake/Frontflip, <b>Space/Shift</b> Nitro, <b>R</b> Restart
-            </div>
-            <button class="play-btn ff-font" onclick="startRun()">BOOYAH RACE!</button>
-        </div>
+        <nav class="garage-bottom-nav" id="garage-bottom-nav" aria-label="Garage navigation">
+            <button type="button" data-garage-tab="shop" onclick="showGarageTab('shop')"><span>🛒</span><small>SHOP</small></button>
+            <button type="button" data-garage-tab="stage" onclick="showGarageTab('stage')"><span>🛣️</span><small>STAGE</small></button>
+            <button type="button" data-garage-tab="vehicle" class="active" onclick="showGarageTab('vehicle')"><span>🚘</span><small>VEHICLE</small></button>
+            <button type="button" data-garage-tab="tune" onclick="showGarageTab('tune')"><span>🔧</span><small>TUNE</small></button>
+            <button type="button" class="start-tab" onclick="startRun()"><span>▶</span><small>START</small></button>
+        </nav>
     </div>
 
     <!-- =========================================
