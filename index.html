@@ -5231,8 +5231,13 @@
       dmPeerIsOnline = presences.some(item => item && item.user_id === dmSelectedUser.id);
       const label = document.getElementById("dm-peer-presence");
       if (label) {
-        label.textContent = dmPeerIsOnline ? "● Online now" : "○ Offline";
-        label.className = dmPeerIsOnline ? "text-emerald-300" : "text-zinc-400";
+        if (dmPeerBlocked) {
+          label.textContent = dmPeerBlockMine ? "You blocked this contact" : "This contact blocked you";
+          label.className = "text-rose-300";
+        } else {
+          label.textContent = dmPeerIsOnline ? "● Online now" : "○ Offline";
+          label.className = dmPeerIsOnline ? "text-emerald-300" : "text-zinc-400";
+        }
       }
     }
 
