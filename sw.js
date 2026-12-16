@@ -1,4 +1,4 @@
-const SW_VERSION = "rga-pwa-v1";
+const SW_VERSION = "rga-pwa-v2";
 const APP_CACHE = SW_VERSION + "-app";
 const RUNTIME_CACHE = SW_VERSION + "-runtime";
 const baseUrl = new URL("./", self.location.href);
@@ -82,4 +82,19 @@ self.addEventListener("fetch", event => {
       }
     })());
   }
+});
+
+self.addEventListener("notificationclick", event => {
+  event.notification.close();
+  const targetUrl = event.notification.data?.url || new URL("./", self.location.href).href;
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const client of windows) {
+      if (client.url.startsWith(self.location.origin) && "focus" in client) {
+        await client.focus();
+        return;
+      }
+    }
+    if (self.clients.openWindow) await self.clients.openWindow(targetUrl);
+  })());
 });
