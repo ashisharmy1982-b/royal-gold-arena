@@ -185,6 +185,20 @@
             color: #cbd5e1;
         }
 
+        .garage-picker-button{width:100%;display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:13px;border:1px solid rgba(251,191,36,.42);background:linear-gradient(135deg,rgba(120,75,12,.28),rgba(2,6,23,.88));color:#fef3c7;text-align:left;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 8px 18px rgba(0,0,0,.22);margin:8px 0 6px}
+        .garage-picker-button:active{transform:scale(.99)}
+        .picker-icon{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:rgba(245,158,11,.13);border:1px solid rgba(251,191,36,.32);font-size:1.35rem;flex:0 0 auto}
+        .picker-copy{min-width:0;flex:1;display:flex;flex-direction:column;gap:3px}
+        .picker-copy strong{font-size:.67rem;letter-spacing:1.2px;color:#fbbf24}
+        .picker-copy small{font-size:.78rem;font-weight:800;color:#f8fafc;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+        .picker-arrow{color:#fbbf24;font-size:.75rem;transition:transform .18s ease}
+        .garage-picker-button[aria-expanded="true"] .picker-arrow{transform:rotate(180deg)}
+        .picker-panel{border:1px solid rgba(251,191,36,.2);border-radius:13px;padding:9px;margin-bottom:10px;background:rgba(2,6,23,.42);animation:pickerReveal .18s ease-out}
+        @keyframes pickerReveal{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
+        .picker-panel-heading{font-size:.59rem;color:#fbbf24;font-weight:900;letter-spacing:1.3px;margin:0 0 8px 2px}
+        .fuel-value{min-width:31px;color:#fde68a;font-size:.58rem;font-weight:900;text-align:right}
+        .road-picker-button .picker-icon{background:rgba(34,197,94,.12);border-color:rgba(74,222,128,.28)}
+
         /* Vehicle Cards Carousel */
         .vehicle-strip {
             display: grid;
@@ -731,7 +745,7 @@
         <div class="garage-header">
             <div>
                 <div class="brand-title ff-font">FF HILL CLIMB: BOOYAH RACING</div>
-                <div class="brand-sub">10 Cars • 10 Battle Roads • Hill Physics • Nitro Boost</div>
+                <div class="brand-sub">10+ Rides • 11 Roads • Hill Physics • Nitro Boost</div>
             </div>
             <div class="currency-bar">
                 <button class="hud-icon-btn" onclick="exitToArena()" title="Back to Royal Arena">🏛️ ARENA</button>
@@ -773,7 +787,7 @@
                     <div class="preview-name-tag ff-font" id="prev-name">FF Cobra Sports</div>
                     <div class="preview-desc-tag" id="prev-desc">Black & Red Convertible • Fast Speed & Nitro</div>
                 </div>
-                <div class="vehicle-strip" id="vehicle-strip"></div>
+                <button type="button" id="vehicle-picker-trigger" class="garage-picker-button" onclick="toggleGaragePicker('vehicle')" aria-expanded="false"><span class="picker-icon">🚘</span><span class="picker-copy"><strong>CHOOSE YOUR RIDE</strong><small id="vehicle-picker-name">FF Cobra Sports</small></span><span class="picker-arrow">▼</span></button><div id="vehicle-picker-panel" class="picker-panel hidden"><div class="picker-panel-heading">ALL RIDES • CARS &amp; BIKE</div><div class="vehicle-strip" id="vehicle-strip"></div></div>
                 <div class="stats-mini-grid">
                     <div class="stat-row"><span>SPEED</span><div class="stat-track"><div class="stat-fill" id="st-speed"></div></div></div>
                     <div class="stat-row"><span>TORQUE</span><div class="stat-track"><div class="stat-fill" id="st-torque"></div></div></div>
@@ -784,8 +798,7 @@
 
             <!-- Right: Maps, Mode & Upgrades -->
             <div class="glass-panel">
-                <div class="panel-title"><span>10 ROADS • COIN UNLOCKS & MODE</span></div>
-                <div class="map-grid" id="map-grid"></div>
+                <button type="button" id="map-picker-trigger" class="garage-picker-button road-picker-button" onclick="toggleGaragePicker('map')" aria-expanded="false"><span class="picker-icon">🛣️</span><span class="picker-copy"><strong>CHOOSE YOUR ROAD</strong><small id="map-picker-name">BERMUDA HILLS</small></span><span class="picker-arrow">▼</span></button><div id="map-picker-panel" class="picker-panel hidden"><div class="picker-panel-heading">ALL 11 ROADS • TAP TO SELECT</div><div class="map-grid" id="map-grid"></div></div>
 
                 <div class="mode-toggle-row">
                     <button class="mode-pill active-classic ff-font" id="mode-classic" onclick="setGameMode('classic')">🏁 CLASSIC MODE</button>
@@ -817,6 +830,7 @@
                 <div class="gauge-row">
                     <span class="gauge-icon">⛽</span>
                     <div class="gauge-bar" id="fuel-bar"><div class="gauge-fill" id="fuel-fill"></div></div>
+                    <span id="hud-fuel-value" class="fuel-value">100%</span>
                 </div>
                 <div class="gauge-row">
                     <span class="gauge-icon">🔥</span>
@@ -923,6 +937,10 @@
                 saveData.unlockedMaps = Array.isArray(saveData.unlockedMaps) ? saveData.unlockedMaps : ['bermuda'];
             }
         } catch (e) {}
+
+        // Dirt bike and Highway road are starter choices for every saved player.
+        if (!saveData.unlockedVehicles.includes('shirou')) saveData.unlockedVehicles.push('shirou');
+        if (!saveData.unlockedMaps.includes('highway')) saveData.unlockedMaps.push('highway');
 
         let rgaParentConnected = false;
         const rgaParentRequests = new Map();
@@ -1144,6 +1162,8 @@
                     saveData.unlockedMaps = Array.isArray(saveData.unlockedMaps) ? saveData.unlockedMaps : ['bermuda'];
                     if (!saveData.unlockedVehicles.includes('cobra')) saveData.unlockedVehicles.unshift('cobra');
                     if (!saveData.unlockedMaps.includes('bermuda')) saveData.unlockedMaps.unshift('bermuda');
+                    if (!saveData.unlockedVehicles.includes('shirou')) saveData.unlockedVehicles.push('shirou');
+                    if (!saveData.unlockedMaps.includes('highway')) saveData.unlockedMaps.push('highway');
                     const savedCar = Number(msg.gameData.selectedVehicleIdx);
                     const savedMap = Number(msg.gameData.selectedMapIdx);
                     if (Number.isInteger(savedCar) && savedCar >= 0 && savedCar < VEHICLES.length && saveData.unlockedVehicles.includes(VEHICLES[savedCar].id)) selectedVehicleIdx = savedCar;
@@ -1187,11 +1207,13 @@
                 suspRest: 24,
                 suspStiff: 170,
                 suspDamp: 16,
-                maxSpeed: 840,
-                torque: 960,
+                maxSpeed: 930,
+                torque: 980,
                 airPitch: 6.2,
                 grip: 1.05,
-                fuelCap: 100,
+                fuelCap: 105,
+                accelMult: 1.08,
+                fuelUse: 1.02,
                 downforce: 0.14,
                 engineType: 'turbo',
                 stats: { speed: 92, torque: 84, susp: 72, fuel: 76 }
@@ -1207,19 +1229,20 @@
                 suspRest: 38,
                 suspStiff: 155,
                 suspDamp: 14,
-                maxSpeed: 690,
-                torque: 1080,
+                maxSpeed: 650,
+                torque: 1240,
                 airPitch: 5.5,
                 grip: 1.25,
-                fuelCap: 115,
+                fuelCap: 135,
+                accelMult: 1.12,
+                fuelUse: 1.42,
                 downforce: 0.05,
                 engineType: 'v8',
                 stats: { speed: 74, torque: 96, susp: 98, fuel: 88 }
             },
             {
                 id: 'shirou',
-                unlockCost: 10000,
-                name: 'FF Shirou Bike',
+                name: 'FF Dirt Bike',
                 tag: 'STUNT BIKE',
                 desc: 'Matte Black & Neon Green • Crazy Flip Agility',
                 wheelBase: 72,
@@ -1227,11 +1250,13 @@
                 suspRest: 26,
                 suspStiff: 165,
                 suspDamp: 14,
-                maxSpeed: 800,
-                torque: 1020,
+                maxSpeed: 1030,
+                torque: 900,
                 airPitch: 8.6,
                 grip: 1.08,
-                fuelCap: 92,
+                fuelCap: 76,
+                accelMult: 1.24,
+                fuelUse: 0.76,
                 downforce: 0.04,
                 engineType: 'bike',
                 stats: { speed: 86, torque: 90, susp: 88, fuel: 70 }
@@ -1247,11 +1272,13 @@
                 suspRest: 30,
                 suspStiff: 160,
                 suspDamp: 15,
-                maxSpeed: 710,
-                torque: 980,
+                maxSpeed: 760,
+                torque: 1120,
                 airPitch: 5.8,
                 grip: 1.18,
-                fuelCap: 112,
+                fuelCap: 118,
+                accelMult: 1.06,
+                fuelUse: 1.08,
                 downforce: 0.06,
                 engineType: 'jeep',
                 stats: { speed: 76, torque: 88, susp: 86, fuel: 86 }
@@ -1267,11 +1294,13 @@
                 suspRest: 28,
                 suspStiff: 168,
                 suspDamp: 16,
-                maxSpeed: 740,
-                torque: 940,
+                maxSpeed: 800,
+                torque: 1080,
                 airPitch: 5.2,
                 grip: 1.14,
-                fuelCap: 135,
+                fuelCap: 138,
+                accelMult: 0.96,
+                fuelUse: 0.94,
                 downforce: 0.07,
                 engineType: 'jeep',
                 stats: { speed: 78, torque: 82, susp: 84, fuel: 100 }
@@ -1287,11 +1316,13 @@
                 suspRest: 19,
                 suspStiff: 215,
                 suspDamp: 20,
-                maxSpeed: 980,
-                torque: 1120,
+                maxSpeed: 1320,
+                torque: 1280,
                 airPitch: 5.8,
                 grip: 1.32,
-                fuelCap: 95,
+                fuelCap: 88,
+                accelMult: 1.34,
+                fuelUse: 1.68,
                 downforce: 0.32,
                 engineType: 'f1',
                 stats: { speed: 100, torque: 98, susp: 68, fuel: 74 }
@@ -1307,11 +1338,13 @@
                 suspRest: 22,
                 suspStiff: 195,
                 suspDamp: 18,
-                maxSpeed: 930,
-                torque: 1090,
+                maxSpeed: 1200,
+                torque: 1200,
                 airPitch: 6.4,
                 grip: 1.26,
-                fuelCap: 102,
+                fuelCap: 98,
+                accelMult: 1.25,
+                fuelUse: 1.46,
                 downforce: 0.24,
                 engineType: 'turbo',
                 stats: { speed: 96, torque: 95, susp: 76, fuel: 80 }
@@ -1319,22 +1352,28 @@
             {
                 id: 'buggy', unlockCost: 35000, name: 'FF Desert Buggy', tag: 'RALLY BUGGY',
                 desc: 'Open Roll Cage • Big Off-Road Tires', wheelBase: 92, wheelRadius: 27,
-                suspRest: 34, suspStiff: 152, suspDamp: 13, maxSpeed: 770, torque: 1060,
-                airPitch: 7.1, grip: 1.22, fuelCap: 108, downforce: 0.03, engineType: 'v8',
+                suspRest: 34, suspStiff: 152, suspDamp: 13, maxSpeed: 890, torque: 1160,
+                airPitch: 7.1, grip: 1.22, fuelCap: 110,
+                accelMult: 1.14,
+                fuelUse: 1.12, downforce: 0.03, engineType: 'v8',
                 stats: { speed: 82, torque: 94, susp: 96, fuel: 82 }
             },
             {
                 id: 'armored', unlockCost: 40000, name: 'FF Armored 4x4', tag: 'ARMORED',
                 desc: 'Heavy Tactical Truck • Strong Suspension', wheelBase: 104, wheelRadius: 27,
-                suspRest: 36, suspStiff: 178, suspDamp: 17, maxSpeed: 660, torque: 1160,
-                airPitch: 4.8, grip: 1.3, fuelCap: 142, downforce: 0.08, engineType: 'jeep',
+                suspRest: 36, suspStiff: 178, suspDamp: 17, maxSpeed: 625, torque: 1340,
+                airPitch: 4.8, grip: 1.3, fuelCap: 150,
+                accelMult: 0.88,
+                fuelUse: 1.52, downforce: 0.08, engineType: 'jeep',
                 stats: { speed: 68, torque: 100, susp: 100, fuel: 98 }
             },
             {
                 id: 'muscle', unlockCost: 45000, name: 'FF Night Muscle', tag: 'STREET MUSCLE',
                 desc: 'Black & Crimson Street Racer • Turbo Power', wheelBase: 96, wheelRadius: 22,
-                suspRest: 24, suspStiff: 188, suspDamp: 18, maxSpeed: 900, torque: 1140,
-                airPitch: 5.9, grip: 1.2, fuelCap: 104, downforce: 0.2, engineType: 'turbo',
+                suspRest: 24, suspStiff: 188, suspDamp: 18, maxSpeed: 1130, torque: 1250,
+                airPitch: 5.9, grip: 1.2, fuelCap: 102,
+                accelMult: 1.18,
+                fuelUse: 1.43, downforce: 0.2, engineType: 'turbo',
                 stats: { speed: 94, torque: 99, susp: 74, fuel: 82 }
             }
         ];
@@ -1438,6 +1477,12 @@
                 skyTop: '#78350f', skyMid: '#b45309', skyBot: '#fde68a', topColor: '#a16207', topStroke: '#fbbf24',
                 soilTop: '#713f12', soilBot: '#292524', particleColor: '#d97706', gripMult: 0.88, gravity: 950, night: false,
                 cardBg: 'linear-gradient(135deg, #92400e, #fbbf24)'
+            },
+            {
+                id: 'highway', name: 'HIGHWAY RUN', sub: 'Smooth Asphalt • High-Speed Sprint',
+                skyTop: '#0f172a', skyMid: '#475569', skyBot: '#94a3b8', topColor: '#30343b', topStroke: '#f8fafc',
+                soilTop: '#20252b', soilBot: '#111827', particleColor: '#cbd5e1', gripMult: 1.28, gravity: 920, night: false,
+                cardBg: 'linear-gradient(135deg, #111827, #64748b)'
             }
         ];
 
@@ -1647,9 +1692,11 @@
         // 3. PROCEDURAL TERRAIN & TRACK OBJECTS
         // ============================================================
         function getTerrainY(x, mapId) {
-            // A perfectly flat start pad must blend into every road without a vertical
-            // step. Previously several maps started 34–60 px above the pad at x=160,
-            // creating a wall/gap that trapped the car and made the road look broken.
+            if (mapId === 'highway') {
+                if (x < 160) return 380;
+                const d = x - 160;
+                return 380 + Math.sin(d * 0.0028) * 4 + Math.sin(d * 0.007) * 1.2;
+            }
             if (x < 160) return 380;
             const d = (x - 160) / 100;
             const diff = Math.min(2.3, 1 + d * 0.015);
@@ -2224,6 +2271,21 @@
         // ============================================================
         // 5. GARAGE UI SETUP & LIVE CANVAS THUMBNAILS
         // ============================================================
+        function toggleGaragePicker(kind) {
+            const isVehicle = kind === 'vehicle';
+            const panel = document.getElementById(isVehicle ? 'vehicle-picker-panel' : 'map-picker-panel');
+            const trigger = document.getElementById(isVehicle ? 'vehicle-picker-trigger' : 'map-picker-trigger');
+            if (!panel || !trigger) return;
+            const willOpen = panel.classList.contains('hidden');
+            panel.classList.toggle('hidden', !willOpen);
+            trigger.setAttribute('aria-expanded', String(willOpen));
+        }
+        function closeGaragePicker(kind) {
+            const isVehicle = kind === 'vehicle';
+            document.getElementById(isVehicle ? 'vehicle-picker-panel' : 'map-picker-panel')?.classList.add('hidden');
+            document.getElementById(isVehicle ? 'vehicle-picker-trigger' : 'map-picker-trigger')?.setAttribute('aria-expanded', 'false');
+        }
+
         function buildGarageUI() {
             // Vehicle Strip
             const strip = document.getElementById('vehicle-strip');
@@ -2279,6 +2341,7 @@
             if (!vehicle) return;
             if (!saveData.unlockedVehicles.includes(vehicle.id)) { unlockGarageItem('vehicle', idx); return; }
             selectedVehicleIdx = idx;
+            closeGaragePicker('vehicle');
             document.querySelectorAll('.veh-thumb').forEach((el, i) => el.classList.toggle('active', i === idx));
             refreshGarageState();
         }
@@ -2289,6 +2352,7 @@
             if (!map) return;
             if (!saveData.unlockedMaps.includes(map.id)) { unlockGarageItem('map', idx); return; }
             selectedMapIdx = idx;
+            closeGaragePicker('map');
             document.querySelectorAll('.map-card').forEach((el, i) => el.classList.toggle('active', i === idx));
             refreshGarageState();
         }
@@ -2366,7 +2430,11 @@
 
             document.getElementById('veh-tag-badge').textContent = v.tag;
             document.getElementById('prev-name').textContent = v.name;
-            document.getElementById('prev-desc').textContent = v.desc;
+            document.getElementById('prev-desc').textContent = v.desc + ' • TOP ' + Math.round(v.maxSpeed * 0.22) + ' KM/H';
+            const vehiclePickerName = document.getElementById('vehicle-picker-name');
+            const mapPickerName = document.getElementById('map-picker-name');
+            if (vehiclePickerName) vehiclePickerName.textContent = v.name + ' • ' + Math.round(v.maxSpeed * 0.22) + ' km/h';
+            if (mapPickerName) mapPickerName.textContent = m.name;
 
             const upg = saveData.upgrades;
             document.getElementById('st-speed').style.width = `${Math.min(100, v.stats.speed + (upg.engine - 1) * 4)}%`;
@@ -3032,10 +3100,23 @@
                 if (x === leftX) ctx.moveTo(x, ty);
                 else ctx.lineTo(x, ty);
             }
-            ctx.strokeStyle = m.topColor;
-            ctx.lineWidth = 14;
-            ctx.lineCap = 'round';
-            ctx.stroke();
+            if (m.id === 'highway') {
+                ctx.save();
+                ctx.beginPath();
+                for (let x = leftX; x <= rightX; x += 14) { const y = getTerrainY(x,m.id)+18; if(x===leftX)ctx.moveTo(x,y);else ctx.lineTo(x,y); }
+                ctx.strokeStyle = '#272b32'; ctx.lineWidth = 36; ctx.lineCap = 'round'; ctx.stroke();
+                for (const offset of [2,31]) {
+                    ctx.beginPath();
+                    for (let x=leftX;x<=rightX;x+=14){const y=getTerrainY(x,m.id)+offset;if(x===leftX)ctx.moveTo(x,y);else ctx.lineTo(x,y);}
+                    ctx.strokeStyle=offset===2?'#facc15':'#d1d5db';ctx.lineWidth=2.5;ctx.setLineDash([]);ctx.stroke();
+                }
+                ctx.beginPath();
+                for(let x=leftX;x<=rightX;x+=14){const y=getTerrainY(x,m.id)+9;if(x===leftX)ctx.moveTo(x,y);else ctx.lineTo(x,y);}
+                ctx.strokeStyle='rgba(248,250,252,.9)';ctx.lineWidth=3;ctx.setLineDash([34,28]);ctx.lineDashOffset=-(cam.x%62);ctx.stroke();
+                ctx.setLineDash([]);ctx.restore();
+            } else {
+                ctx.strokeStyle = m.topColor; ctx.lineWidth = 14; ctx.lineCap = 'round'; ctx.stroke();
+            }
 
             // Race Circuit Red & White Curbs
             if (m.id === 'circuit') {
