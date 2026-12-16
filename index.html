@@ -96,6 +96,21 @@
     .dm-message-peer { background: linear-gradient(145deg, rgba(31,28,22,0.98), rgba(17,17,19,0.98)); border: 1px solid rgba(245,200,76,0.17); box-shadow: 0 5px 18px rgba(0,0,0,0.2); }
     .dm-quick-actions { background: rgba(14,12,9,0.97); border: 1px solid rgba(245,200,76,0.5); box-shadow: 0 10px 28px rgba(0,0,0,0.62), 0 0 16px rgba(210,160,48,0.12); backdrop-filter: blur(16px); }
     .dm-quick-actions button { touch-action: manipulation; }
+    .dm-theme-option { display:flex; flex-direction:column; align-items:center; gap:3px; min-width:0; color:#cbd5e1; font-size:9px; }
+    .dm-theme-option span { display:block; width:32px; height:32px; border-radius:50%; border:2px solid rgba(255,255,255,.45); box-shadow:0 2px 8px rgba(0,0,0,.35); }
+    .dm-theme-option.active span { outline:2px solid #fbbf24; outline-offset:2px; }
+    #dm-thread-panel[data-chat-theme="midnight"],#dm-group-thread-panel[data-chat-theme="midnight"] { background:radial-gradient(circle at 50% 0%,rgba(71,85,105,.22),transparent 45%),linear-gradient(180deg,#0f172a,#020617 85%); border-color:rgba(148,163,184,.38); }
+    #dm-thread-panel[data-chat-theme="emerald"],#dm-group-thread-panel[data-chat-theme="emerald"] { background:radial-gradient(circle at 50% 0%,rgba(16,185,129,.2),transparent 45%),linear-gradient(180deg,#052e23,#02150f 85%); border-color:rgba(52,211,153,.35); }
+    #dm-thread-panel[data-chat-theme="rose"],#dm-group-thread-panel[data-chat-theme="rose"] { background:radial-gradient(circle at 50% 0%,rgba(225,29,72,.18),transparent 45%),linear-gradient(180deg,#3b0a1c,#16030a 85%); border-color:rgba(251,113,133,.35); }
+    #dm-thread-panel[data-chat-theme="ocean"],#dm-group-thread-panel[data-chat-theme="ocean"] { background:radial-gradient(circle at 50% 0%,rgba(14,165,233,.19),transparent 45%),linear-gradient(180deg,#082f49,#03101e 85%); border-color:rgba(56,189,248,.35); }
+    #dm-thread-panel[data-chat-theme="sunset"],#dm-group-thread-panel[data-chat-theme="sunset"] { background:radial-gradient(circle at 50% 0%,rgba(234,88,12,.2),transparent 45%),linear-gradient(180deg,#431407,#190703 85%); border-color:rgba(251,146,60,.38); }
+    #dm-thread-panel[data-chat-theme="whatsapp"],#dm-group-thread-panel[data-chat-theme="whatsapp"] { background:radial-gradient(circle at 50% 0%,rgba(22,163,74,.16),transparent 45%),linear-gradient(180deg,#062e24,#02150f 85%); border-color:rgba(74,222,128,.32); }
+    #dm-thread-panel[data-chat-theme="midnight"] .dm-message-own { background:linear-gradient(145deg,#334155,#172033); border-color:rgba(148,163,184,.5); }
+    #dm-thread-panel[data-chat-theme="emerald"] .dm-message-own { background:linear-gradient(145deg,#166534,#052e23); border-color:rgba(74,222,128,.45); }
+    #dm-thread-panel[data-chat-theme="rose"] .dm-message-own { background:linear-gradient(145deg,#9f1239,#4c0519); border-color:rgba(251,113,133,.4); }
+    #dm-thread-panel[data-chat-theme="ocean"] .dm-message-own { background:linear-gradient(145deg,#0369a1,#082f49); border-color:rgba(125,211,252,.42); }
+    #dm-thread-panel[data-chat-theme="sunset"] .dm-message-own { background:linear-gradient(145deg,#c2410c,#431407); border-color:rgba(253,186,116,.4); }
+    #dm-thread-panel[data-chat-theme="whatsapp"] .dm-message-own { background:linear-gradient(145deg,#166534,#064e3b); border-color:rgba(74,222,128,.42); }
     .xo-cell {
       aspect-ratio: 1 / 1;
       min-width: 0;
@@ -688,11 +703,17 @@
             <div><div class="text-sm font-bold text-amber-100">Your Chats</div><div class="text-[10px] text-zinc-500 mt-0.5">Har person ki alag private conversation</div></div>
             <div class="flex items-center gap-1.5">
               <button onclick="loadDmInbox()" class="vip-pill rounded-lg px-2.5 py-2 text-[10px] text-amber-200" title="Refresh chats">↻</button>
-              <button onclick="openDmContacts()" class="gold-btn rounded-lg px-3 py-2 text-[10px] font-bold">＋ New Chat</button>
+              <button onclick="openDmContacts()" class="vip-pill rounded-lg px-3 py-2 text-[10px] font-bold">＋ Chat</button>
+              <button onclick="openDmGroupCreate()" class="gold-btn rounded-lg px-3 py-2 text-[10px] font-bold">＋ Group</button>
             </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="dm-personal-tab" type="button" onclick="showDmPersonalList()" class="vip-pill rounded-lg py-2 text-[10px] font-extrabold text-amber-100 border border-amber-300/50 bg-amber-300/10">PERSONAL CHATS</button>
+            <button id="dm-groups-tab" type="button" onclick="showDmGroupList()" class="vip-pill rounded-lg py-2 text-[10px] font-extrabold text-zinc-400">GROUP CHATS</button>
           </div>
           <input id="dm-inbox-search" type="search" oninput="filterDmInbox()" placeholder="Search your chats..." class="w-full bg-zinc-950 border border-amber-400/30 rounded-xl px-3 py-2.5 text-xs text-white outline-none focus:border-amber-400" />
           <div id="dm-inbox-list" class="flex-1 min-h-0 space-y-1 overflow-y-auto text-xs text-zinc-500">Loading chats...</div>
+          <div id="dm-groups-list" class="hidden flex-1 min-h-0 space-y-1 overflow-y-auto text-xs text-zinc-500">Your groups will appear here.</div>
         </div>
       </div>
       <div id="dm-people-panel" class="hidden flex-1 min-h-0 space-y-3">
@@ -712,9 +733,22 @@
         <div class="flex items-center justify-between gap-2 border-b border-amber-400/15 pb-2 shrink-0">
           <div class="flex items-center gap-2 min-w-0"><div id="dm-thread-avatar" class="w-10 h-10 rounded-full bg-zinc-900 border border-amber-400/40 flex items-center justify-center text-xl shrink-0">👑</div><div class="min-w-0"><div id="dm-thread-name" class="text-sm font-bold text-amber-100 truncate">Player</div><div class="flex items-center gap-2 text-[10px]"><span id="dm-peer-presence" class="text-zinc-400">🔒 Private conversation</span><span id="dm-typing-indicator" class="hidden text-amber-300 font-semibold">typing…</span></div></div></div>
           <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="toggleDmThemePanel()" class="vip-pill w-9 h-9 rounded-full text-lg flex items-center justify-center" title="Chat theme">🎨</button>
             <button type="button" onclick="startPrivateCall('audio')" class="vip-pill w-9 h-9 rounded-full text-lg flex items-center justify-center" title="Voice call">📞</button>
             <button type="button" onclick="startPrivateCall('video')" class="vip-pill w-9 h-9 rounded-full text-lg flex items-center justify-center" title="Video call">📹</button>
             <button onclick="closePrivateChat()" class="vip-pill px-3 py-2 rounded-lg text-[10px] font-bold text-amber-100">← Chats</button>
+          </div>
+        </div>
+        <div id="dm-theme-panel" class="hidden shrink-0 rounded-xl border border-amber-400/25 bg-black/35 p-2.5">
+          <div class="text-[9px] font-extrabold tracking-widest text-amber-200 mb-2">PERSONAL CHAT THEME</div>
+          <div class="grid grid-cols-4 sm:grid-cols-7 gap-2">
+            <button type="button" onclick="setDmTheme('royal')" class="dm-theme-option" data-theme="royal" title="Royal Gold"><span style="background:linear-gradient(135deg,#211707,#8a641c)"></span><small>Gold</small></button>
+            <button type="button" onclick="setDmTheme('midnight')" class="dm-theme-option" data-theme="midnight" title="Midnight"><span style="background:linear-gradient(135deg,#020617,#334155)"></span><small>Night</small></button>
+            <button type="button" onclick="setDmTheme('emerald')" class="dm-theme-option" data-theme="emerald" title="Emerald"><span style="background:linear-gradient(135deg,#052e23,#15803d)"></span><small>Green</small></button>
+            <button type="button" onclick="setDmTheme('rose')" class="dm-theme-option" data-theme="rose" title="Rose"><span style="background:linear-gradient(135deg,#4c0519,#be185d)"></span><small>Rose</small></button>
+            <button type="button" onclick="setDmTheme('ocean')" class="dm-theme-option" data-theme="ocean" title="Ocean"><span style="background:linear-gradient(135deg,#082f49,#0369a1)"></span><small>Ocean</small></button>
+            <button type="button" onclick="setDmTheme('sunset')" class="dm-theme-option" data-theme="sunset" title="Sunset"><span style="background:linear-gradient(135deg,#431407,#c2410c)"></span><small>Sunset</small></button>
+            <button type="button" onclick="setDmTheme('whatsapp')" class="dm-theme-option" data-theme="whatsapp" title="Classic Green"><span style="background:linear-gradient(135deg,#062e24,#15803d)"></span><small>Classic</small></button>
           </div>
         </div>
         <div class="shrink-0 rounded-xl border border-amber-400/20 bg-black/25 px-2.5 py-2">
@@ -747,6 +781,43 @@
           <button type="submit" class="gold-btn px-3 py-2.5 rounded-xl text-xs font-bold shrink-0">Send</button>
         </form>
         <div class="text-[9px] text-amber-200/55 text-center shrink-0">Arena Messenger • Private messages • Voice • Photos • Stickers</div>
+      </div>
+
+      <div id="dm-group-thread-panel" class="hidden dm-chat-surface rounded-2xl p-3 flex-1 min-h-0 flex flex-col gap-2">
+        <div class="flex items-center justify-between gap-2 border-b border-amber-300/20 pb-2 shrink-0">
+          <div class="flex items-center gap-2 min-w-0">
+            <div id="dm-group-avatar" class="w-10 h-10 rounded-full bg-zinc-900 border border-amber-400/40 flex items-center justify-center text-xl shrink-0 overflow-hidden">👥</div>
+            <div class="min-w-0"><div id="dm-group-name" class="text-sm font-bold text-amber-100 truncate">Group</div><div id="dm-group-meta" class="text-[10px] text-emerald-300 truncate">Group conversation</div></div>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button id="dm-group-add-btn" type="button" onclick="openDmGroupAddMembers()" class="vip-pill w-9 h-9 rounded-full text-base" title="Add members">＋</button>
+            <button id="dm-group-edit-btn" type="button" onclick="editDmGroup()" class="vip-pill w-9 h-9 rounded-full text-base" title="Edit group">✎</button>
+            <button type="button" onclick="leaveDmGroup()" class="vip-pill px-2.5 py-2 rounded-lg text-[10px] font-bold text-amber-100" title="Leave group">Leave</button>
+            <button type="button" onclick="closeDmGroupThread()" class="vip-pill px-2.5 py-2 rounded-lg text-[10px] font-bold text-amber-100">← Back</button>
+          </div>
+        </div>
+        <div id="dm-group-messages" class="flex-1 min-h-0 overflow-y-auto space-y-3 py-3 px-1 rounded-xl" aria-live="polite"><div class="text-center text-xs text-zinc-500 py-8">Group messages will appear here.</div></div>
+        <div id="dm-group-upload-status" class="hidden text-[10px] text-amber-200 px-1" aria-live="polite"></div>
+        <form onsubmit="sendDmGroupMessage(event)" class="flex items-center gap-1.5 border-t border-amber-300/20 pt-2 shrink-0">
+          <button type="button" onclick="document.getElementById('dm-group-camera-input').click()" class="gold-btn w-9 h-10 rounded-xl text-lg shrink-0" title="Take group photo">📷</button>
+          <input id="dm-group-camera-input" type="file" accept="image/*" capture="environment" class="hidden" onchange="handleDmGroupImage(event)" />
+          <button type="button" onclick="document.getElementById('dm-group-file-input').click()" class="vip-pill w-9 h-10 rounded-xl text-lg shrink-0" title="Choose image">＋</button>
+          <input id="dm-group-file-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif" class="hidden" onchange="handleDmGroupImage(event)" />
+          <input id="dm-group-message-input" type="text" maxlength="4000" autocomplete="off" placeholder="Message the group..." class="flex-1 min-w-0 bg-black/55 border border-amber-400/35 rounded-xl px-3 py-2.5 text-xs text-white outline-none focus:border-amber-300" />
+          <button type="submit" class="gold-btn px-3 py-2.5 rounded-xl text-xs font-bold shrink-0">Send</button>
+        </form>
+        <div class="text-[9px] text-amber-200/55 text-center shrink-0">Arena Groups • Private members • Live messages</div>
+      </div>
+
+      <div id="dm-group-create-modal" class="hidden fixed inset-0 z-[110] bg-black/80 backdrop-blur-sm p-3 flex items-center justify-center">
+        <div class="vip-card w-full max-w-md max-h-[88vh] overflow-y-auto rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between"><div><div class="text-[10px] tracking-widest text-amber-300 font-bold">ARENA GROUPS</div><h3 id="dm-group-modal-title" class="font-royal text-lg font-black gold-text">CREATE GROUP</h3></div><button type="button" onclick="closeDmGroupModal()" class="vip-pill rounded-lg px-3 py-2">✕</button></div>
+          <div id="dm-group-name-wrap"><label class="text-[10px] font-bold text-amber-200">GROUP NAME</label><input id="dm-group-name-input" maxlength="60" placeholder="e.g. NEET Warriors 2027" class="w-full mt-1 bg-zinc-950 border border-amber-400/30 rounded-xl px-3 py-2.5 text-xs text-white outline-none" /></div>
+          <div id="dm-group-photo-wrap"><label class="text-[10px] font-bold text-amber-200">GROUP PHOTO (OPTIONAL)</label><input id="dm-group-photo-input" type="file" accept="image/jpeg,image/png,image/webp" class="w-full mt-1 text-[10px] text-zinc-300" /></div>
+          <div><div class="flex items-center justify-between gap-2"><label class="text-[10px] font-bold text-amber-200">SELECT MEMBERS</label><span id="dm-group-selected-count" class="text-[10px] text-zinc-500">0 selected</span></div><input id="dm-group-search" type="search" oninput="filterDmGroupCandidates()" placeholder="Search players..." class="w-full mt-1 bg-zinc-950 border border-amber-400/30 rounded-xl px-3 py-2 text-xs text-white outline-none" /><div id="dm-group-candidates" class="max-h-56 overflow-y-auto space-y-1 mt-2"><div class="text-xs text-zinc-500">Loading contacts…</div></div></div>
+          <div id="dm-group-modal-status" class="text-[10px] text-amber-200" aria-live="polite"></div>
+          <button id="dm-group-modal-submit" type="button" onclick="submitDmGroupModal()" class="gold-btn w-full rounded-xl py-3 text-xs font-extrabold">CREATE GROUP</button>
+        </div>
       </div>
     </section>
 
@@ -4509,6 +4580,8 @@
     }
 
     function showDmInbox() {
+      document.getElementById("dm-group-thread-panel")?.classList.add("hidden");
+      document.getElementById("dm-group-create-modal")?.classList.add("hidden");
       document.getElementById("dm-people-panel")?.classList.add("hidden");
       document.getElementById("dm-inbox-panel")?.classList.remove("hidden");
       loadDmInbox();
