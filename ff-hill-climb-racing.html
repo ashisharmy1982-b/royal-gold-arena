@@ -1038,7 +1038,7 @@
             bestDist: {},
             unlockedVehicles: ['cobra'],
             unlockedMaps: ['bermuda'],
-            upgrades: { engine: 1, suspension: 1, tires: 1, nitro: 1 }
+            upgrades: { engine: 1, suspension: 1, tires: 1, fuel: 1, boost: 1, nitro: 1 }
         };
 
         try {
@@ -1048,6 +1048,9 @@
                 saveData = { ...saveData, ...parsed, upgrades: { ...saveData.upgrades, ...(parsed.upgrades || {}) } };
                 saveData.unlockedVehicles = Array.isArray(saveData.unlockedVehicles) ? saveData.unlockedVehicles : ['cobra'];
                 saveData.unlockedMaps = Array.isArray(saveData.unlockedMaps) ? saveData.unlockedMaps : ['bermuda'];
+                if (parsed.upgrades && parsed.upgrades.fuel == null) saveData.upgrades.fuel = Number(parsed.upgrades.nitro || 1);
+                saveData.upgrades.boost = Math.max(1, Math.min(5, Number(saveData.upgrades.boost || 1)));
+                saveData.diamonds = Math.max(0, Number(saveData.diamonds || 0));
             }
         } catch (e) {}
 
@@ -1284,6 +1287,9 @@
                     if (!saveData.unlockedMaps.includes('bermuda')) saveData.unlockedMaps.unshift('bermuda');
                     if (!saveData.unlockedVehicles.includes('shirou')) saveData.unlockedVehicles.push('shirou');
                     if (!saveData.unlockedMaps.includes('highway')) saveData.unlockedMaps.push('highway');
+                    if (msg.gameData.upgrades && msg.gameData.upgrades.fuel == null) saveData.upgrades.fuel = Number(msg.gameData.upgrades.nitro || 1);
+                    saveData.upgrades.boost = Math.max(1, Math.min(5, Number(saveData.upgrades.boost || 1)));
+                    saveData.diamonds = Math.max(0, Number(msg.gameData.diamonds ?? saveData.diamonds ?? 0));
                     const savedCar = Number(msg.gameData.selectedVehicleIdx);
                     const savedMap = Number(msg.gameData.selectedMapIdx);
                     if (Number.isInteger(savedCar) && savedCar >= 0 && savedCar < VEHICLES.length && saveData.unlockedVehicles.includes(VEHICLES[savedCar].id)) selectedVehicleIdx = savedCar;
@@ -1308,10 +1314,10 @@
         function persistSave() {
             try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData)); } catch (e) {}
             if (rgaParentConnected) {
-                const { bestDist, unlockedVehicles, unlockedMaps, upgrades } = saveData;
+                const { bestDist, unlockedVehicles, unlockedMaps, upgrades, diamonds } = saveData;
                 requestParentAction('RGA_HILL_SAVE', { gameData: {
-                    bestDist, unlockedVehicles, unlockedMaps, upgrades,
-                    selectedVehicleIdx, selectedMapIdx, gameMode
+                    bestDist, unlockedVehicles, unlockedMaps, upgrades, diamonds,
+                    selectedVehicleIdx, selectedMapIdx, gameMode: 'classic'
                 } }).catch(() => {});
             }
         }
@@ -2391,6 +2397,18 @@
         // ============================================================
         // 5. GARAGE UI SETUP & LIVE CANVAS THUMBNAILS
         // ============================================================
+        function showGarageTab(name) {
+            const validTabs = ['shop', 'stage', 'vehicle', 'tune'];
+            if (!validTabs.includes(name)) name = 'vehicle';
+            document.querySelectorAll('.garage-tab-page').forEach(page => {
+                page.style.display = page.id === 'garage-tab-' + name ? 'block' : 'none';
+            });
+            document.querySelectorAll('.garage-bottom-nav [data-garage-tab]').forEach(button => {
+                button.classList.toggle('active', button.dataset.garageTab === name);
+            });
+            refreshGarageState();
+        }
+
         function toggleGaragePicker(kind) {
             const isVehicle = kind === 'vehicle';
             const panel = document.getElementById(isVehicle ? 'vehicle-picker-panel' : 'map-picker-panel');
@@ -2553,28 +2571,28 @@
             document.getElementById('veh-tag-badge').textContent = v.tag;
             document.getElementById('prev-name').textContent = v.name;
             document.getElementById('prev-desc').textContent = v.desc + ' • TOP ' + Math.round(v.maxSpeed * 0.22) + ' KM/H';
-            const vehiclePickerName = document.getElementById('vehicle-picker-name');
-            const mapPickerName = document.getElementById('map-picker-name');
-            if (vehiclePickerName) vehiclePickerName.textContent = v.name + ' • ' + Math.round(v.maxSpeed * 0.22) + ' km/h';
-            if (mapPickerName) mapPickerName.textContent = m.name;
+            const stageMapName = document.getElementById('stage-selected-map');
+            const tuneVehicleName = document.getElementById('tune-vehicle-name');
+            if (stageMapName) stageMapName.textContent = m.name;
+            if (tuneVehicleName) tuneVehicleName.textContent = v.name;
 
             const upg = saveData.upgrades;
             document.getElementById('st-speed').style.width = `${Math.min(100, v.stats.speed + (upg.engine - 1) * 4)}%`;
             document.getElementById('st-torque').style.width = `${Math.min(100, v.stats.torque + (upg.tires - 1) * 4)}%`;
             document.getElementById('st-susp').style.width = `${Math.min(100, v.stats.susp + (upg.suspension - 1) * 4)}%`;
-            document.getElementById('st-fuel').style.width = `${Math.min(100, v.stats.fuel + (upg.nitro - 1) * 4)}%`;
+            document.getElementById('st-fuel').style.width = `${Math.min(100, v.stats.fuel + (upg.fuel - 1) * 4)}%`;
 
-            // Render Upgrades Grid
+            // Coin upgrades: engine, suspension, tyres and fuel economy.
             const uGrid = document.getElementById('upgrade-grid');
             const defs = [
                 { k: 'engine', label: 'ENGINE' },
                 { k: 'suspension', label: 'SUSPENSION' },
                 { k: 'tires', label: 'TIRES GRIP' },
-                { k: 'nitro', label: 'NITRO & FUEL' }
+                { k: 'fuel', label: 'FUEL ECONOMY' }
             ];
             uGrid.innerHTML = '';
             defs.forEach(d => {
-                const lv = saveData.upgrades[d.k];
+                const lv = Number(saveData.upgrades[d.k] || 1);
                 const cost = lv * 500;
                 const isMax = lv >= 5;
                 const card = document.createElement('div');
@@ -2590,6 +2608,38 @@
                 `;
                 uGrid.appendChild(card);
             });
+
+            const boostLevel = Math.max(1, Math.min(5, Number(saveData.upgrades.boost || 1)));
+            const boostCosts = [10, 15, 25, 40];
+            const boostCost = boostCosts[boostLevel - 1] || 0;
+            const boostLevelEl = document.getElementById('boost-power-level');
+            const boostCostEl = document.getElementById('boost-power-cost');
+            const boostNextEl = document.getElementById('boost-power-next');
+            const boostBuyEl = document.getElementById('boost-power-buy');
+            if (boostLevelEl) boostLevelEl.textContent = boostLevel + ' / 5';
+            if (boostCostEl) boostCostEl.textContent = boostLevel >= 5 ? 'MAX' : boostCost;
+            if (boostNextEl) boostNextEl.textContent = boostLevel >= 5 ? 'Fully upgraded' : 'Level ' + (boostLevel + 1);
+            if (boostBuyEl) {
+                boostBuyEl.disabled = boostLevel >= 5 || saveData.diamonds < boostCost;
+                boostBuyEl.textContent = boostLevel >= 5 ? 'MAX POWER' : 'BUY BOOST • 💎 ' + boostCost;
+            }
+        }
+
+        async function buyBoostPower() {
+            AudioSys.init();
+            const level = Math.max(1, Math.min(5, Number(saveData.upgrades.boost || 1)));
+            const costs = [10, 15, 25, 40];
+            const cost = costs[level - 1];
+            if (level >= 5) return;
+            if (saveData.diamonds < cost) {
+                alert('Not enough diamonds. Earn diamonds in races, then come back to the Shop.');
+                return;
+            }
+            saveData.diamonds = Math.max(0, Number(saveData.diamonds) - cost);
+            saveData.upgrades.boost = level + 1;
+            persistSave();
+            AudioSys.playSFX('coin');
+            refreshGarageState();
         }
 
         // ============================================================
@@ -2662,9 +2712,10 @@
                 frontComp: 0,
                 rearGrounded: false,
                 frontGrounded: false,
-                fuel: v.fuelCap + (upg.nitro - 1) * 10,
-                maxFuel: v.fuelCap + (upg.nitro - 1) * 10,
-                nitro: 100,
+                fuel: v.fuelCap + (upg.fuel - 1) * 10,
+                maxFuel: v.fuelCap + (upg.fuel - 1) * 10,
+                maxNitro: 100 + (Math.max(1, Number(upg.boost || 1)) - 1) * 20,
+                nitro: 100 + (Math.max(1, Number(upg.boost || 1)) - 1) * 20,
                 headBob: 0,
                 v: v
             };
@@ -2899,7 +2950,7 @@
             if (car.fuel > 0) {
                 const throttleLoad = keys.gas ? 1.05 : (keys.brake ? 0.28 : 0.12);
                 const nitroFuelLoad = isNitro ? 1.38 : 1;
-                const fuelEfficiencyUpgrade = Math.max(0.72, 1 - (upg.nitro - 1) * 0.06);
+                const fuelEfficiencyUpgrade = Math.max(0.72, 1 - (upg.fuel - 1) * 0.06);
                 const drainRate = (v.fuelUse || 1) * throttleLoad * nitroFuelLoad * fuelEfficiencyUpgrade;
                 car.fuel = Math.max(0, car.fuel - drainRate * dt);
             } else if (Math.abs(car.vx) < 18) {
@@ -2910,7 +2961,7 @@
             if (isNitro) {
                 car.nitro = Math.max(0, car.nitro - 28 * dt);
             } else {
-                car.nitro = Math.min(100, car.nitro + 6 * dt);
+                car.nitro = Math.min(car.maxNitro || 100, car.nitro + 6 * dt);
             }
 
             // Low Fuel Warning Beep
