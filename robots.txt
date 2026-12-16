@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://ashisharmy1982-b.github.io/royal-gold-arena/sitemap.xml
