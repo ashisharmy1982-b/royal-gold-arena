@@ -30,17 +30,20 @@ jobs:
           java-version: "21"
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+      - name: Install Android 35 platform
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
       - name: Install Capacitor
         run: npm install
       - name: Prepare web assets
         run: npm run build:web
       - name: Generate Android project
         run: npx cap add android
+      - name: Configure Android 10+ and Google OAuth deep link
+        run: node scripts/prepare-android.mjs
       - name: Sync app assets
         run: npx cap sync android
       - name: Build debug APK (Android 10+)
         run: |
-          sed -i 's/minSdkVersion 23/minSdkVersion 29/g' android/variables.gradle
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
