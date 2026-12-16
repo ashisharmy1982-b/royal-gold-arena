@@ -10,9 +10,9 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" href="./icons/royal-arena.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="./icons/royal-arena.svg" />
-  <title>Rathod Hub Student Community | Royal Gold Arena Messenger &amp; Online Games</title>
-  <meta name="description" content="Rathod Hub community for NEET, PW and other students: a WhatsApp-style personal messenger, private chat, voice/video calls and free online 2-player games." />
-  <meta property="og:title" content="Rathod Hub | Royal Gold Arena Messenger &amp; Online Games" />
+  <title>Rathod Hub 5.0 – NEET Student Community | Private Chat &amp; Games</title>
+  <meta name="description" content="Rathod Hub 5.0 is a NEET and student community for study connections, private messaging, voice/video calls and online games. Part of the Rathod Hub family." />
+  <meta property="og:title" content="Rathod Hub 5.0 – NEET Student Community" />
   <meta property="og:description" content="Connect with students, chat privately, share photos, make voice/video calls and play online games including VIP XO." />
   <meta property="og:type" content="website" />
   <script src="https://cdn.tailwindcss.com"></script>
@@ -276,7 +276,7 @@
 
           </button>
         </div>
-        <p class="mt-3 text-center text-[9px] tracking-wide text-amber-200/50">Rathod Hub • NEET &amp; PW Students • WhatsApp-style Personal Messenger • Online Games</p>
+        <p class="mt-3 text-center text-[9px] tracking-wide text-amber-200/50">Rathod Hub 5.0 • NEET Student Community • Study • Connect • Grow</p>
       </div>
 
     </section>
@@ -598,7 +598,7 @@
     <section id="tab-carrom" class="hidden h-full scroll-area p-4 pb-24 space-y-4">
       <div class="flex items-center justify-between gap-3">
         <div><div class="text-[10px] tracking-[0.2em] text-amber-400 font-bold">SLOT #3 • 2 PLAYER ARENA</div><h2 class="font-royal text-xl font-black gold-text">GOLD CARROM</h2></div>
-        <button onclick="switchTab('lobby')" class="vip-pill px-3 py-2 rounded-xl text-xs font-bold text-amber-100">← Arena</button>
+        <div class="flex items-center gap-1.5"><button id="rathod-ping-enable-btn" onclick="enableRathodPing()" class="vip-pill px-2.5 py-2 rounded-xl text-[10px] font-bold text-amber-100" title="Enable private message notifications">🔔 Enable</button><button onclick="switchTab('lobby')" class="vip-pill px-3 py-2 rounded-xl text-xs font-bold text-amber-100">← Home</button></div>
       </div>
       <div id="carrom-lobby" class="space-y-3">
         <div class="vip-card rounded-2xl p-4 space-y-3">
@@ -706,7 +706,7 @@
     <!-- ==================== SLOT 5: WHATSAPP-STYLE ROYAL PRIVATE CHAT ==================== -->
     <section id="tab-chat" class="hidden h-full min-h-0 p-3 pb-16 flex flex-col gap-3">
       <div class="flex items-center justify-between gap-3 shrink-0">
-        <div><div class="text-[10px] tracking-[0.2em] text-amber-300 font-bold">ARENA • PRIVATE MESSENGER</div><h2 class="font-royal text-xl font-black gold-text">ARENA MESSENGER</h2></div>
+        <div><div class="text-[10px] tracking-[0.2em] text-amber-300 font-bold">RATHOD HUB 5.0 • RATHOD PING</div><h2 class="font-royal text-xl font-black gold-text">PRIVATE MESSENGER</h2></div>
         <button onclick="switchTab('lobby')" class="vip-pill px-3 py-2 rounded-xl text-xs font-bold text-amber-100">← Arena</button>
       </div>
       <div id="dm-inbox-panel" class="flex-1 min-h-0 space-y-3">
@@ -4969,10 +4969,97 @@
       if(error)showToast(error.message||"Could not save chat theme.");else showToast("Chat theme saved for this contact.");
     }
 
+    function updateRathodPingButton() {
+      const button = document.getElementById("rathod-ping-enable-btn");
+      if (!button) return;
+      if (!("Notification" in window)) {
+        button.textContent = "🔕 Not supported";
+        button.disabled = true;
+        return;
+      }
+      const permission = Notification.permission;
+      button.textContent = permission === "granted" ? "🔔 Alerts On" : (permission === "denied" ? "🔕 Blocked" : "🔔 Enable");
+      button.title = permission === "granted" ? "Private message alerts are enabled on this device" : "Enable private message notifications on this device";
+    }
+
+    async function enableRathodPing() {
+      if (!("Notification" in window)) {
+        showToast("This browser does not support notifications. Try the latest Chrome.");
+        return;
+      }
+      if (Notification.permission === "denied") {
+        showToast("Notifications are blocked for this site. Allow them in your browser/site settings.");
+        updateRathodPingButton();
+        return;
+      }
+      try {
+        const permission = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
+        updateRathodPingButton();
+        if (permission !== "granted") {
+          showToast("Rathod Ping permission was not enabled.");
+          return;
+        }
+        showToast("Rathod Ping enabled on this device. Private message alerts are ready.");
+        const registration = await navigator.serviceWorker?.ready;
+        if (registration) {
+          await registration.showNotification("Rathod Ping is on", {
+            body: "You will see alerts for new private messages on this device.",
+            icon: "./icons/royal-arena.svg",
+            tag: "rathod-ping-test",
+            renotify: false
+          });
+        }
+      } catch (error) {
+        showToast(error.message || "Could not enable notifications.");
+      }
+    }
+
+    async function notifyRathodPrivateMessage(message) {
+      if (!message || message.receiver_id !== profile.id || message.sender_id === profile.id) return;
+      if (!("Notification" in window) || Notification.permission !== "granted") return;
+      const seen = window.__rathodPingSeen || (window.__rathodPingSeen = new Set());
+      const messageKey = String(message.id || (message.sender_id + ":" + message.created_at));
+      if (seen.has(messageKey)) return;
+      seen.add(messageKey);
+      if (seen.size > 100) seen.delete(seen.values().next().value);
+
+      const thread = document.getElementById("dm-thread-panel");
+      const isViewingThisChat = currentTab === "chat" &&
+        document.visibilityState === "visible" &&
+        dmSelectedUser?.id === message.sender_id &&
+        thread && !thread.classList.contains("hidden");
+      if (isViewingThisChat) return;
+
+      try {
+        let senderName = dmUsers.find(user => user.id === message.sender_id)?.name ||
+          dmConversations.find(user => user.id === message.sender_id)?.name;
+        if (!senderName) {
+          const { data } = await supabaseClient.from("profiles").select("name").eq("id", message.sender_id).maybeSingle();
+          senderName = data?.name || "A contact";
+        }
+        const title = "Rathod Ping • " + senderName;
+        const options = {
+          body: "You have a new private message.",
+          icon: "./icons/royal-arena.svg",
+          badge: "./icons/royal-arena.svg",
+          tag: "rathod-private-" + message.sender_id,
+          renotify: false,
+          data: { url: new URL("./", window.location.href).href }
+        };
+        const registration = await navigator.serviceWorker?.getRegistration();
+        if (registration) await registration.showNotification(title, options);
+        else new Notification(title, options);
+      } catch (error) {
+        console.warn("Rathod Ping notification failed:", error);
+      }
+    }
+
     function ensureDmInboxRealtime() {
       if (dmInboxChannel || !supabaseClient || !profile.id) return;
+      updateRathodPingButton();
       dmInboxChannel = supabaseClient.channel("rga-dm-inbox-" + profile.id)
-        .on("postgres_changes", { event: "INSERT", schema: "public", table: "private_messages", filter: "receiver_id=eq." + profile.id }, () => {
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "private_messages", filter: "receiver_id=eq." + profile.id }, (payload) => {
+          notifyRathodPrivateMessage(payload.new);
           if (currentTab === "chat") loadDmInbox();
         })
         .on("postgres_changes", { event: "INSERT", schema: "public", table: "private_messages", filter: "sender_id=eq." + profile.id }, () => {
