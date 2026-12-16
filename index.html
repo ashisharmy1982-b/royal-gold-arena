@@ -717,7 +717,7 @@
             <button id="dm-personal-tab" type="button" onclick="showDmPersonalList()" class="vip-pill rounded-lg py-2 text-[10px] font-extrabold text-amber-100 border border-amber-300/50 bg-amber-300/10">PERSONAL CHATS</button>
             <button id="dm-groups-tab" type="button" onclick="showDmGroupList()" class="vip-pill rounded-lg py-2 text-[10px] font-extrabold text-zinc-400">GROUP CHATS</button>
           </div>
-          <input id="dm-inbox-search" type="search" oninput="filterDmInbox()" placeholder="Search your chats..." class="w-full bg-zinc-950 border border-amber-400/30 rounded-xl px-3 py-2.5 text-xs text-white outline-none focus:border-amber-400" />
+          <input id="dm-inbox-search" type="search" oninput="filterDmActiveChats()" placeholder="Search your chats..." class="w-full bg-zinc-950 border border-amber-400/30 rounded-xl px-3 py-2.5 text-xs text-white outline-none focus:border-amber-400" />
           <div id="dm-inbox-list" class="flex-1 min-h-0 space-y-1 overflow-y-auto text-xs text-zinc-500">Loading chats...</div>
           <div id="dm-groups-list" class="hidden flex-1 min-h-0 space-y-1 overflow-y-auto text-xs text-zinc-500">Your groups will appear here.</div>
         </div>
@@ -4455,15 +4455,27 @@
       }
     }
 
+    function filterDmActiveChats() {
+      const groupsVisible = !document.getElementById("dm-groups-list")?.classList.contains("hidden");
+      if (groupsVisible) renderDmGroups();
+      else filterDmInbox();
+    }
+
     async function renderDmGroups() {
       const box = document.getElementById("dm-groups-list");
       if (!box) return;
       box.replaceChildren();
+      const query = (document.getElementById("dm-inbox-search")?.value || "").trim().toLowerCase();
+      const filteredGroups = dmGroups.filter(group => String(group.name || "").toLowerCase().includes(query));
       if (!dmGroups.length) {
         box.textContent = "No groups yet. Create your first study group.";
         return;
       }
-      for (const group of dmGroups) {
+      if (!filteredGroups.length) {
+        const empty = document.createElement("div"); empty.className="text-center text-xs text-zinc-500 py-8";
+        empty.textContent="No groups match this search."; box.append(empty); return;
+      }
+      for (const group of filteredGroups) {
         const row = document.createElement("button");
         row.type = "button";
         row.className = "w-full flex items-center gap-3 rounded-xl px-2.5 py-3 text-left border-b border-white/5 hover:bg-white/5 active:bg-white/10";
