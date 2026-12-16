@@ -1,4 +1,4 @@
-name: Build Royal Gold Arena Android APK
+name: Build Rathod Hub 5.0 Android APK
 
 on:
   workflow_dispatch:
@@ -8,6 +8,9 @@ on:
       - "package.json"
       - "index.html"
       - "ff-hill-climb-racing.html"
+      - "manifest.webmanifest"
+      - "sw.js"
+      - "icons/**"
       - "capacitor.config.json"
       - "scripts/**"
       - ".github/workflows/android-apk.yml"
