@@ -734,15 +734,38 @@
             font-size: 0.98rem;
         }
 
-        .pedal-nitro {
-            width: clamp(68px, 12vw, 82px);
-            height: clamp(68px, 12vw, 82px);
-            border-radius: 50%;
-            background: radial-gradient(circle at 30% 30%, #38bdf8, #1d4ed8);
-            border: 2.5px solid #bae6fd;
-            font-size: 0.78rem;
-            box-shadow: 0 0 22px rgba(56, 189, 248, 0.6);
+        .hill-gauges {
+            position:absolute; left:50%; bottom:max(14px,env(safe-area-inset-bottom));
+            transform:translateX(-50%); display:flex; align-items:flex-end; gap:10px;
+            z-index:18; pointer-events:auto;
         }
+        .hill-dial {
+            width:clamp(58px,8vw,76px); height:clamp(76px,10vw,94px);
+            display:flex; flex-direction:column; align-items:center; justify-content:flex-end;
+            gap:1px; padding:2px; border:0; background:transparent;
+            color:#fff; text-shadow:0 1px 2px #000; font-family:inherit; cursor:default;
+        }
+        .dial-face {
+            width:clamp(48px,7vw,64px); height:clamp(48px,7vw,64px);
+            border-radius:50%; position:relative; overflow:hidden;
+            border:2px solid rgba(245,245,245,.9);
+            background:radial-gradient(circle at 40% 35%,#30343c 0%,#0c1018 68%,#020408 100%);
+            box-shadow:0 4px 12px rgba(0,0,0,.65),inset 0 0 8px rgba(255,255,255,.12);
+        }
+        .dial-face:before { content:""; position:absolute; inset:5px; border-radius:50%; border:1px dashed rgba(255,255,255,.4); }
+        .dial-needle {
+            position:absolute; z-index:2; left:calc(50% - 1px); bottom:50%; width:2px; height:37%;
+            border-radius:3px; transform:rotate(-135deg); transform-origin:50% 100%;
+            background:#f8fafc; box-shadow:0 0 4px rgba(255,255,255,.55);
+        }
+        .boost-needle { background:#38bdf8; box-shadow:0 0 6px #38bdf8; }
+        .dial-center-dot { position:absolute; z-index:3; left:calc(50% - 4px); top:calc(50% - 4px); width:8px; height:8px; border-radius:50%; background:#facc15; border:1px solid #fff7cc; }
+        .dial-caption { color:#e5e7eb; font-size:clamp(.47rem,1.2vw,.6rem); line-height:1; font-weight:1000; letter-spacing:1px; }
+        .hill-dial strong { color:#f8fafc; font-size:clamp(.48rem,1.3vw,.62rem); line-height:1; }
+        .boost-dial { cursor:pointer; touch-action:none; user-select:none; -webkit-user-select:none; }
+        .boost-dial .dial-face { border-color:#7dd3fc; }
+        .boost-dial.pressed .dial-face { box-shadow:0 0 18px rgba(56,189,248,.8),inset 0 0 12px rgba(56,189,248,.35); transform:scale(.96); }
+        .boost-dial strong { color:#7dd3fc; }
 
         .pedal-btn.pressed {
             transform: scale(0.92) translateY(3px);
@@ -760,6 +783,32 @@
             padding: 20px;
             text-align: center;
             z-index: 25;
+        }
+
+        @media (max-width:700px) {
+            .hud-top { top:7px; left:7px; right:7px; gap:4px; }
+            .hud-left { min-width:0; gap:4px; }
+            .gauge-bar { width:clamp(62px,20vw,110px); height:10px; }
+            .hud-right { gap:3px; }
+            .hud-right .hud-icon-btn { min-width:30px; height:31px; padding:0 5px; font-size:.63rem; }
+            .pedal-left { left:8px; bottom:max(12px,env(safe-area-inset-bottom)); }
+            .pedal-right { right:8px; bottom:max(12px,env(safe-area-inset-bottom)); }
+            .pedal-btn { width:clamp(62px,18vw,86px); height:clamp(58px,16vw,74px); border-radius:13px; }
+            .hill-gauges { bottom:max(12px,env(safe-area-inset-bottom)); gap:4px; }
+            .hill-dial { width:clamp(48px,14vw,60px); height:70px; }
+            .dial-face { width:clamp(43px,12vw,52px); height:clamp(43px,12vw,52px); }
+            .hud-center .dist-box { padding:3px 9px; }
+            #hill-race-hud { top:52px !important; }
+        }
+        @media (min-width:701px) and (max-width:1100px) {
+            .hill-gauges { bottom:18px; }
+            .pedal-left { left:14px; }
+            .pedal-right { right:14px; }
+        }
+        @media (min-width:1101px) {
+            .pedal-left { left:24px; }
+            .pedal-right { right:24px; }
+            .hill-gauges { bottom:22px; }
         }
 
         .modal-card {
@@ -833,7 +882,7 @@
         <div class="garage-header">
             <div>
                 <div class="brand-title ff-font">FF HILL CLIMB: BOOYAH RACING</div>
-                <div class="brand-sub">10+ Rides • 11 Roads • Hill Physics • Nitro Boost</div>
+                <div class="brand-sub">11 Roads • Vehicle Garage • Hill Racing • Boost Power</div>
             </div>
             <div class="currency-bar">
                 <button type="button" id="hill-race-toggle" class="hud-icon-btn hill-race-icon" onclick="toggleHillRaceInvitePanel()" title="Invite a friend to race" aria-label="Invite a friend">🔗</button>
@@ -945,10 +994,6 @@
                     <div class="gauge-bar" id="fuel-bar"><div class="gauge-fill" id="fuel-fill"></div></div>
                     <span id="hud-fuel-value" class="fuel-value">100%</span>
                 </div>
-                <div class="gauge-row">
-                    <span class="gauge-icon">🔥</span>
-                    <div class="gauge-bar"><div class="gauge-fill" id="nitro-fill"></div></div>
-                </div>
                 <div class="gauge-row" id="hp-row" style="display:none;">
                     <span class="gauge-icon">🛡️</span>
                     <div class="gauge-bar"><div class="gauge-fill" id="hp-fill"></div></div>
@@ -984,10 +1029,21 @@
         </div>
 
         <div class="pedal-right interactive">
-            <button class="pedal-btn pedal-nitro ff-font" id="touch-nitro">NITRO</button>
             <button class="pedal-btn pedal-gas ff-font" id="touch-gas">
                 GAS
                 <span>TILT UP</span>
+            </button>
+        </div>
+        <div class="hill-gauges interactive" aria-label="Engine RPM and Boost power">
+            <div class="hill-dial">
+                <div class="dial-face"><span class="dial-needle" id="rpm-needle"></span><span class="dial-center-dot"></span></div>
+                <span class="dial-caption">RPM</span>
+                <strong id="rpm-value">0</strong>
+            </div>
+            <button type="button" class="hill-dial boost-dial" id="touch-boost" aria-label="Hold to activate Boost">
+                <div class="dial-face"><span class="dial-needle boost-needle" id="boost-needle"></span><span class="dial-center-dot"></span></div>
+                <span class="dial-caption">BOOST</span>
+                <strong id="boost-value">100%</strong>
             </button>
         </div>
     </div>
@@ -2944,6 +3000,9 @@
             const engineMult = 1 + (upg.engine - 1) * 0.1;
             const suspMult = 1 + (upg.suspension - 1) * 0.08;
             const gripMult = m.gripMult * v.grip * (1 + (upg.tires - 1) * 0.08);
+            const boostLevel = Math.max(1, Math.min(5, Number(upg.boost || 1)));
+            const boostSpeedMult = 1.38 + (boostLevel - 1) * 0.055;
+            const boostTorqueMult = 1.55 + (boostLevel - 1) * 0.09;
             const isNitro = keys.nitro && car.nitro > 1 && car.fuel > 0;
 
             // Each vehicle has a different fuel economy; gas and nitro use more fuel.
@@ -3039,12 +3098,12 @@
 
                         // Drive / Brake Traction along terrain tangent
                         if (car.fuel > 0) {
-                            const maxSpd = v.maxSpeed * engineMult * (isNitro ? 1.38 : 1.0);
+                            const maxSpd = v.maxSpeed * engineMult * (isNitro ? boostSpeedMult : 1.0);
                             const vt = velX * norm.tx + velY * norm.ty;
 
                             if (keys.gas || isNitro) {
                                 if (vt < maxSpd) {
-                                    const driveF = v.torque * (v.accelMult || 1) * engineMult * gripMult * (isNitro ? 1.55 : 1.0) * 0.52;
+                                    const driveF = v.torque * (v.accelMult || 1) * engineMult * gripMult * (isNitro ? boostTorqueMult : 1.0) * 0.52;
                                     car.vx += norm.tx * driveF * sdt;
                                     car.vy += norm.ty * driveF * sdt;
                                     // Natural slight wheelie torque on rear wheel
@@ -3455,7 +3514,16 @@
             document.getElementById('fuel-bar').classList.toggle('low-fuel', fuelPct < 22);
             const fuelValue = document.getElementById('hud-fuel-value');
             if (fuelValue) fuelValue.textContent = Math.round(fuelPct) + '%';
-            document.getElementById('nitro-fill').style.width = `${car.nitro}%`;
+            const rpmRatio = Math.max(0, Math.min(1, Math.abs(car.vx) / Math.max(1, car.v.maxSpeed)));
+            const boostRatio = Math.max(0, Math.min(1, car.nitro / Math.max(1, car.maxNitro || 100)));
+            const rpmNeedle = document.getElementById('rpm-needle');
+            const boostNeedle = document.getElementById('boost-needle');
+            if (rpmNeedle) rpmNeedle.style.transform = `rotate(${-135 + rpmRatio * 270}deg)`;
+            if (boostNeedle) boostNeedle.style.transform = `rotate(${-135 + boostRatio * 270}deg)`;
+            const rpmValue = document.getElementById('rpm-value');
+            const boostValue = document.getElementById('boost-value');
+            if (rpmValue) rpmValue.textContent = Math.round(rpmRatio * 9000).toLocaleString();
+            if (boostValue) boostValue.textContent = Math.round(boostRatio * 100) + '%';
             if (gameMode === 'zone') document.getElementById('hp-fill').style.width = `${run.hp}%`;
         }
 
@@ -3536,7 +3604,7 @@
             keys.gas = false;
             keys.brake = false;
             keys.nitro = false;
-            ['touch-gas', 'touch-brake', 'touch-nitro'].forEach(id => {
+            ['touch-gas', 'touch-brake', 'touch-boost'].forEach(id => {
                 document.getElementById(id)?.classList.remove('pressed');
             });
         }
@@ -3547,7 +3615,7 @@
 
         bindPedal('touch-gas', 'gas');
         bindPedal('touch-brake', 'brake');
-        bindPedal('touch-nitro', 'nitro');
+        bindPedal('touch-boost', 'nitro');
 
         function resizeCanvas() {
             canvas.width = window.innerWidth;
