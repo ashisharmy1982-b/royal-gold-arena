@@ -740,11 +740,13 @@
           <div class="flex items-center gap-2 min-w-0"><div id="dm-thread-avatar" class="w-10 h-10 rounded-full bg-zinc-900 border border-amber-400/40 flex items-center justify-center text-xl shrink-0">👑</div><div class="min-w-0"><div id="dm-thread-name" class="text-sm font-bold text-amber-100 truncate">Player</div><div class="flex items-center gap-2 text-[10px]"><span id="dm-peer-presence" class="text-zinc-400">🔒 Private conversation</span><span id="dm-typing-indicator" class="hidden text-amber-300 font-semibold">typing…</span></div></div></div>
           <div class="flex items-center gap-1.5 shrink-0">
             <button type="button" onclick="toggleDmThemePanel()" class="vip-pill w-9 h-9 rounded-full text-lg flex items-center justify-center" title="Chat theme">🎨</button>
-            <button type="button" onclick="startPrivateCall('audio')" class="vip-pill w-9 h-9 rounded-full text-lg flex items-center justify-center" title="Voice call">📞</button>
-            <button type="button" onclick="startPrivateCall('video')" class="vip-pill w-9 h-9 rounded-full text-lg flex items-center justify-center" title="Video call">📹</button>
+            <button type="button" id="dm-block-button" onclick="toggleDmBlockCurrent()" class="vip-pill w-8 h-8 rounded-full text-sm flex items-center justify-center border border-rose-400/30 text-rose-200" title="Block contact" aria-label="Block contact">⛔</button>
+            <button type="button" id="dm-audio-call-button" onclick="startPrivateCall('audio')" class="vip-pill w-9 h-9 rounded-full text-lg flex items-center justify-center" title="Voice call">📞</button>
+            <button type="button" id="dm-video-call-button" onclick="startPrivateCall('video')" class="vip-pill w-9 h-9 rounded-full text-lg flex items-center justify-center" title="Video call">📹</button>
             <button onclick="closePrivateChat()" class="vip-pill px-3 py-2 rounded-lg text-[10px] font-bold text-amber-100">← Chats</button>
           </div>
         </div>
+        <div id="dm-blocked-note" class="hidden shrink-0 rounded-xl border border-rose-400/30 bg-rose-950/30 px-3 py-2 text-[10px] text-rose-200" role="status">This contact is blocked. Private messages and calls are disabled.</div>
         <div id="dm-theme-panel" class="hidden shrink-0 rounded-xl border border-amber-400/25 bg-black/35 p-2.5">
           <div class="text-[9px] font-extrabold tracking-widest text-amber-200 mb-2">PERSONAL CHAT THEME</div>
           <div class="grid grid-cols-4 sm:grid-cols-7 gap-2">
@@ -4365,6 +4367,8 @@
     let dmInboxRequest = 0;
     let dmTypingTimeout = null;
     let dmPeerIsOnline = false;
+    let dmPeerBlocked = false;
+    let dmPeerBlockMine = false;
     const DM_STORAGE_LIMIT_BYTES = 30 * 1024 * 1024;
     let dmStorageUsedBytes = 0;
     let dmReplyTarget = null;
@@ -4773,15 +4777,8 @@
     async function leaveDmGroup() {
       if(!dmActiveGroup || !window.confirm("Leave " + dmActiveGroup.name + "?")) return;
       try{
-        if(dmActiveGroup.role==="admin" && dmActiveGroup.members.length>1){
-          const next=dmActiveGroup.members.find(m=>m.user_id!==profile.id);
-          if(next){const {error}=await supabaseClient.from("private_group_members").update({role:"admin"}).eq("group_id",dmActiveGroup.id).eq("user_id",next.user_id);if(error)throw error;}
-        }
-        const {error}=await supabaseClient.from("private_group_members").delete().eq("group_id",dmActiveGroup.id).eq("user_id",profile.id);
+        const {error}=await supabaseClient.rpc("leave_private_group",{p_group_id:dmActiveGroup.id});
         if(error)throw error;
-        if(dmActiveGroup.members.length===1 && dmActiveGroup.created_by===profile.id){
-          await supabaseClient.from("private_groups").delete().eq("id",dmActiveGroup.id);
-        }
         showToast("You left the group."); await closeDmGroupThread();
       }catch(err){showToast(err.message||"Could not leave group.");}
     }
@@ -5113,8 +5110,101 @@
       });
     }
 
+    async function getDmBlockState(peerId = dmSelectedUser?.id) {
+      if (!peerId || !supabaseClient || !profile.id) return { blocked: false, mine: false };
+      const [{ data: blocked, error: blockedError }, { data: ownBlock, error: ownError }] = await Promise.all([
+        supabaseClient.rpc("is_private_dm_blocked", { p_peer_id: peerId }),
+        supabaseClient.from("private_user_blocks").select("blocked_id")
+          .eq("blocker_id", profile.id).eq("blocked_id", peerId).maybeSingle()
+      ]);
+      if (blockedError) throw blockedError;
+      if (ownError) throw ownError;
+      return { blocked: !!blocked, mine: !!ownBlock };
+    }
+
+    function applyDmBlockState(state) {
+      dmPeerBlocked = !!state.blocked;
+      dmPeerBlockMine = !!state.mine;
+      const button = document.getElementById("dm-block-button");
+      const note = document.getElementById("dm-blocked-note");
+      if (button) {
+        button.disabled = dmPeerBlocked && !dmPeerBlockMine;
+        button.textContent = dmPeerBlockMine ? "🔓" : "⛔";
+        button.title = dmPeerBlockMine ? "Unblock contact" : (dmPeerBlocked ? "This contact has blocked you" : "Block contact");
+        button.setAttribute("aria-label", button.title);
+        button.classList.toggle("opacity-50", button.disabled);
+      }
+      note?.classList.toggle("hidden", !dmPeerBlocked);
+      const composer = document.querySelector('#dm-thread-panel form[onsubmit="sendPrivateMessage(event)"]');
+      composer?.querySelectorAll("button,input").forEach(el => { el.disabled = dmPeerBlocked; });
+      ["dm-audio-call-button","dm-video-call-button"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) { el.disabled = dmPeerBlocked; el.classList.toggle("opacity-40", dmPeerBlocked); }
+      });
+      const status = document.getElementById("dm-peer-presence");
+      if (status && dmPeerBlocked) {
+        status.textContent = dmPeerBlockMine ? "You blocked this contact" : "This contact blocked you";
+        status.className = "text-rose-300";
+      } else if (status) {
+        status.textContent = dmPeerIsOnline ? "● Online now" : "○ Offline";
+        status.className = dmPeerIsOnline ? "text-emerald-300" : "text-zinc-400";
+      }
+    }
+
+    async function refreshDmBlockState() {
+      if (!dmSelectedUser) return;
+      try {
+        applyDmBlockState(await getDmBlockState(dmSelectedUser.id));
+      } catch (err) {
+        // Fail closed: do not leave calls/messages enabled if block status cannot be verified.
+        applyDmBlockState({ blocked: true, mine: false });
+        console.warn("Could not verify private block state:", err);
+      }
+    }
+
+    async function assertDmPeerAllowed(peerId = dmSelectedUser?.id) {
+      if (!peerId || !supabaseClient) throw new Error("Open a private contact first.");
+      const { data, error } = await supabaseClient.rpc("is_private_dm_blocked", { p_peer_id: peerId });
+      if (error) throw error;
+      if (data) throw new Error("This private chat is blocked. Unblock the contact before messaging or calling.");
+    }
+
+    async function toggleDmBlockCurrent() {
+      if (!dmSelectedUser || !ensureOnlineAllowed()) return;
+      const peer = dmSelectedUser;
+      try {
+        const state = await getDmBlockState(peer.id);
+        if (state.mine) {
+          const { error } = await supabaseClient.from("private_user_blocks")
+            .delete().eq("blocker_id", profile.id).eq("blocked_id", peer.id);
+          if (error) throw error;
+          showToast("Contact unblocked.");
+        } else {
+          if (state.blocked) {
+            showToast("This person has blocked you. Only they can remove their block.");
+            return;
+          }
+          const confirmed = window.confirm("Block " + (peer.name || "this contact") + "? They will not be able to send you private messages or voice/video call you.");
+          if (!confirmed) return;
+          const { error } = await supabaseClient.from("private_user_blocks").insert({
+            blocker_id: profile.id, blocked_id: peer.id
+          });
+          if (error) throw error;
+          // Remove any pending call signals for this pair and close an active call.
+          const pairFilter = "and(from_id.eq." + profile.id + ",to_id.eq." + peer.id + "),and(from_id.eq." + peer.id + ",to_id.eq." + profile.id + ")";
+          await supabaseClient.from("private_call_signals").delete().or(pairFilter);
+          if (privateCall?.peerId === peer.id) await finishPrivateCall(false);
+          showToast("Contact blocked. New messages and calls are now stopped.");
+        }
+        await refreshDmBlockState();
+        await loadDmInbox();
+      } catch (err) {
+        showToast(err.message || "Could not update block status.");
+      }
+    }
+
     async function sendDmTypingState(typing) {
-      if (!dmChannel || !dmSelectedUser) return;
+      if (!dmChannel || !dmSelectedUser || dmPeerBlocked) return;
       try {
         await dmChannel.send({
           type: "broadcast",
@@ -5158,6 +5248,8 @@
       if (!user) { showToast("Contact profile not found. Refresh contacts."); return; }
       if (activeWatchRoom) await closeWatchPartyRoom(false);
       dmSelectedUser = user;
+      dmPeerBlocked = false;
+      dmPeerBlockMine = false;
       const typingIndicator = document.getElementById("dm-typing-indicator");
       if (typingIndicator) typingIndicator.classList.add("hidden");
       const presenceLabel = document.getElementById("dm-peer-presence");
@@ -5170,6 +5262,7 @@
       document.getElementById("dm-messages").textContent = "Loading messages...";
       document.getElementById("dm-theme-panel")?.classList.add("hidden");
       await loadDmTheme();
+      await refreshDmBlockState();
       if (dmGroupChannel) { await supabaseClient.removeChannel(dmGroupChannel); dmGroupChannel = null; }
       dmActiveGroup = null;
       document.getElementById("dm-group-thread-panel")?.classList.add("hidden");
@@ -5684,6 +5777,7 @@
 
     async function insertPrivateMessage(body, messageType = "text", file = null) {
       if (!dmSelectedUser || !ensureOnlineAllowed()) return;
+      await assertDmPeerAllowed();
       const row = { sender_id: profile.id, receiver_id: dmSelectedUser.id, body: body || "", message_type: messageType };
       if (dmReplyTarget?.id) row.reply_to_id = dmReplyTarget.id;
       let uploadedPath = null;
@@ -5750,6 +5844,7 @@
       const file = event.target.files?.[0];
       event.target.value = "";
       if (!file || dmSending || !dmSelectedUser) return;
+      try { await assertDmPeerAllowed(); } catch (err) { showToast(err.message); return; }
       const status = document.getElementById("dm-upload-status");
       status.textContent = "Uploading " + (file.name || "attachment") + "...";
       status.classList.remove("hidden");
@@ -5781,6 +5876,7 @@
       }
       if (!dmSelectedUser || !ensureOnlineAllowed()) return;
       try {
+        await assertDmPeerAllowed();
         dmRecordingStream = await navigator.mediaDevices.getUserMedia({ audio: true });
         dmRecordChunks = [];
         dmRecording = new MediaRecorder(dmRecordingStream);
@@ -6278,6 +6374,8 @@
         dmChannel = null;
       }
       dmSelectedUser = null;
+      dmPeerBlocked = false;
+      dmPeerBlockMine = false;
       cancelDmReply();
       document.getElementById("dm-thread-panel").classList.add("hidden");
       document.getElementById("dm-theme-panel")?.classList.add("hidden");
@@ -6433,6 +6531,8 @@
         return;
       }
       if (dmSelectedUser.id === profile.id) return;
+      try { await assertDmPeerAllowed(dmSelectedUser.id); }
+      catch (err) { showToast(err.message || "This contact is blocked."); return; }
       const call = {
         id: makeWatchPartyId(),
         type: type === "video" ? "video" : "audio",
@@ -6475,6 +6575,7 @@
 
     async function receiveIncomingPrivateCall(signal) {
       if (!signal.call_id || !signal.from_id || signal.from_id === profile.id) return;
+      try { await assertDmPeerAllowed(signal.from_id); } catch (_) { return; }
       if (privateCall) {
         try {
           const { error } = await supabaseClient.from("private_call_signals").insert({
