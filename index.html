@@ -4,6 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0a0a0c" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./icons/royal-arena.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./icons/royal-arena.svg" />
   <title>Rathod Hub Student Community | Royal Gold Arena Messenger &amp; Online Games</title>
   <meta name="description" content="Rathod Hub community for NEET, PW and other students: a WhatsApp-style personal messenger, private chat, voice/video calls and free online 2-player games." />
   <meta property="og:title" content="Rathod Hub | Royal Gold Arena Messenger &amp; Online Games" />
@@ -7713,6 +7719,16 @@
       if (!sbChannel) sbRoomCode = "";
     }
 
+</script>
+<script>
+  // Register the installable PWA shell. The worker caches only app files and public libraries,
+  // never private chat, authentication, or Supabase responses.
+  if ("serviceWorker" in navigator && location.protocol === "https:") {
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register("./sw.js", { scope: "./" })
+        .catch(function (error) { console.warn("PWA service worker registration failed:", error); });
+    });
+  }
 </script>
 </body>
 </html>
