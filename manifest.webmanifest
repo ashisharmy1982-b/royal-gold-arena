@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Royal Gold Arena",
-  "short_name": "Royal Arena",
-  "description": "Royal Gold Arena community, games and private chat.",
+  "name": "Rathod Hub 5.0 – NEET Student Community",
+  "short_name": "Rathod Hub 5.0",
+  "description": "Rathod Hub 5.0: NEET student community, private chat, calls and games.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
