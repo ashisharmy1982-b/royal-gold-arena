@@ -1706,6 +1706,48 @@
       return window.location.origin + (path.endsWith("/") ? path : path + "/");
     }
 
+    function isNativeArenaApp() {
+      return !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === "function" && window.Capacitor.isNativePlatform());
+    }
+
+    function getArenaOAuthRedirectUrl() {
+      return isNativeArenaApp() ? "com.royalgoldarena.app://auth-callback" : getRgaAuthRedirectUrl();
+    }
+
+    async function openNativeGoogleAuth(url) {
+      const browser = window.Capacitor?.Plugins?.Browser;
+      if (!browser?.open) throw new Error("Android secure browser plugin is unavailable. Please update the app.");
+      await browser.open({ url });
+    }
+
+    function registerNativeAuthDeepLink() {
+      const app = window.Capacitor?.Plugins?.App;
+      if (!isNativeArenaApp() || !app?.addListener || window.__rgaNativeAuthListener) return;
+      window.__rgaNativeAuthListener = true;
+      app.addListener("appUrlOpen", async ({ url }) => {
+        if (!url || !url.startsWith("com.royalgoldarena.app://auth-callback")) return;
+        try {
+          const callback = new URL(url);
+          const hash = new URLSearchParams(callback.hash.replace(/^#/, ""));
+          const code = callback.searchParams.get("code") || hash.get("code");
+          if (code) {
+            const { error } = await auth.exchangeCodeForSession(code);
+            if (error) throw error;
+          } else {
+            const access_token = hash.get("access_token");
+            const refresh_token = hash.get("refresh_token");
+            if (!access_token || !refresh_token) throw new Error(callback.searchParams.get("error_description") || "Google sign-in callback did not contain a session.");
+            const { error } = await auth.setSession({ access_token, refresh_token });
+            if (error) throw error;
+          }
+          try { await window.Capacitor?.Plugins?.Browser?.close?.(); } catch (_) {}
+          window.location.reload();
+        } catch (err) {
+          setRgaAuthStatus(err.message || "Could not finish Google sign-in on this device.", true);
+        }
+      });
+    }
+
     function setRgaAuthStatus(message, isError = false) {
       ["rga-auth-status", "rga-google-gate-status"].forEach((id) => {
         const box = document.getElementById(id);
@@ -1775,15 +1817,20 @@
           if (pendingTab) switchTab(pendingTab);
           return;
         }
-        const { error } = await auth.linkIdentity({
+        const nativeApp = isNativeArenaApp();
+        const { data, error } = await auth.linkIdentity({
           provider: "google",
           options: {
-            redirectTo: getRgaAuthRedirectUrl(),
+            redirectTo: getArenaOAuthRedirectUrl(),
+            ...(nativeApp ? { skipBrowserRedirect: true } : {}),
             queryParams: { prompt: "select_account" }
           }
         });
         if (error) throw error;
-        // Supabase redirects the browser to Google's consent screen for the link flow.
+        if (nativeApp) {
+          if (!data?.url) throw new Error("Could not create the secure Google link URL.");
+          await openNativeGoogleAuth(data.url);
+        }
         setRgaAuthStatus("Continue on Google's screen. You will return here after linking.");
       } catch (err) {
         const message = String(err?.message || "Google linking failed.");
@@ -1821,14 +1868,20 @@
       setGoogleButtonsBusy(true);
       setRgaAuthStatus("Opening Google sign-in…");
       try {
-        const { error } = await auth.signInWithOAuth({
+        const nativeApp = isNativeArenaApp();
+        const { data, error } = await auth.signInWithOAuth({
           provider: "google",
           options: {
-            redirectTo: getRgaAuthRedirectUrl(),
+            redirectTo: getArenaOAuthRedirectUrl(),
+            ...(nativeApp ? { skipBrowserRedirect: true } : {}),
             queryParams: { prompt: "select_account" }
           }
         });
         if (error) throw error;
+        if (nativeApp) {
+          if (!data?.url) throw new Error("Could not create the secure Google sign-in URL.");
+          await openNativeGoogleAuth(data.url);
+        }
         setRgaAuthStatus("Continue with Google. Your saved profile will load when you return.");
       } catch (err) {
         setRgaAuthStatus(err.message || "Google sign-in failed.", true);
@@ -1856,6 +1909,7 @@
           auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
         });
         auth = supabaseClient.auth;
+        registerNativeAuthDeepLink();
         db = new SupabaseFirestoreAdapter();
         let { data: sessionData, error: sessionError } = await auth.getSession();
         if (sessionError) throw sessionError;
