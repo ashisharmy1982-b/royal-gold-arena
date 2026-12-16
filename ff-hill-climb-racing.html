@@ -1143,7 +1143,7 @@
                 x: Number(car.x.toFixed(1)), y: Number(car.y.toFixed(1)),
                 angle: Number(car.angle.toFixed(3)), wheelRot: Number(car.wheelRot.toFixed(2)),
                 distance: Number(run.distMeters.toFixed(1)),
-                speed: Math.abs(car.vx) * 0.12,
+                speed: Math.abs(car.vx) * 0.22,
                 nitro: Number(car.nitro.toFixed(1)),
                 isNitro: !!(keys.nitro && car.nitro > 1 && car.fuel > 0),
                 finished: false
@@ -2671,11 +2671,12 @@
                 nextSpawnX += 320 + Math.random() * 240;
             }
 
-            // Fuel Jerry Cans every ~140-180m (1m = 7px -> ~1000-1250px)
+            // Fuel cans are spaced to match the selected ride's tank size and economy.
             while (nextFuelX < horizon) {
                 const fy = getTerrainY(nextFuelX, mId) - 24;
                 items.push({ type: 'fuel', x: nextFuelX, y: fy, taken: false });
-                nextFuelX += 1020 + Math.random() * 220;
+                const range = 1250 * ((car.v.fuelCap || 100) / 100) / (car.v.fuelUse || 1);
+                nextFuelX += Math.max(620, range) + Math.random() * 180;
             }
 
             // Explosive Red Oil Barrels
@@ -2772,9 +2773,12 @@
             const gripMult = m.gripMult * v.grip * (1 + (upg.tires - 1) * 0.08);
             const isNitro = keys.nitro && car.nitro > 1 && car.fuel > 0;
 
-            // Fuel & Nitro Drain
+            // Each vehicle has a different fuel economy; gas and nitro use more fuel.
             if (car.fuel > 0) {
-                const drainRate = (keys.gas || keys.brake) ? 3.2 : 1.1;
+                const throttleLoad = keys.gas ? 1.05 : (keys.brake ? 0.28 : 0.12);
+                const nitroFuelLoad = isNitro ? 1.38 : 1;
+                const fuelEfficiencyUpgrade = Math.max(0.72, 1 - (upg.nitro - 1) * 0.06);
+                const drainRate = (v.fuelUse || 1) * throttleLoad * nitroFuelLoad * fuelEfficiencyUpgrade;
                 car.fuel = Math.max(0, car.fuel - drainRate * dt);
             } else if (Math.abs(car.vx) < 18) {
                 endRun('OUT OF FUEL!');
@@ -2867,7 +2871,7 @@
 
                             if (keys.gas || isNitro) {
                                 if (vt < maxSpd) {
-                                    const driveF = v.torque * engineMult * gripMult * (isNitro ? 1.55 : 1.0) * 0.52;
+                                    const driveF = v.torque * (v.accelMult || 1) * engineMult * gripMult * (isNitro ? 1.55 : 1.0) * 0.52;
                                     car.vx += norm.tx * driveF * sdt;
                                     car.vy += norm.ty * driveF * sdt;
                                     // Natural slight wheelie torque on rear wheel
@@ -2994,10 +2998,11 @@
                         addPopup('FF DIAMOND +200!', '#7dd3fc');
                         spawnParticles(it.x, it.y, 10, '#38bdf8', 140);
                     } else if (it.type === 'fuel') {
-                        car.fuel = car.maxFuel;
+                        const refill = Math.min(car.maxFuel - car.fuel, Math.max(22, car.maxFuel * 0.42));
+                        car.fuel = Math.min(car.maxFuel, car.fuel + refill);
                         AudioSys.playSFX('fuel');
-                        addPopup('FUEL FULL!', '#4ade80');
-                        spawnParticles(it.x, it.y, 12, '#ef4444', 130);
+                        addPopup('FUEL +' + Math.round(refill) + 'L', '#4ade80');
+                        spawnParticles(it.x, it.y, 12, '#22c55e', 130);
                     } else if (it.type === 'airdrop') {
                         run.coins += 1500;
                         run.diamonds += 3;
@@ -3159,11 +3164,21 @@
                     ctx.fill();
                     ctx.strokeStyle = '#e0f2fe'; ctx.lineWidth = 2; ctx.stroke();
                 } else if (it.type === 'fuel') {
-                    ctx.fillStyle = '#dc2626';
-                    ctx.beginPath(); ctx.roundRect(-14, -18, 28, 32, 5); ctx.fill();
-                    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke();
-                    ctx.fillStyle = '#ffffff'; ctx.font = 'bold 9px Inter'; ctx.textAlign = 'center';
-                    ctx.fillText('FUEL', 0, 2);
+                    const canGlow = ctx.createRadialGradient(0, 0, 3, 0, 0, 27);
+                    canGlow.addColorStop(0, 'rgba(74,222,128,.28)');
+                    canGlow.addColorStop(1, 'rgba(74,222,128,0)');
+                    ctx.fillStyle = canGlow;
+                    ctx.beginPath(); ctx.arc(0, 0, 27, 0, Math.PI * 2); ctx.fill();
+                    const canGrad = ctx.createLinearGradient(-14, -18, 14, 15);
+                    canGrad.addColorStop(0, '#bbf7d0'); canGrad.addColorStop(.38, '#22c55e'); canGrad.addColorStop(1, '#166534');
+                    ctx.fillStyle = canGrad;
+                    ctx.beginPath(); ctx.roundRect(-14, -17, 28, 32, 5); ctx.fill();
+                    ctx.strokeStyle = '#fef3c7'; ctx.lineWidth = 2; ctx.stroke();
+                    ctx.strokeStyle = '#fef3c7'; ctx.lineWidth = 4;
+                    ctx.beginPath(); ctx.moveTo(-5, -17); ctx.lineTo(-5, -23); ctx.lineTo(6, -23); ctx.lineTo(6, -17); ctx.stroke();
+                    ctx.fillStyle = '#facc15'; ctx.fillRect(9, -13, 9, 5);
+                    ctx.fillStyle = '#052e16'; ctx.font = '900 8px Inter'; ctx.textAlign = 'center';
+                    ctx.fillText('FUEL', 0, 3);
                 } else if (it.type === 'barrel') {
                     ctx.fillStyle = '#b91c1c';
                     ctx.fillRect(-13, -20, 26, 36);
@@ -3265,6 +3280,8 @@
             const fuelPct = (car.fuel / car.maxFuel) * 100;
             document.getElementById('fuel-fill').style.width = `${fuelPct}%`;
             document.getElementById('fuel-bar').classList.toggle('low-fuel', fuelPct < 22);
+            const fuelValue = document.getElementById('hud-fuel-value');
+            if (fuelValue) fuelValue.textContent = Math.round(fuelPct) + '%';
             document.getElementById('nitro-fill').style.width = `${car.nitro}%`;
             if (gameMode === 'zone') document.getElementById('hp-fill').style.width = `${run.hp}%`;
         }
