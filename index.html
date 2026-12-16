@@ -1671,6 +1671,7 @@
           Chess3D.init();
           Chess3D.resize();
           Chess3D.syncPieces();
+          Chess3D.startAnimation();
         }, 40);
       }
       if (tab === "stats") loadLeaderboard();
@@ -2547,6 +2548,7 @@
        ========================================================================= */
     const Chess3D = {
       initialized: false,
+      animationFrame: null,
       scene: null,
       camera: null,
       renderer: null,
@@ -2580,7 +2582,7 @@
 
         this.camera = new THREE.PerspectiveCamera(42, container.clientWidth / container.clientHeight, 0.1, 100);
         this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
         this.renderer.setSize(container.clientWidth, container.clientHeight);
         this.renderer.shadowMap.enabled = true;
         this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -2595,7 +2597,7 @@
         const keyLight = new THREE.DirectionalLight(0xffe6b3, 1.85);
         keyLight.position.set(7, 14, 8);
         keyLight.castShadow = true;
-        keyLight.shadow.mapSize.set(1024, 1024);
+        keyLight.shadow.mapSize.set(512, 512);
         keyLight.shadow.camera.near = 2;
         keyLight.shadow.camera.far = 35;
         keyLight.shadow.camera.left = -7;
@@ -2640,7 +2642,7 @@
         window.addEventListener("resize", () => this.resize());
         this.initialized = true;
         this.syncPieces();
-        this.animate();
+        this.startAnimation();
       },
 
       makeMarbleTexture(isWhite) {
@@ -2978,8 +2980,13 @@
         this.renderer.setSize(container.clientWidth, container.clientHeight);
       },
 
+      startAnimation() {
+        if (this.animationFrame !== null || currentTab !== "chess" || !this.renderer) return;
+        this.animationFrame = requestAnimationFrame(() => this.animate());
+      },
+
       animate() {
-        requestAnimationFrame(() => this.animate());
+        this.animationFrame = null;
         if (currentTab !== "chess" || !this.renderer) return;
         this.yaw += (this.targetYaw - this.yaw) * 0.12;
         this.pitch += (this.targetPitch - this.pitch) * 0.12;
@@ -2988,6 +2995,7 @@
         this.camera.position.set(Math.sin(this.yaw) * horiz, y, Math.cos(this.yaw) * horiz);
         this.camera.lookAt(0, 0.35, 0);
         this.renderer.render(this.scene, this.camera);
+        this.animationFrame = requestAnimationFrame(() => this.animate());
       }
     };
 
