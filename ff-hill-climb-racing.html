@@ -3330,6 +3330,27 @@
             ctx.fillStyle = soilG;
             ctx.fill();
 
+            // Hill Climb soil texture: curved rock/earth grooves that move with the terrain.
+            if (m.id !== 'highway') {
+                ctx.save();
+                const textureStart = Math.floor(leftX / 112) * 112;
+                for (let tx = textureStart; tx <= rightX; tx += 112) {
+                    const groundY = getTerrainY(tx, m.id);
+                    const grooveY = groundY + 48 + Math.abs(Math.sin(tx * 0.013)) * 30;
+                    ctx.beginPath();
+                    ctx.ellipse(tx + 28, grooveY, 19, 9, Math.sin(tx * 0.002) * 0.16, Math.PI, Math.PI * 2);
+                    ctx.strokeStyle = 'rgba(24, 12, 5, 0.24)';
+                    ctx.lineWidth = 4;
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.ellipse(tx + 30, grooveY + 2, 13, 5, Math.sin(tx * 0.002) * 0.16, Math.PI, Math.PI * 2);
+                    ctx.strokeStyle = 'rgba(225, 174, 111, 0.10)';
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+                }
+                ctx.restore();
+            }
+
             // Top Grass / Sand / Asphalt Curb Strip
             ctx.beginPath();
             for (let x = leftX; x <= rightX; x += 14) {
@@ -3352,7 +3373,32 @@
                 ctx.strokeStyle='rgba(248,250,252,.9)';ctx.lineWidth=3;ctx.setLineDash([34,28]);ctx.lineDashOffset=-(cam.x%62);ctx.stroke();
                 ctx.setLineDash([]);ctx.restore();
             } else {
-                ctx.strokeStyle = m.topColor; ctx.lineWidth = 14; ctx.lineCap = 'round'; ctx.stroke();
+                // Dark soil lip, the selected biome surface, then a thin sunlit top edge.
+                ctx.lineCap = 'round';
+                ctx.strokeStyle = m.topStroke || '#365314';
+                ctx.lineWidth = 19;
+                ctx.stroke();
+                ctx.strokeStyle = m.topColor;
+                ctx.lineWidth = 12;
+                ctx.stroke();
+                if (m.id === 'bermuda' || m.id === 'jungle') {
+                    ctx.strokeStyle = 'rgba(190, 242, 100, 0.95)';
+                    ctx.lineWidth = 3;
+                    ctx.stroke();
+
+                    // Small grass tufts along the rolling surface.
+                    ctx.save();
+                    for (let gx = Math.floor(leftX / 92) * 92 + 28; gx < rightX; gx += 92) {
+                        const gy = getTerrainY(gx, m.id) - 2;
+                        ctx.strokeStyle = '#a3e635';
+                        ctx.lineWidth = 2;
+                        ctx.beginPath();
+                        ctx.moveTo(gx, gy + 4); ctx.lineTo(gx - 3, gy - 3);
+                        ctx.moveTo(gx, gy + 4); ctx.lineTo(gx + 2, gy - 5);
+                        ctx.stroke();
+                    }
+                    ctx.restore();
+                }
             }
 
             // Race Circuit Red & White Curbs
