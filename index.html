@@ -6055,9 +6055,10 @@
         throw error;
       }
       cancelDmReply();
-      await loadDmMessages();
-      await refreshDmStorageUsage();
-      if (currentTab === "chat") loadDmInbox();
+      // Do not hold up the Send action while secondary chat UI refreshes run.
+      void loadDmMessages().catch((refreshError) => console.warn("Chat refresh failed:", refreshError));
+      if (file) void refreshDmStorageUsage();
+      if (currentTab === "chat") void loadDmInbox();
     }
 
     async function sendPrivateMessage(event) {
