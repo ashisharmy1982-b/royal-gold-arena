@@ -787,7 +787,7 @@
                     <div class="preview-name-tag ff-font" id="prev-name">FF Cobra Sports</div>
                     <div class="preview-desc-tag" id="prev-desc">Black & Red Convertible • Fast Speed & Nitro</div>
                 </div>
-                <button type="button" id="vehicle-picker-trigger" class="garage-picker-button" onclick="toggleGaragePicker('vehicle')" aria-expanded="false"><span class="picker-icon">🚘</span><span class="picker-copy"><strong>CHOOSE YOUR RIDE</strong><small id="vehicle-picker-name">FF Cobra Sports</small></span><span class="picker-arrow">▼</span></button><div id="vehicle-picker-panel" class="picker-panel hidden"><div class="picker-panel-heading">ALL RIDES • CARS &amp; BIKE</div><div class="vehicle-strip" id="vehicle-strip"></div></div>
+                <button type="button" id="vehicle-picker-trigger" class="garage-picker-button" onclick="toggleGaragePicker('vehicle')" aria-expanded="false"><span class="picker-icon">🚘</span><span class="picker-copy"><strong>CHOOSE YOUR RIDE</strong><small id="vehicle-picker-name">FF Cobra Sports</small></span><span class="picker-arrow">▼</span></button><div id="vehicle-picker-panel" class="picker-panel" style="display:none;"><div class="picker-panel-heading">ALL RIDES • CARS &amp; BIKE</div><div class="vehicle-strip" id="vehicle-strip"></div></div>
                 <div class="stats-mini-grid">
                     <div class="stat-row"><span>SPEED</span><div class="stat-track"><div class="stat-fill" id="st-speed"></div></div></div>
                     <div class="stat-row"><span>TORQUE</span><div class="stat-track"><div class="stat-fill" id="st-torque"></div></div></div>
@@ -798,7 +798,7 @@
 
             <!-- Right: Maps, Mode & Upgrades -->
             <div class="glass-panel">
-                <button type="button" id="map-picker-trigger" class="garage-picker-button road-picker-button" onclick="toggleGaragePicker('map')" aria-expanded="false"><span class="picker-icon">🛣️</span><span class="picker-copy"><strong>CHOOSE YOUR ROAD</strong><small id="map-picker-name">BERMUDA HILLS</small></span><span class="picker-arrow">▼</span></button><div id="map-picker-panel" class="picker-panel hidden"><div class="picker-panel-heading">ALL 11 ROADS • TAP TO SELECT</div><div class="map-grid" id="map-grid"></div></div>
+                <button type="button" id="map-picker-trigger" class="garage-picker-button road-picker-button" onclick="toggleGaragePicker('map')" aria-expanded="false"><span class="picker-icon">🛣️</span><span class="picker-copy"><strong>CHOOSE YOUR ROAD</strong><small id="map-picker-name">BERMUDA HILLS</small></span><span class="picker-arrow">▼</span></button><div id="map-picker-panel" class="picker-panel" style="display:none;"><div class="picker-panel-heading">ALL 11 ROADS • TAP TO SELECT</div><div class="map-grid" id="map-grid"></div></div>
 
                 <div class="mode-toggle-row">
                     <button class="mode-pill active-classic ff-font" id="mode-classic" onclick="setGameMode('classic')">🏁 CLASSIC MODE</button>
@@ -2277,12 +2277,13 @@
             const trigger = document.getElementById(isVehicle ? 'vehicle-picker-trigger' : 'map-picker-trigger');
             if (!panel || !trigger) return;
             const willOpen = panel.classList.contains('hidden');
-            panel.classList.toggle('hidden', !willOpen);
+            panel.style.display = willOpen ? 'block' : 'none';
             trigger.setAttribute('aria-expanded', String(willOpen));
         }
         function closeGaragePicker(kind) {
             const isVehicle = kind === 'vehicle';
-            document.getElementById(isVehicle ? 'vehicle-picker-panel' : 'map-picker-panel')?.classList.add('hidden');
+            const panel = document.getElementById(isVehicle ? 'vehicle-picker-panel' : 'map-picker-panel');
+            if (panel) panel.style.display = 'none';
             document.getElementById(isVehicle ? 'vehicle-picker-trigger' : 'map-picker-trigger')?.setAttribute('aria-expanded', 'false');
         }
 
