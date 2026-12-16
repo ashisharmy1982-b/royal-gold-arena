@@ -1112,7 +1112,14 @@
         <input id="rga-first-run-name" type="text" maxlength="20" minlength="2" required autocomplete="nickname" placeholder="Apna naam likho" class="w-full bg-zinc-950 border border-amber-400/35 rounded-xl px-3 py-3 text-sm text-white outline-none focus:border-amber-400" />
       </div>
       <button type="submit" class="gold-btn w-full rounded-xl py-3 text-sm font-extrabold">CONTINUE</button>
-      <p class="text-[10px] text-zinc-500 text-center">Har naya player apna alag naam choose karega.</p>
+      <div class="flex items-center justify-center gap-4 pt-1">
+        <button type="button" onclick="signInWithExistingGoogle()" class="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/5 px-3 py-1.5 text-[11px] font-bold text-zinc-200" aria-label="Sign in with Google">
+          <span class="inline-flex h-4 w-4 items-center justify-center rounded-full bg-white text-[11px] font-black" style="color:#4285F4">G</span>
+          Google
+        </button>
+        <button type="button" onclick="skipFirstRunSetup()" class="px-2 py-1.5 text-[11px] font-semibold text-zinc-400 underline underline-offset-2">Skip</button>
+      </div>
+      <p class="text-[10px] text-zinc-500 text-center">Google se login karoge to doosre phone par bhi wahi account khulega.</p>
     </form>
   </div>
 
@@ -1454,6 +1461,13 @@
       const resolve = firstRunNameResolver;
       firstRunNameResolver = null;
       if (resolve) resolve(name);
+    }
+
+    function skipFirstRunSetup() {
+      const input = document.getElementById("rga-first-run-name");
+      if (input) input.value = "Guest" + Math.floor(1000 + Math.random() * 9000);
+      completeFirstRunSetup();
+      showToast("Guest mode started. Google se kabhi bhi login kar sakte ho.");
     }
 
     function persistProfile() {
