@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "Royal Gold Arena",
+  "short_name": "Royal Arena",
+  "description": "Royal Gold Arena community, games and private chat.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#08080b",
+  "theme_color": "#0a0a0c",
+  "categories": ["social", "games"],
+  "icons": [
+    { "src": "./icons/royal-arena.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
