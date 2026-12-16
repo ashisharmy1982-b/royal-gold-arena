@@ -111,6 +111,12 @@
     #dm-thread-panel[data-chat-theme="ocean"] .dm-message-own { background:linear-gradient(145deg,#0369a1,#082f49); border-color:rgba(125,211,252,.42); }
     #dm-thread-panel[data-chat-theme="sunset"] .dm-message-own { background:linear-gradient(145deg,#c2410c,#431407); border-color:rgba(253,186,116,.4); }
     #dm-thread-panel[data-chat-theme="whatsapp"] .dm-message-own { background:linear-gradient(145deg,#166534,#064e3b); border-color:rgba(74,222,128,.42); }
+    #dm-group-thread-panel[data-chat-theme="midnight"] .dm-message-own { background:linear-gradient(145deg,#334155,#172033); border-color:rgba(148,163,184,.5); }
+    #dm-group-thread-panel[data-chat-theme="emerald"] .dm-message-own { background:linear-gradient(145deg,#166534,#052e23); border-color:rgba(74,222,128,.45); }
+    #dm-group-thread-panel[data-chat-theme="rose"] .dm-message-own { background:linear-gradient(145deg,#9f1239,#4c0519); border-color:rgba(251,113,133,.4); }
+    #dm-group-thread-panel[data-chat-theme="ocean"] .dm-message-own { background:linear-gradient(145deg,#0369a1,#082f49); border-color:rgba(125,211,252,.42); }
+    #dm-group-thread-panel[data-chat-theme="sunset"] .dm-message-own { background:linear-gradient(145deg,#c2410c,#431407); border-color:rgba(253,186,116,.4); }
+    #dm-group-thread-panel[data-chat-theme="whatsapp"] .dm-message-own { background:linear-gradient(145deg,#166534,#064e3b); border-color:rgba(74,222,128,.42); }
     .xo-cell {
       aspect-ratio: 1 / 1;
       min-width: 0;
@@ -4615,13 +4621,14 @@
           if (error) throw error;
           closeDmGroupModal(); showToast("Members added to the group.");
           await loadDmGroup(dmGroupEditId);
-        } else if (dmGroupModalMode === "edit") {
+          } else if (dmGroupModalMode === "edit") {
           if (name.length < 2 || name.length > 60) throw new Error("Group name must be 2 to 60 characters.");
           const update = {name,updated_at:new Date().toISOString()};
           if (photo) update.photo_path = await uploadDmGroupPhoto(photo,dmGroupEditId);
           const { error } = await supabaseClient.from("private_groups").update(update).eq("id",dmGroupEditId);
           if (error) throw error;
-          closeDmGroupModal(); showToast("Group details updated."); await loadDmGroup(dmGroupEditId);
+          closeDmGroupModal(); showToast("Group details updated."); await loadDmGroups(); await loadDmGroup(dmGroupEditId);
+          document.getElementById("dm-group-name").textContent=dmActiveGroup.name;
         }
       } catch (err) {
         status.textContent = err.message || "Group action failed.";
@@ -4646,8 +4653,11 @@
     async function openDmGroup(groupId) {
       if (!ensureOnlineAllowed()) return;
       try {
+        if (dmTypingTimeout) { clearTimeout(dmTypingTimeout); dmTypingTimeout = null; }
         if (dmChannel) { await supabaseClient.removeChannel(dmChannel); dmChannel = null; }
+        if (dmGroupChannel) { await supabaseClient.removeChannel(dmGroupChannel); dmGroupChannel = null; }
         dmSelectedUser = null;
+        document.getElementById("dm-theme-panel")?.classList.add("hidden");
         document.getElementById("dm-inbox-panel").classList.add("hidden");
         document.getElementById("dm-people-panel").classList.add("hidden");
         document.getElementById("dm-thread-panel").classList.add("hidden");
@@ -4665,7 +4675,7 @@
         } else avatar.textContent="👥";
         if (dmGroupChannel) { await supabaseClient.removeChannel(dmGroupChannel); dmGroupChannel=null; }
         dmGroupChannel = supabaseClient.channel("rga-group-" + groupId)
-          .on("postgres_changes",{event:"*",schema:"public",table:"private_group_messages",filter:"group_id=eq."+groupId},()=>loadDmGroupMessages())
+          .on("postgres_changes",{event:"*",schema:"public",table:"private_group_messages",filter:"group_id=eq."+groupId},()=>{loadDmGroupMessages();loadDmGroups();})
           .on("postgres_changes",{event:"*",schema:"public",table:"private_groups",filter:"id=eq."+groupId},payload=>{
             if(payload.new){dmActiveGroup={...dmActiveGroup,...payload.new};document.getElementById("dm-group-name").textContent=payload.new.name||dmActiveGroup.name;}
           })
@@ -4814,6 +4824,12 @@
         })
         .on("postgres_changes", { event: "INSERT", schema: "public", table: "private_messages", filter: "sender_id=eq." + profile.id }, () => {
           if (currentTab === "chat") loadDmInbox();
+        })
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "private_group_messages" }, () => {
+          if (currentTab === "chat") loadDmGroups();
+        })
+        .on("postgres_changes", { event: "*", schema: "public", table: "private_group_members", filter: "user_id=eq." + profile.id }, () => {
+          if (currentTab === "chat") loadDmGroups();
         })
         .subscribe();
     }
@@ -5140,6 +5156,11 @@
       document.getElementById("dm-thread-name").textContent = user.name || "Player";
       document.getElementById("dm-thread-avatar").textContent = user.avatar || "👑";
       document.getElementById("dm-messages").textContent = "Loading messages...";
+      document.getElementById("dm-theme-panel")?.classList.add("hidden");
+      await loadDmTheme();
+      if (dmGroupChannel) { await supabaseClient.removeChannel(dmGroupChannel); dmGroupChannel = null; }
+      dmActiveGroup = null;
+      document.getElementById("dm-group-thread-panel")?.classList.add("hidden");
       if (dmChannel) { await supabaseClient.removeChannel(dmChannel); dmChannel = null; }
       const topicIds = [profile.id, user.id].sort();
       dmChannel = supabaseClient.channel("rga-dm-" + topicIds[0] + "-" + topicIds[1], {
@@ -6247,6 +6268,9 @@
       dmSelectedUser = null;
       cancelDmReply();
       document.getElementById("dm-thread-panel").classList.add("hidden");
+      document.getElementById("dm-theme-panel")?.classList.add("hidden");
+      applyDmTheme("royal");
+      document.getElementById("dm-group-thread-panel")?.classList.add("hidden");
       document.getElementById("dm-people-panel").classList.add("hidden");
       document.getElementById("dm-inbox-panel").classList.remove("hidden");
       document.getElementById("dm-emoji-panel").classList.add("hidden");
