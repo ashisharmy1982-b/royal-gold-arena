@@ -1818,7 +1818,7 @@
           return;
         }
         const nativeApp = isNativeArenaApp();
-        const { data, error } = await auth.linkIdentity({
+        const { data: oauthData, error } = await auth.linkIdentity({
           provider: "google",
           options: {
             redirectTo: getArenaOAuthRedirectUrl(),
@@ -1828,8 +1828,8 @@
         });
         if (error) throw error;
         if (nativeApp) {
-          if (!data?.url) throw new Error("Could not create the secure Google link URL.");
-          await openNativeGoogleAuth(data.url);
+          if (!oauthData?.url) throw new Error("Could not create the secure Google link URL.");
+          await openNativeGoogleAuth(oauthData.url);
         }
         setRgaAuthStatus("Continue on Google's screen. You will return here after linking.");
       } catch (err) {
@@ -1869,7 +1869,7 @@
       setRgaAuthStatus("Opening Google sign-in…");
       try {
         const nativeApp = isNativeArenaApp();
-        const { data, error } = await auth.signInWithOAuth({
+        const { data: oauthData, error } = await auth.signInWithOAuth({
           provider: "google",
           options: {
             redirectTo: getArenaOAuthRedirectUrl(),
@@ -1879,8 +1879,8 @@
         });
         if (error) throw error;
         if (nativeApp) {
-          if (!data?.url) throw new Error("Could not create the secure Google sign-in URL.");
-          await openNativeGoogleAuth(data.url);
+          if (!oauthData?.url) throw new Error("Could not create the secure Google sign-in URL.");
+          await openNativeGoogleAuth(oauthData.url);
         }
         setRgaAuthStatus("Continue with Google. Your saved profile will load when you return.");
       } catch (err) {
