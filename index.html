@@ -4370,6 +4370,442 @@
     const DM_EMOJIS = ["😀","😃","😄","😁","😆","🥹","😂","🤣","😊","😍","🥰","😘","😎","🤩","🥳","😭","😡","🙏","👏","👍","👎","❤️","🧡","💛","💚","💙","💜","🔥","✨","🎉","💯","✅","🤝","👑","🚗","🏎️","🎮","⚡","💪","🌹"];
     const DM_STICKERS = ["😂","🤣","🥹","😍","🥰","😎","🤩","🥳","😭","😡","🙏","👏","👍","❤️","🔥","👑","🏎️","🚀","💯","🎉","🫡","🤝","🦁","💎"];
 
+    let dmGroups = [];
+    let dmActiveGroup = null;
+    let dmGroupChannel = null;
+    let dmGroupModalMode = "create";
+    let dmGroupEditId = null;
+    let dmGroupCurrentMemberIds = new Set();
+    let dmSelectedTheme = "royal";
+
+    function setDmListTab(active) {
+      const personal = document.getElementById("dm-personal-tab");
+      const groups = document.getElementById("dm-groups-tab");
+      personal?.classList.toggle("bg-amber-300/10", active === "personal");
+      personal?.classList.toggle("border-amber-300/50", active === "personal");
+      personal?.classList.toggle("text-amber-100", active === "personal");
+      personal?.classList.toggle("text-zinc-400", active !== "personal");
+      groups?.classList.toggle("bg-amber-300/10", active === "groups");
+      groups?.classList.toggle("border-amber-300/50", active === "groups");
+      groups?.classList.toggle("text-amber-100", active === "groups");
+      groups?.classList.toggle("text-zinc-400", active !== "groups");
+    }
+
+    function showDmPersonalList() {
+      document.getElementById("dm-groups-list")?.classList.add("hidden");
+      document.getElementById("dm-inbox-list")?.classList.remove("hidden");
+      setDmListTab("personal");
+      loadDmInbox();
+    }
+
+    function showDmGroupList() {
+      document.getElementById("dm-inbox-list")?.classList.add("hidden");
+      document.getElementById("dm-groups-list")?.classList.remove("hidden");
+      setDmListTab("groups");
+      loadDmGroups();
+    }
+
+    async function loadDmGroups() {
+      const box = document.getElementById("dm-groups-list");
+      if (!box) return;
+      if (!cloudReady || !supabaseClient || !profile.id) {
+        box.textContent = "Online service connect hone ke baad groups yahan dikhenge.";
+        return;
+      }
+      box.textContent = "Loading groups…";
+      try {
+        const { data: memberRows, error: memberError } = await supabaseClient
+          .from("private_group_members").select("group_id,role").eq("user_id", profile.id);
+        if (memberError) throw memberError;
+        const ids = (memberRows || []).map(row => row.group_id);
+        if (!ids.length) {
+          box.replaceChildren();
+          const empty = document.createElement("div");
+          empty.className = "py-12 text-center space-y-2";
+          empty.innerHTML = '<div class="text-4xl">👥</div><div class="text-sm font-bold text-amber-100">No groups yet</div><div class="text-[10px] text-zinc-500">Create a group and invite your study friends.</div>';
+          const create = document.createElement("button");
+          create.type = "button"; create.className = "gold-btn rounded-xl px-4 py-2.5 text-xs font-bold mt-2";
+          create.textContent = "＋ Create Group"; create.addEventListener("click", openDmGroupCreate);
+          empty.append(create); box.append(empty); return;
+        }
+        const { data: groupRows, error: groupsError } = await supabaseClient
+          .from("private_groups").select("id,name,photo_path,created_by,created_at,updated_at").in("id", ids);
+        if (groupsError) throw groupsError;
+        const { data: recentMessages, error: messagesError } = await supabaseClient
+          .from("private_group_messages").select("id,group_id,sender_id,body,message_type,created_at")
+          .in("group_id", ids).order("created_at", { ascending: false }).limit(250);
+        if (messagesError) throw messagesError;
+        const latest = new Map();
+        (recentMessages || []).forEach(message => {
+          if (!latest.has(message.group_id)) latest.set(message.group_id, message);
+        });
+        const roles = new Map((memberRows || []).map(row => [row.group_id, row.role]));
+        dmGroups = (groupRows || []).map(group => ({
+          ...group, role: roles.get(group.id) || "member", lastMessage: latest.get(group.id) || null
+        })).sort((a,b) => new Date(b.lastMessage?.created_at || b.updated_at || b.created_at) - new Date(a.lastMessage?.created_at || a.updated_at || a.created_at));
+        renderDmGroups();
+      } catch (err) {
+        box.textContent = err.message || "Could not load groups.";
+      }
+    }
+
+    async function renderDmGroups() {
+      const box = document.getElementById("dm-groups-list");
+      if (!box) return;
+      box.replaceChildren();
+      if (!dmGroups.length) {
+        box.textContent = "No groups yet. Create your first study group.";
+        return;
+      }
+      for (const group of dmGroups) {
+        const row = document.createElement("button");
+        row.type = "button";
+        row.className = "w-full flex items-center gap-3 rounded-xl px-2.5 py-3 text-left border-b border-white/5 hover:bg-white/5 active:bg-white/10";
+        const avatar = document.createElement("span");
+        avatar.className = "w-11 h-11 shrink-0 rounded-full bg-zinc-900 border border-amber-400/30 flex items-center justify-center overflow-hidden text-xl";
+        if (group.photo_path) {
+          const signed = await supabaseClient.storage.from("rga-private-chat").createSignedUrl(group.photo_path, 3600);
+          if (signed.data?.signedUrl) {
+            const img = document.createElement("img"); img.src = signed.data.signedUrl; img.alt = ""; img.className = "w-full h-full object-cover";
+            avatar.append(img);
+          } else avatar.textContent = "👥";
+        } else avatar.textContent = "👥";
+        const info = document.createElement("span"); info.className = "min-w-0 flex-1";
+        const title = document.createElement("span"); title.className = "flex items-center justify-between gap-2";
+        const name = document.createElement("span"); name.className = "text-xs font-bold text-amber-100 truncate";
+        name.textContent = group.name + (group.role === "admin" ? "  ★" : "");
+        const time = document.createElement("span"); time.className = "text-[9px] text-zinc-500 shrink-0";
+        time.textContent = formatDmListTime(group.lastMessage?.created_at || group.updated_at);
+        title.append(name,time);
+        const preview = document.createElement("span"); preview.className = "block text-[10px] text-zinc-400 mt-1 truncate";
+        preview.textContent = group.lastMessage
+          ? ((group.lastMessage.sender_id === profile.id ? "You: " : "") + (group.lastMessage.message_type === "image" ? "📷 Photo" : (group.lastMessage.body || "Message")))
+          : "Group created • Start the conversation";
+        info.append(title,preview); row.append(avatar,info);
+        row.addEventListener("click", () => openDmGroup(group.id));
+        box.append(row);
+      }
+    }
+
+    function updateDmGroupCandidateCount() {
+      const count = document.querySelectorAll("#dm-group-candidates input.dm-group-member-check:checked").length;
+      const label = document.getElementById("dm-group-selected-count");
+      if (label) label.textContent = count + " selected";
+    }
+
+    function renderDmGroupCandidates() {
+      const box = document.getElementById("dm-group-candidates");
+      if (!box) return;
+      const query = (document.getElementById("dm-group-search")?.value || "").trim().toLowerCase();
+      const list = dmUsers.filter(user =>
+        String(user.name || "Player").toLowerCase().includes(query) &&
+        (dmGroupModalMode !== "add" || !dmGroupCurrentMemberIds.has(user.id))
+      );
+      box.replaceChildren();
+      if (!list.length) {
+        const empty = document.createElement("div"); empty.className = "text-xs text-zinc-500 p-3";
+        empty.textContent = dmGroupModalMode === "add" ? "No new contacts to add." : "No contacts found.";
+        box.append(empty); updateDmGroupCandidateCount(); return;
+      }
+      list.forEach(user => {
+        const label = document.createElement("label");
+        label.className = "flex items-center gap-3 rounded-xl px-2.5 py-2 hover:bg-white/5 cursor-pointer";
+        const input = document.createElement("input");
+        input.type = "checkbox"; input.className = "dm-group-member-check accent-amber-400";
+        input.value = user.id; input.addEventListener("change", updateDmGroupCandidateCount);
+        const avatar = makeDmAvatar(user, "w-8 h-8");
+        const name = document.createElement("span"); name.className = "text-xs text-amber-100 truncate flex-1";
+        name.textContent = user.name || "Player";
+        label.append(input,avatar,name); box.append(label);
+      });
+      updateDmGroupCandidateCount();
+    }
+
+    function filterDmGroupCandidates() { renderDmGroupCandidates(); }
+
+    async function openDmGroupCreate() {
+      if (!ensureOnlineAllowed()) return;
+      dmGroupModalMode = "create"; dmGroupEditId = null; dmGroupCurrentMemberIds = new Set();
+      document.getElementById("dm-group-modal-title").textContent = "CREATE GROUP";
+      document.getElementById("dm-group-modal-submit").textContent = "CREATE GROUP";
+      document.getElementById("dm-group-name-wrap").classList.remove("hidden");
+      document.getElementById("dm-group-photo-wrap").classList.remove("hidden");
+      document.getElementById("dm-group-candidates").parentElement.classList.remove("hidden");
+      document.getElementById("dm-group-name-input").value = "";
+      document.getElementById("dm-group-photo-input").value = "";
+      document.getElementById("dm-group-search").value = "";
+      document.getElementById("dm-group-modal-status").textContent = "Choose members for your new group.";
+      document.getElementById("dm-group-create-modal").classList.remove("hidden");
+      await loadDmUsers();
+      renderDmGroupCandidates();
+    }
+
+    async function openDmGroupAddMembers() {
+      if (!dmActiveGroup || dmActiveGroup.role !== "admin") return showToast("Only group admins can add members.");
+      dmGroupModalMode = "add"; dmGroupEditId = dmActiveGroup.id;
+      const { data, error } = await supabaseClient.from("private_group_members").select("user_id").eq("group_id", dmActiveGroup.id);
+      if (error) return showToast(error.message || "Could not load group members.");
+      dmGroupCurrentMemberIds = new Set((data || []).map(row => row.user_id));
+      document.getElementById("dm-group-modal-title").textContent = "ADD MEMBERS";
+      document.getElementById("dm-group-modal-submit").textContent = "ADD SELECTED";
+      document.getElementById("dm-group-name-wrap").classList.add("hidden");
+      document.getElementById("dm-group-photo-wrap").classList.add("hidden");
+      document.getElementById("dm-group-candidates").parentElement.classList.remove("hidden");
+      document.getElementById("dm-group-search").value = "";
+      document.getElementById("dm-group-modal-status").textContent = "Select players to invite to " + dmActiveGroup.name + ".";
+      document.getElementById("dm-group-create-modal").classList.remove("hidden");
+      await loadDmUsers(); renderDmGroupCandidates();
+    }
+
+    async function editDmGroup() {
+      if (!dmActiveGroup || dmActiveGroup.role !== "admin") return showToast("Only group admins can edit this group.");
+      dmGroupModalMode = "edit"; dmGroupEditId = dmActiveGroup.id;
+      document.getElementById("dm-group-modal-title").textContent = "EDIT GROUP";
+      document.getElementById("dm-group-modal-submit").textContent = "SAVE CHANGES";
+      document.getElementById("dm-group-name-wrap").classList.remove("hidden");
+      document.getElementById("dm-group-photo-wrap").classList.remove("hidden");
+      document.getElementById("dm-group-candidates").parentElement.classList.add("hidden");
+      document.getElementById("dm-group-name-input").value = dmActiveGroup.name || "";
+      document.getElementById("dm-group-photo-input").value = "";
+      document.getElementById("dm-group-modal-status").textContent = "Change the group name or photo.";
+      document.getElementById("dm-group-create-modal").classList.remove("hidden");
+    }
+
+    function closeDmGroupModal() {
+      document.getElementById("dm-group-create-modal")?.classList.add("hidden");
+      if (document.getElementById("dm-group-candidates")?.parentElement) document.getElementById("dm-group-candidates").parentElement.classList.remove("hidden");
+    }
+
+    async function uploadDmGroupPhoto(file, groupId) {
+      if (!file) return null;
+      if (!["image/jpeg","image/png","image/webp"].includes((file.type || "").toLowerCase())) throw new Error("Group photo must be JPG, PNG or WebP.");
+      if (file.size > 5 * 1024 * 1024) throw new Error("Group photo must be 5 MB or smaller.");
+      const ext = file.type === "image/png" ? "png" : (file.type === "image/webp" ? "webp" : "jpg");
+      const path = "groups/" + groupId + "/" + profile.id + "/" + Date.now() + "." + ext;
+      const { error } = await supabaseClient.storage.from("rga-private-chat").upload(path,file,{contentType:file.type,upsert:false});
+      if (error) throw error;
+      return path;
+    }
+
+    async function submitDmGroupModal() {
+      if (!ensureOnlineAllowed()) return;
+      const button = document.getElementById("dm-group-modal-submit");
+      const status = document.getElementById("dm-group-modal-status");
+      button.disabled = true; button.textContent = "PLEASE WAIT…";
+      try {
+        const name = (document.getElementById("dm-group-name-input").value || "").trim();
+        const photo = document.getElementById("dm-group-photo-input").files?.[0] || null;
+        const selected = [...document.querySelectorAll("#dm-group-candidates input.dm-group-member-check:checked")].map(input => input.value);
+        if (dmGroupModalMode === "create") {
+          if (name.length < 2 || name.length > 60) throw new Error("Group name must be 2 to 60 characters.");
+          if (!selected.length) throw new Error("Choose at least one member.");
+          const groupId = window.crypto?.randomUUID ? window.crypto.randomUUID() : ("xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c => { const r = Math.random()*16|0; return (c==="x"?r:(r&3|8)).toString(16); }));
+          const { data, error } = await supabaseClient.rpc("create_private_group", { p_group_id: groupId, p_name: name, p_member_ids: selected });
+          if (error) throw error;
+          if (photo) {
+            const photoPath = await uploadDmGroupPhoto(photo, groupId);
+            const { error: photoError } = await supabaseClient.from("private_groups").update({photo_path:photoPath}).eq("id",groupId);
+            if (photoError) throw photoError;
+          }
+          closeDmGroupModal(); await loadDmGroups(); showToast("Group created successfully.");
+          await openDmGroup(groupId);
+        } else if (dmGroupModalMode === "add") {
+          if (!selected.length) throw new Error("Choose at least one new member.");
+          const { error } = await supabaseClient.rpc("add_private_group_members", {p_group_id:dmGroupEditId,p_member_ids:selected});
+          if (error) throw error;
+          closeDmGroupModal(); showToast("Members added to the group.");
+          await loadDmGroup(dmGroupEditId);
+        } else if (dmGroupModalMode === "edit") {
+          if (name.length < 2 || name.length > 60) throw new Error("Group name must be 2 to 60 characters.");
+          const update = {name,updated_at:new Date().toISOString()};
+          if (photo) update.photo_path = await uploadDmGroupPhoto(photo,dmGroupEditId);
+          const { error } = await supabaseClient.from("private_groups").update(update).eq("id",dmGroupEditId);
+          if (error) throw error;
+          closeDmGroupModal(); showToast("Group details updated."); await loadDmGroup(dmGroupEditId);
+        }
+      } catch (err) {
+        status.textContent = err.message || "Group action failed.";
+        showToast(err.message || "Group action failed.");
+      } finally {
+        button.disabled = false;
+        button.textContent = dmGroupModalMode === "create" ? "CREATE GROUP" : (dmGroupModalMode === "add" ? "ADD SELECTED" : "SAVE CHANGES");
+      }
+    }
+
+    async function loadDmGroup(groupId) {
+      const {data:group,error} = await supabaseClient.from("private_groups").select("id,name,photo_path,created_by,created_at,updated_at").eq("id",groupId).maybeSingle();
+      if(error) throw error;
+      if(!group) throw new Error("Group not found or you are no longer a member.");
+      const {data:members,error:membersError} = await supabaseClient.from("private_group_members").select("user_id,role").eq("group_id",groupId);
+      if(membersError) throw membersError;
+      const mine = (members || []).find(member => member.user_id === profile.id);
+      dmActiveGroup = {...group,role:mine?.role || "member",members:members || []};
+      return dmActiveGroup;
+    }
+
+    async function openDmGroup(groupId) {
+      if (!ensureOnlineAllowed()) return;
+      try {
+        if (dmChannel) { await supabaseClient.removeChannel(dmChannel); dmChannel = null; }
+        dmSelectedUser = null;
+        document.getElementById("dm-inbox-panel").classList.add("hidden");
+        document.getElementById("dm-people-panel").classList.add("hidden");
+        document.getElementById("dm-thread-panel").classList.add("hidden");
+        document.getElementById("dm-group-thread-panel").classList.remove("hidden");
+        const group = await loadDmGroup(groupId);
+        document.getElementById("dm-group-name").textContent = group.name;
+        document.getElementById("dm-group-meta").textContent = group.members.length + " members • " + (group.role === "admin" ? "Admin" : "Member");
+        document.getElementById("dm-group-add-btn").classList.toggle("hidden",group.role !== "admin");
+        document.getElementById("dm-group-edit-btn").classList.toggle("hidden",group.role !== "admin");
+        const avatar = document.getElementById("dm-group-avatar"); avatar.replaceChildren();
+        if (group.photo_path) {
+          const signed = await supabaseClient.storage.from("rga-private-chat").createSignedUrl(group.photo_path,3600);
+          if (signed.data?.signedUrl) { const img=document.createElement("img"); img.src=signed.data.signedUrl; img.className="w-full h-full object-cover"; img.alt=""; avatar.append(img); }
+          else avatar.textContent="👥";
+        } else avatar.textContent="👥";
+        if (dmGroupChannel) { await supabaseClient.removeChannel(dmGroupChannel); dmGroupChannel=null; }
+        dmGroupChannel = supabaseClient.channel("rga-group-" + groupId)
+          .on("postgres_changes",{event:"*",schema:"public",table:"private_group_messages",filter:"group_id=eq."+groupId},()=>loadDmGroupMessages())
+          .on("postgres_changes",{event:"*",schema:"public",table:"private_groups",filter:"id=eq."+groupId},payload=>{
+            if(payload.new){dmActiveGroup={...dmActiveGroup,...payload.new};document.getElementById("dm-group-name").textContent=payload.new.name||dmActiveGroup.name;}
+          })
+          .on("postgres_changes",{event:"*",schema:"public",table:"private_group_members",filter:"group_id=eq."+groupId},()=>loadDmGroup(groupId).then(g=>{
+            document.getElementById("dm-group-meta").textContent=g.members.length+" members • "+(g.role==="admin"?"Admin":"Member");
+          }).catch(()=>closeDmGroupThread()))
+          .subscribe(status=>{if(status==="SUBSCRIBED")loadDmGroupMessages();});
+        await loadDmGroupMessages();
+      } catch(err) {
+        showToast(err.message || "Could not open group.");
+        document.getElementById("dm-group-thread-panel").classList.add("hidden");
+        document.getElementById("dm-inbox-panel").classList.remove("hidden");
+      }
+    }
+
+    async function loadDmGroupMessages() {
+      if(!dmActiveGroup || !supabaseClient) return;
+      const area=document.getElementById("dm-group-messages"); if(!area) return;
+      const groupId=dmActiveGroup.id;
+      try {
+        const {data:messages,error}=await supabaseClient.from("private_group_messages")
+          .select("id,group_id,sender_id,body,message_type,attachment_path,attachment_name,attachment_mime,created_at")
+          .eq("group_id",groupId).order("created_at",{ascending:true}).limit(200);
+        if(error) throw error;
+        const ids=[...new Set((messages||[]).map(m=>m.sender_id))];
+        const {data:people}=ids.length ? await supabaseClient.from("profiles").select("id,name,avatar").in("id",ids) : {data:[]};
+        const names=new Map((people||[]).map(p=>[p.id,p.name||"Player"]));
+        area.replaceChildren();
+        if(!messages?.length){const empty=document.createElement("div");empty.className="text-center text-xs text-zinc-500 py-8";empty.textContent="👋 Say hello to your group!";area.append(empty);return;}
+        for(const message of messages){
+          const mine=message.sender_id===profile.id;
+          const wrap=document.createElement("div");wrap.className="flex "+(mine?"justify-end":"justify-start");
+          const stack=document.createElement("div");stack.className="max-w-[88%] min-w-[90px]";
+          if(!mine){const sender=document.createElement("div");sender.className="text-[9px] text-amber-300 font-bold mb-1 px-2";sender.textContent=names.get(message.sender_id)||"Player";stack.append(sender);}
+          const bubble=document.createElement("div");bubble.className="rounded-2xl px-3 py-2.5 shadow "+(mine?"dm-message-own rounded-br-md":"dm-message-peer rounded-bl-md");
+          if(message.body){const textNode=document.createElement("div");textNode.className="text-xs text-zinc-100 whitespace-pre-wrap break-words";textNode.textContent=message.body;bubble.append(textNode);}
+          if(message.attachment_path){
+            const signed=await supabaseClient.storage.from("rga-private-chat").createSignedUrl(message.attachment_path,3600);
+            if(signed.data?.signedUrl){const img=document.createElement("img");img.src=signed.data.signedUrl;img.alt=message.attachment_name||"Group photo";img.loading="lazy";img.className="max-w-full rounded-xl mt-1";img.style.maxHeight="260px";bubble.append(img);}
+          }
+          const meta=document.createElement("div");meta.className="flex items-center justify-end gap-2 text-[9px] text-zinc-400 mt-1";
+          meta.textContent=formatDmListTime(message.created_at);
+          bubble.append(meta);stack.append(bubble);wrap.append(stack);area.append(wrap);
+        }
+        area.scrollTop=area.scrollHeight;
+      } catch(err) {area.textContent=err.message||"Could not load group messages.";}
+    }
+
+    async function sendDmGroupMessage(event) {
+      event?.preventDefault();
+      if(!dmActiveGroup || !ensureOnlineAllowed()) return;
+      const input=document.getElementById("dm-group-message-input");
+      const body=(input?.value||"").trim(); if(!body) return;
+      const {error}=await supabaseClient.from("private_group_messages").insert({
+        group_id:dmActiveGroup.id,sender_id:profile.id,body,message_type:"text"
+      });
+      if(error) return showToast(error.message||"Message could not be sent.");
+      input.value=""; loadDmGroupMessages();
+    }
+
+    async function handleDmGroupImage(event) {
+      const file=event.target.files?.[0]; event.target.value="";
+      if(!file || !dmActiveGroup || !ensureOnlineAllowed()) return;
+      const status=document.getElementById("dm-group-upload-status");
+      if(!file.type.startsWith("image/") || file.size>5*1024*1024) return showToast("Choose an image up to 5 MB.");
+      status.textContent="Uploading group photo…";status.classList.remove("hidden");
+      let path=null;
+      try{
+        const ext=file.type==="image/png"?"png":(file.type==="image/webp"?"webp":"jpg");
+        path="groups/"+dmActiveGroup.id+"/"+profile.id+"/"+Date.now()+"."+ext;
+        const {error:uploadError}=await supabaseClient.storage.from("rga-private-chat").upload(path,file,{contentType:file.type,upsert:false});
+        if(uploadError)throw uploadError;
+        const {error}=await supabaseClient.from("private_group_messages").insert({
+          group_id:dmActiveGroup.id,sender_id:profile.id,body:"",message_type:"image",
+          attachment_path:path,attachment_name:file.name||"Group photo",attachment_mime:file.type,attachment_size:file.size
+        });
+        if(error)throw error;
+        status.textContent="Photo sent.";
+        await loadDmGroupMessages();
+      }catch(err){if(path)await supabaseClient.storage.from("rga-private-chat").remove([path]);status.textContent=err.message||"Photo upload failed.";showToast(status.textContent);}
+    }
+
+    async function leaveDmGroup() {
+      if(!dmActiveGroup || !window.confirm("Leave " + dmActiveGroup.name + "?")) return;
+      try{
+        if(dmActiveGroup.role==="admin" && dmActiveGroup.members.length>1){
+          const next=dmActiveGroup.members.find(m=>m.user_id!==profile.id);
+          if(next){const {error}=await supabaseClient.from("private_group_members").update({role:"admin"}).eq("group_id",dmActiveGroup.id).eq("user_id",next.user_id);if(error)throw error;}
+        }
+        const {error}=await supabaseClient.from("private_group_members").delete().eq("group_id",dmActiveGroup.id).eq("user_id",profile.id);
+        if(error)throw error;
+        if(dmActiveGroup.members.length===1 && dmActiveGroup.created_by===profile.id){
+          await supabaseClient.from("private_groups").delete().eq("id",dmActiveGroup.id);
+        }
+        showToast("You left the group."); await closeDmGroupThread();
+      }catch(err){showToast(err.message||"Could not leave group.");}
+    }
+
+    async function closeDmGroupThread() {
+      if(dmGroupChannel && supabaseClient){try{await supabaseClient.removeChannel(dmGroupChannel);}catch(_){}}
+      dmGroupChannel=null;dmActiveGroup=null;
+      document.getElementById("dm-group-thread-panel")?.classList.add("hidden");
+      document.getElementById("dm-inbox-panel")?.classList.remove("hidden");
+      showDmGroupList();
+    }
+
+    function toggleDmThemePanel() {
+      const panel=document.getElementById("dm-theme-panel");
+      if(panel)panel.classList.toggle("hidden");
+    }
+
+    function applyDmTheme(themeKey) {
+      const allowed=["royal","midnight","emerald","rose","ocean","sunset","whatsapp"];
+      dmSelectedTheme=allowed.includes(themeKey)?themeKey:"royal";
+      const panel=document.getElementById("dm-thread-panel");
+      panel?.setAttribute("data-chat-theme",dmSelectedTheme);
+      document.querySelectorAll(".dm-theme-option").forEach(btn=>btn.classList.toggle("active",btn.dataset.theme===dmSelectedTheme));
+    }
+
+    async function loadDmTheme() {
+      if(!dmSelectedUser || !supabaseClient)return;
+      try{
+        const {data,error}=await supabaseClient.from("private_chat_themes").select("theme_key")
+          .eq("user_id",profile.id).eq("peer_id",dmSelectedUser.id).maybeSingle();
+        if(error)throw error;
+        applyDmTheme(data?.theme_key||"royal");
+      }catch(err){console.warn("Could not load private chat theme:",err);applyDmTheme("royal");}
+    }
+
+    async function setDmTheme(themeKey) {
+      const allowed=["royal","midnight","emerald","rose","ocean","sunset","whatsapp"];
+      if(!allowed.includes(themeKey)||!dmSelectedUser||!ensureOnlineAllowed())return;
+      applyDmTheme(themeKey);
+      document.getElementById("dm-theme-panel")?.classList.add("hidden");
+      const {error}=await supabaseClient.from("private_chat_themes").upsert({
+        user_id:profile.id,peer_id:dmSelectedUser.id,theme_key:themeKey,updated_at:new Date().toISOString()
+      },{onConflict:"user_id,peer_id"});
+      if(error)showToast(error.message||"Could not save chat theme.");else showToast("Chat theme saved for this contact.");
+    }
+
     function ensureDmInboxRealtime() {
       if (dmInboxChannel || !supabaseClient || !profile.id) return;
       dmInboxChannel = supabaseClient.channel("rga-dm-inbox-" + profile.id)
