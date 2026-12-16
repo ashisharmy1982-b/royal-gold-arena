@@ -1123,11 +1123,12 @@
       </div>
       <button type="submit" class="gold-btn w-full rounded-xl py-3 text-sm font-extrabold">CONTINUE</button>
       <div class="flex items-center justify-center gap-4 pt-1">
-        <button type="button" onclick="signInWithExistingGoogle()" class="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/5 px-3 py-1.5 text-[11px] font-bold text-zinc-200" aria-label="Sign in with Google">
+        <button id="rga-first-run-google-btn" type="button" onclick="signInWithExistingGoogle()" class="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/5 px-3 py-1.5 text-[11px] font-bold text-zinc-200" aria-label="Sign in with Google">
           <span class="inline-flex h-4 w-4 items-center justify-center rounded-full bg-white text-[11px] font-black" style="color:#4285F4">G</span>
           Google
         </button>
       </div>
+      <div id="rga-first-run-google-status" class="text-[10px] text-zinc-300 text-center min-h-[14px]" aria-live="polite"></div>
       <p class="text-[10px] text-zinc-500 text-center">Google se login karoge to doosre phone par bhi wahi account khulega.</p>
     </form>
   </div>
@@ -1940,7 +1941,7 @@
 
     function setGoogleButtonsBusy(busy) {
       rgaGoogleBusy = busy;
-      ["rga-google-link-btn", "rga-google-login-btn", "rga-google-gate-link-btn", "rga-google-gate-login-btn"].forEach((id) => {
+      ["rga-google-link-btn", "rga-google-login-btn", "rga-google-gate-link-btn", "rga-google-gate-login-btn", "rga-first-run-google-btn"].forEach((id) => {
         const button = document.getElementById(id);
         if (button) {
           button.disabled = busy;
@@ -2004,8 +2005,12 @@
 
     async function signInWithExistingGoogle() {
       if (rgaGoogleBusy) return;
-      if (!cloudReady || !auth) {
-        setRgaAuthStatus("Supabase account service is not ready. Refresh the app and try again.", true);
+      // The first-run name modal is shown during initSupabase, before cloudReady flips true.
+      // Auth is already initialized at that point, so do not block Google OAuth on cloudReady.
+      if (!auth) {
+        const status = document.getElementById("rga-first-run-google-status");
+        if (status) status.textContent = "Account service is starting. Please wait a moment and tap Google again.";
+        showToast("Google sign-in is still starting. Please try again in a moment.");
         return;
       }
       const { data, error: userError } = await auth.getUser();
@@ -2021,6 +2026,8 @@
         if (!confirmed) return;
       }
       setGoogleButtonsBusy(true);
+      const firstRunStatus = document.getElementById("rga-first-run-google-status");
+      if (firstRunStatus) firstRunStatus.textContent = "Opening Google sign-in…";
       setRgaAuthStatus("Opening Google sign-in…");
       try {
         const nativeApp = isNativeArenaApp();
@@ -2037,9 +2044,15 @@
           if (!oauthData?.url) throw new Error("Could not create the secure Google sign-in URL.");
           await openNativeGoogleAuth(oauthData.url);
         }
+        const status = document.getElementById("rga-first-run-google-status");
+        if (status) status.textContent = "Google screen opened. Finish sign-in and return to the Arena.";
         setRgaAuthStatus("Continue with Google. Your saved profile will load when you return.");
       } catch (err) {
-        setRgaAuthStatus(err.message || "Google sign-in failed.", true);
+        const message = err.message || "Google sign-in failed.";
+        const status = document.getElementById("rga-first-run-google-status");
+        if (status) status.textContent = message;
+        showToast(message);
+        setRgaAuthStatus(message, true);
         setGoogleButtonsBusy(false);
       }
     }
