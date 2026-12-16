@@ -110,7 +110,10 @@
         .boost-shop-level strong { color:#e0f2fe; font-size:.78rem; }
         .boost-shop-cost span:first-child { color:#7dd3fc; font-size:.78rem; font-weight:900; }
         .boost-buy-button { width:100%; margin-top:13px; padding:11px 14px; border-radius:11px; border:1px solid #7dd3fc; background:linear-gradient(180deg,#0ea5e9,#1d4ed8); color:white; font-size:.72rem; font-weight:900; letter-spacing:.7px; cursor:pointer; }
-        .boost-buy-button:disabled { opacity:.45; cursor:default; }
+        .boost-buy-button:disabled { opacity:.42; filter:grayscale(.45); cursor:not-allowed; box-shadow:none; }
+        .boost-buy-button:not(:disabled) { box-shadow:0 6px 18px rgba(14,165,233,.32); }
+        .garage-tab-page { animation:garageTabIn .16s ease-out; }
+        @keyframes garageTabIn { from { opacity:.75; transform:translateY(3px); } to { opacity:1; transform:translateY(0); } }
         .shop-footnote { color:#8492a6; font-size:.62rem; text-align:center; padding:12px 4px 2px; }
         @media (max-width:700px) {
             #garage-ui { padding:9px 9px 86px; gap:9px; }
