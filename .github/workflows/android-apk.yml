@@ -6,6 +6,8 @@ on:
     branches: [main]
     paths:
       - "package.json"
+      - "index.html"
+      - "ff-hill-climb-racing.html"
       - "capacitor.config.json"
       - "scripts/**"
       - ".github/workflows/android-apk.yml"
