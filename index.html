@@ -195,6 +195,29 @@
   <!-- MAIN APP CONTAINER -->
   <main class="flex-1 relative overflow-hidden">
 
+    <!-- PUBLIC DOUBT / COMMUNITY CHAT -->
+    <section id="tab-public-chat" class="hidden h-full scroll-area p-3 pb-24 space-y-3">
+      <div class="dm-chat-surface rounded-2xl p-3">
+        <div class="flex items-center justify-between gap-2">
+          <div><div class="text-sm font-extrabold text-amber-200">🌐 PUBLIC DOUBT CHAT</div><div class="text-[10px] text-zinc-400">Sabhi Arena users ek saath baat karein</div></div>
+          <span id="public-chat-status" class="text-[10px] text-emerald-300">Connecting…</span>
+        </div>
+        <div id="public-chat-name-wrap" class="hidden mt-3">
+          <label for="public-chat-name" class="block text-[11px] text-zinc-300 mb-1">Chat mein dikhne wala naam</label>
+          <input id="public-chat-name" maxlength="32" autocomplete="nickname" placeholder="Apna naam likho" class="w-full rounded-xl bg-black/40 border border-amber-400/30 px-3 py-2 text-sm text-white outline-none"/>
+          <button onclick="savePublicChatName()" class="mt-2 rounded-lg bg-amber-400 text-black font-bold text-xs px-3 py-2">Save Name</button>
+        </div>
+      </div>
+      <div id="public-chat-messages" class="dm-chat-surface rounded-2xl p-3 min-h-[48vh] max-h-[62vh] overflow-y-auto space-y-2">
+        <div class="text-center text-xs text-zinc-500 py-8">Public chat messages yahan dikhenge…</div>
+      </div>
+      <form onsubmit="sendPublicChatMessage(event)" class="flex gap-2">
+        <input id="public-chat-input" maxlength="1000" autocomplete="off" placeholder="Message likho…" class="min-w-0 flex-1 rounded-xl bg-zinc-900 border border-amber-400/30 px-3 py-3 text-sm text-white outline-none"/>
+        <button type="submit" class="rounded-xl bg-amber-400 text-black font-extrabold px-4 text-sm">Send</button>
+      </form>
+      <p class="text-[10px] text-zinc-500 text-center">Public room: sabhi messages sabhi users ko dikhte hain. Personal details share na karein.</p>
+    </section>
+
     <!-- ==================== TAB 1: LOBBY ==================== -->
     <section id="tab-lobby" class="h-full scroll-area p-4 pb-24 space-y-4">
       <span id="cloud-status-badge" class="hidden">Local + Ready</span>
@@ -936,7 +959,7 @@
 
 
   <!-- BOTTOM NAVIGATION BAR -->
-  <nav class="fixed bottom-0 inset-x-0 z-30 h-14 px-2 bg-[#0a0a0e]/95 border-t border-amber-400/20 backdrop-blur-md grid grid-cols-4 gap-1.5 items-center">
+  <nav class="fixed bottom-0 inset-x-0 z-30 h-14 px-2 bg-[#0a0a0e]/95 border-t border-amber-400/20 backdrop-blur-md grid grid-cols-5 gap-1 items-center">
     <button id="nav-lobby" onclick="switchTab('lobby')" class="nav-active h-10 rounded-xl flex flex-col items-center justify-center text-zinc-400 transition">
       <span class="text-base leading-none">🏛️</span>
       <span class="text-[10px] font-bold mt-0.5">Lobby</span>
@@ -951,6 +974,10 @@
         <path d="M21.9 18.15c-.32-.16-1.9-.92-2.2-1.02-.3-.1-.52-.16-.74.16-.22.32-.85 1.02-1.04 1.23-.19.21-.38.24-.7.08-.32-.16-1.35-.48-2.58-1.55-.95-.82-1.59-1.84-1.78-2.16-.19-.32-.02-.5.14-.66.14-.14.32-.38.48-.57.16-.19.21-.32.32-.54.1-.21.05-.4-.03-.56-.08-.16-.74-1.77-1.02-2.43-.27-.64-.55-.55-.74-.56h-.63c-.21 0-.56.08-.85.4-.29.32-1.11 1.08-1.11 2.63s1.14 3.05 1.3 3.26c.16.21 2.24 3.42 5.43 4.8.76.33 1.35.53 1.81.68.76.24 1.45.2 2 .12.61-.09 1.9-.77 2.17-1.52.27-.75.27-1.39.19-1.52-.08-.13-.29-.21-.61-.37Z"/>
       </svg>
       <span class="text-[10px] font-bold mt-0.5">Chat</span>
+    </button>
+    <button id="nav-public-chat" onclick="switchTab('public-chat')" class="h-10 rounded-xl flex flex-col items-center justify-center text-zinc-400 transition" title="Public Doubt Chat" aria-label="Public Doubt Chat">
+      <span class="text-base leading-none">🌐</span>
+      <span class="text-[9px] font-bold mt-0.5">Doubt</span>
     </button>
     <button id="nav-stats" onclick="switchTab('stats')" class="h-10 rounded-xl flex flex-col items-center justify-center text-zinc-400 transition">
       <span class="text-base leading-none">🏆</span>
@@ -1574,7 +1601,7 @@
 
     function requiresRgaGoogleLogin(tab) {
       // The lobby and all game screens stay available in Guest mode.
-      return !["lobby", "chess", "carrom", "xo", "nitro"].includes(tab);
+      return !["lobby", "chess", "carrom", "xo", "nitro", "public-chat"].includes(tab);
     }
 
     function showGoogleGate(tab) {
@@ -1627,7 +1654,7 @@
       }
       SFX.click();
       currentTab = tab;
-      ["lobby", "live-video", "shared-browser", "chess", "video", "carrom", "xo", "chat", "nitro", "stats"].forEach((t) => {
+      ["lobby", "live-video", "shared-browser", "chess", "video", "carrom", "xo", "chat", "public-chat", "nitro", "stats"].forEach((t) => {
         const section = document.getElementById("tab-" + t);
         const nav = document.getElementById("nav-" + t);
         if (section) section.classList.toggle("hidden", t !== tab);
@@ -1644,9 +1671,102 @@
       if (tab === "carrom") { loadCarromRooms(); setTimeout(drawCarromBoard, 50); }
       if (tab === "xo") loadXORooms();
       if (tab === "chat") loadDmInbox();
+      if (tab === "public-chat") loadPublicChat();
       if (tab === "nitro" && hillClimbFrameReady && cloudReady) sendHillClimbGameInit();
       if (tab === "video") { ensureMeteredTurnServers(); if (!vcRoomCode) listenPublicVideoRooms(); }
       return true;
+    }
+
+ 
+    /* PUBLIC DOUBT / COMMUNITY CHAT */
+    let publicChatChannel = null;
+    let publicChatLoaded = false;
+    function getPublicChatName() {
+      const googleUser = hasRgaGoogleIdentity();
+      if (googleUser) return String(profile?.name || currentAuthUser?.user_metadata?.full_name || "Google User").trim().slice(0,32);
+      try { return String(localStorage.getItem("rgaPublicChatName") || "").trim().slice(0,32); } catch (_) { return ""; }
+    }
+    function savePublicChatName() {
+      const input = document.getElementById("public-chat-name");
+      const name = String(input?.value || "").trim().replace(/\\s+/g," ").slice(0,32);
+      if (!name) { showToast("Apna naam likho."); input?.focus(); return; }
+      try { localStorage.setItem("rgaPublicChatName", name); } catch (_) {}
+      document.getElementById("public-chat-name-wrap")?.classList.add("hidden");
+      showToast("Naam save ho gaya.");
+      loadPublicChat();
+    }
+    function renderPublicChatMessages(rows) {
+      const box = document.getElementById("public-chat-messages");
+      if (!box) return;
+      box.replaceChildren();
+      if (!rows?.length) {
+        const empty = document.createElement("div"); empty.className = "text-center text-xs text-zinc-500 py-8"; empty.textContent = "Abhi koi message nahi. Pehla message bhejo!"; box.append(empty); return;
+      }
+      rows.forEach((row) => {
+        const item = document.createElement("div"); item.className = "rounded-xl border border-amber-400/15 bg-black/25 px-3 py-2";
+        const head = document.createElement("div"); head.className = "flex items-center justify-between gap-2 mb-1";
+        const name = document.createElement("span"); name.className = "text-[11px] font-extrabold text-amber-200"; name.textContent = row.display_name || "Player";
+        const time = document.createElement("span"); time.className = "text-[9px] text-zinc-500"; time.textContent = row.created_at ? new Date(row.created_at).toLocaleString() : "";
+        const body = document.createElement("p"); body.className = "text-sm text-zinc-100 whitespace-pre-wrap break-words"; body.textContent = row.body || "";
+        head.append(name,time); item.append(head,body); box.append(item);
+      });
+      box.scrollTop = box.scrollHeight;
+    }
+    async function loadPublicChat() {
+      const status = document.getElementById("public-chat-status");
+      const nameWrap = document.getElementById("public-chat-name-wrap");
+      const nameInput = document.getElementById("public-chat-name");
+      const chosenName = getPublicChatName();
+      if (hasRgaGoogleIdentity()) {
+        nameWrap?.classList.add("hidden");
+      } else if (!chosenName) {
+        nameWrap?.classList.remove("hidden");
+        if (nameInput && !nameInput.value) nameInput.value = profile?.name && profile.name !== "New Player" ? profile.name : "";
+      } else {
+        nameWrap?.classList.add("hidden");
+      }
+      if (!cloudReady || !supabaseClient) { if (status) status.textContent = "Offline"; return; }
+      if (status) status.textContent = "Loading…";
+      const { data, error } = await supabaseClient.from("rga_public_chat_messages").select("id,display_name,body,sender_id,created_at").order("created_at", { ascending: true }).limit(100);
+      if (error) { if (status) status.textContent = "Connection error"; showToast("Public chat load nahi hua: " + error.message); return; }
+      renderPublicChatMessages(data || []);
+      if (status) status.textContent = "● LIVE";
+      if (!publicChatChannel) {
+        publicChatChannel = supabaseClient.channel("rga-public-doubt-chat")
+          .on("postgres_changes", { event: "INSERT", schema: "public", table: "rga_public_chat_messages" }, (payload) => {
+            const box = document.getElementById("public-chat-messages");
+            const row = payload.new;
+            if (!box || !row) return;
+            const current = Array.from(box.children).map(el => el.dataset?.messageId).filter(Boolean);
+            if (current.includes(String(row.id))) return;
+            const existing = Array.from(box.children).map(el => el.dataset?.messageId);
+            const all = existing.filter(Boolean);
+            all.push(String(row.id));
+            loadPublicChatMessagesFast();
+          }).subscribe((state) => { if (status) status.textContent = state === "SUBSCRIBED" ? "● LIVE" : state; });
+      }
+      publicChatLoaded = true;
+    }
+    async function loadPublicChatMessagesFast() {
+      const { data, error } = await supabaseClient.from("rga_public_chat_messages").select("id,display_name,body,sender_id,created_at").order("created_at", { ascending: true }).limit(100);
+      if (!error) renderPublicChatMessages(data || []);
+    }
+    async function sendPublicChatMessage(event) {
+      event?.preventDefault();
+      const input = document.getElementById("public-chat-input");
+      const body = String(input?.value || "").trim();
+      const displayName = getPublicChatName();
+      if (!displayName) { document.getElementById("public-chat-name-wrap")?.classList.remove("hidden"); showToast("Pehle apna naam save karo."); return; }
+      if (!body) return;
+      if (!cloudReady || !supabaseClient) { showToast("Internet connection ready nahi hai."); return; }
+      input.disabled = true;
+      const { error } = await supabaseClient.from("rga_public_chat_messages").insert({
+        display_name: displayName, body, sender_id: currentAuthUser?.id || null
+      });
+      input.disabled = false;
+      if (error) { showToast("Message send nahi hua: " + error.message); return; }
+      input.value = "";
+      input.focus();
     }
 
     function openProfileModal() {
