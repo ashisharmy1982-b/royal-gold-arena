@@ -1,4 +1,4 @@
-name: Build Rathod Hub 5.0 Android APK
+name: Build Rathod Arena MessPlay Android APK
 
 on:
   workflow_dispatch:
