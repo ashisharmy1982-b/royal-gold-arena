@@ -162,7 +162,17 @@
     }
     #chess3d-container canvas { display: block; width: 100% !important; height: 100% !important; touch-action: none; }
     video { background: #0c0c12; object-fit: cover; }
-  </style>
+  
+    /* Mobile chess layout: keep the 3D board compact while desktop stays unchanged. */
+    @media (max-width: 640px) {
+      #chess3d-container {
+        flex: 0 0 clamp(250px, 42svh, 350px);
+        height: clamp(250px, 42svh, 350px);
+        max-height: 44svh;
+        min-height: 0;
+      }
+    }
+</style>
 </head>
 <body class="flex flex-col h-full w-full">
 
