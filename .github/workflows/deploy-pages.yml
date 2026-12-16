@@ -30,10 +30,16 @@ jobs:
       - name: Validate inline JavaScript
         run: |
           python3 - <<'PY'
-          import pathlib, re, subprocess, tempfile
+          import json, pathlib, re, subprocess, tempfile
           for filename in ("index.html", "ff-hill-climb-racing.html", "admin.html"):
               html = pathlib.Path(filename).read_text(encoding="utf-8")
-              scripts = [body for body in re.findall("<script[^>]*>(.*?)</script>", html, re.I | re.S) if body.strip()]
+              scripts = []
+              for tag, body in re.findall(r"(<script\b[^>]*>)(.*?)</script>", html, re.I | re.S):
+                  if re.search(r'type=["\']application/ld\+json["\']', tag, re.I):
+                      json.loads(body)
+                      continue
+                  if body.strip():
+                      scripts.append(body)
               if not scripts:
                   raise SystemExit(f"No inline JavaScript found in {filename}")
               with tempfile.NamedTemporaryFile(mode="w", suffix=".js", encoding="utf-8", delete=False) as handle:
