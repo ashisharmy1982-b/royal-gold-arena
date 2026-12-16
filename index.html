@@ -1117,7 +1117,6 @@
           <span class="inline-flex h-4 w-4 items-center justify-center rounded-full bg-white text-[11px] font-black" style="color:#4285F4">G</span>
           Google
         </button>
-        <button type="button" onclick="skipFirstRunSetup()" class="px-2 py-1.5 text-[11px] font-semibold text-zinc-400 underline underline-offset-2">Skip</button>
       </div>
       <p class="text-[10px] text-zinc-500 text-center">Google se login karoge to doosre phone par bhi wahi account khulega.</p>
     </form>
@@ -1461,13 +1460,6 @@
       const resolve = firstRunNameResolver;
       firstRunNameResolver = null;
       if (resolve) resolve(name);
-    }
-
-    function skipFirstRunSetup() {
-      const input = document.getElementById("rga-first-run-name");
-      if (input) input.value = "Guest" + Math.floor(1000 + Math.random() * 9000);
-      completeFirstRunSetup();
-      showToast("Guest mode started. Google se kabhi bhi login kar sakte ho.");
     }
 
     function persistProfile() {
