@@ -842,6 +842,7 @@
           <div class="flex items-center gap-2 min-w-0"><div id="dm-thread-avatar" class="w-10 h-10 rounded-full bg-zinc-900 border border-amber-400/40 flex items-center justify-center text-xl shrink-0">👑</div><div class="min-w-0"><div id="dm-thread-name" class="text-sm font-bold text-amber-100 truncate">Player</div><div class="flex items-center gap-2 text-[10px]"><span id="dm-peer-presence" class="text-zinc-400">🔒 Private conversation</span><span id="dm-typing-indicator" class="hidden text-amber-300 font-semibold">typing…</span></div></div></div>
           <div class="flex items-center gap-1.5 shrink-0">
             <button type="button" onclick="toggleDmThemePanel()" class="vip-pill w-9 h-9 rounded-full text-lg flex items-center justify-center" title="Chat theme">🎨</button>
+            <button type="button" class="dm-clear-all-btn vip-pill w-8 h-8 rounded-full text-sm flex items-center justify-center border border-rose-400/25 text-rose-200" onclick="clearAllDmChats()" title="Clear all chats" aria-label="Clear all chats">🗑️</button>
             <button type="button" id="dm-block-button" onclick="toggleDmBlockCurrent()" class="vip-pill w-8 h-8 rounded-full text-sm flex items-center justify-center border border-rose-400/30 text-rose-200" title="Block contact" aria-label="Block contact">⛔</button>
             <button type="button" id="dm-audio-call-button" onclick="startPrivateCall('audio')" class="vip-pill w-9 h-9 rounded-full text-lg flex items-center justify-center" title="Voice call">📞</button>
             <button type="button" id="dm-video-call-button" onclick="startPrivateCall('video')" class="vip-pill w-9 h-9 rounded-full text-lg flex items-center justify-center" title="Video call">📹</button>
@@ -861,7 +862,7 @@
             <button type="button" onclick="setDmTheme('whatsapp')" class="dm-theme-option" data-theme="whatsapp" title="Classic Green"><span style="background:linear-gradient(135deg,#062e24,#15803d)"></span><small>Classic</small></button>
           </div>
         </div>
-        <div class="shrink-0 rounded-xl border border-amber-400/20 bg-black/25 px-2.5 py-2">
+        <div class="hidden" aria-hidden="true">
           <div class="flex items-center justify-between gap-2">
             <div class="min-w-0 flex-1">
               <div class="flex items-center justify-between text-[9px] text-amber-200"><span>♛ PERSONAL CHAT VAULT</span><span id="dm-storage-label">0.0 / 30 MB</span></div>
@@ -5938,7 +5939,7 @@
         "Clear all chats from your account?\n\nYour old chat history will be hidden on this account. Media files uploaded by you will be permanently removed to free your 30 MB storage. Other users will keep text messages, but your cleared media attachments will no longer be available to them."
       );
       if (!confirmed) return;
-      const button = document.querySelector("#dm-thread-panel button[onclick='clearAllDmChats()']");
+      const button = document.querySelector("#dm-thread-panel .dm-clear-all-btn");
       if (button) { button.disabled = true; button.textContent = "Clearing…"; }
       try {
         let start = 0;
@@ -6004,7 +6005,7 @@
       } catch (err) {
         showToast(err.message || "Could not clear all chats.");
       } finally {
-        if (button) { button.disabled = false; button.textContent = "Clear All"; }
+        if (button) { button.disabled = false; button.textContent = "🗑️"; }
       }
     }
 
