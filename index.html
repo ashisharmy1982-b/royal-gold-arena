@@ -6251,8 +6251,12 @@
             actions.classList.remove("hidden");
           });
           stack.append(actions);
-          if (mine) wrap.append(stack, messageAvatar);
-          else wrap.append(messageAvatar, stack);
+          if (mine) {
+            // Keep the sender's own side clean; show only the other person's PFP.
+            wrap.append(stack);
+          } else {
+            wrap.append(messageAvatar, stack);
+          }
           area.append(wrap);
         }
         area.scrollTop = area.scrollHeight;
