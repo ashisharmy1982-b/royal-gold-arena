@@ -6911,8 +6911,14 @@
       if (!navigator.mediaDevices?.getUserMedia) {
         throw new Error("Voice/video calls require HTTPS and a supported browser.");
       }
+      // Avoid microphone gain pumping, which can create sharp digital chirps/beeps
+      // during connected calls on some mobile devices. Keep echo/noise cancellation.
+      const privateCallAudioConstraints = {
+        ...AUDIO_CONSTRAINTS,
+        autoGainControl: false
+      };
       const stream = await navigator.mediaDevices.getUserMedia({
-        audio: AUDIO_CONSTRAINTS,
+        audio: privateCallAudioConstraints,
         video: call.type === "video"
           ? { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } }
           : false
