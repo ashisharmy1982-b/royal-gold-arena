@@ -1,4 +1,4 @@
-const SW_VERSION = "rga-pwa-v10";
+const SW_VERSION = "rga-pwa-v11";
 const APP_CACHE = SW_VERSION + "-app";
 const RUNTIME_CACHE = SW_VERSION + "-runtime";
 const baseUrl = new URL("./", self.location.href);
@@ -19,7 +19,7 @@ self.addEventListener("install", event => {
   event.waitUntil((async () => {
     const cache = await caches.open(APP_CACHE);
     await Promise.allSettled(appShell.map(async url => {
-      const response = await fetch(url, { cache: "reload" });
+      const response = await fetch(url, { cache: "no-store" });
       if (response.ok) await cache.put(url, response);
     }));
     await Promise.allSettled(optionalLibraries.map(async url => {
@@ -51,7 +51,8 @@ self.addEventListener("fetch", event => {
   if (request.mode === "navigate") {
     event.respondWith((async () => {
       try {
-        const response = await fetch(request);
+        const freshRequest = new Request(request, { cache: "no-store" });
+        const response = await fetch(freshRequest);
         if (response.ok && url.origin === self.location.origin) {
           const cache = await caches.open(APP_CACHE);
           await cache.put(new URL("./index.html", baseUrl).href, response.clone());
