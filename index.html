@@ -208,12 +208,28 @@
       #dm-thread-panel form { padding: .3rem; }
       #dm-thread-panel form input { font-size: 16px; }
     }
+
+    /* Full-screen one-to-one chat: hide the game profile/coins bar while a DM is open. */
+    #tab-chat:has(#dm-thread-panel:not(.hidden)) { padding-top: .25rem !important; }
+    #tab-chat:has(#dm-thread-panel:not(.hidden)) > .flex.items-center.justify-between { display: none !important; }
+    #tab-chat:has(#dm-thread-panel:not(.hidden)) #dm-thread-panel {
+      flex: 1 1 0%; min-height: 0; height: 100%; border-radius: 0 !important;
+      padding: .35rem .45rem .4rem !important; gap: .35rem !important;
+    }
+    #tab-chat:has(#dm-thread-panel:not(.hidden)) #dm-messages { min-height: 0; }
+    #tab-chat:has(#dm-thread-panel:not(.hidden)) #dm-thread-panel > div:first-child {
+      border-radius: 10px; padding: .45rem .4rem;
+    }
+    @media (max-width: 640px) {
+      #tab-chat:has(#dm-thread-panel:not(.hidden)) { padding-bottom: 4.1rem !important; }
+      #tab-chat:has(#dm-thread-panel:not(.hidden)) #dm-thread-panel form { margin-bottom: .1rem; }
+    }
 </style>
 </head>
 <body class="flex flex-col h-full w-full">
 
   <!-- TOP VIP HEADER -->
-  <header class="shrink-0 z-30 px-3 py-2.5 bg-[#0a0a0e]/95 border-b border-amber-400/20 backdrop-blur-md flex items-center justify-between gap-2">
+  <header id="app-global-header" class="shrink-0 z-30 px-3 py-2.5 bg-[#0a0a0e]/95 border-b border-amber-400/20 backdrop-blur-md flex items-center justify-between gap-2">
     <button onclick="openProfileModal()" class="flex items-center gap-2.5 text-left active:scale-95 transition">
       <div id="hdr-avatar-wrap" class="w-10 h-10 rounded-full border-2 border-amber-400/80 bg-zinc-900 flex items-center justify-center overflow-hidden shadow-lg shrink-0">
         <span id="hdr-avatar-emoji" class="text-xl">👑</span>
@@ -1707,6 +1723,7 @@
       }
       SFX.click();
       currentTab = tab;
+      document.getElementById("app-global-header")?.classList.remove("hidden");
       ["lobby", "live-video", "shared-browser", "chess", "video", "carrom", "xo", "chat", "public-chat", "nitro", "stats"].forEach((t) => {
         const section = document.getElementById("tab-" + t);
         const nav = document.getElementById("nav-" + t);
@@ -4733,7 +4750,7 @@
     let dmRecordingStream = null;
     let dmRecordChunks = [];
     const DM_EMOJIS = ["😀","😃","😄","😁","😆","🥹","😂","🤣","😊","😍","🥰","😘","😎","🤩","🥳","😭","😡","🙏","👏","👍","👎","❤️","🧡","💛","💚","💙","💜","🔥","✨","🎉","💯","✅","🤝","👑","🚗","🏎️","🎮","⚡","💪","🌹"];
-    const DM_STICKERS = ["😂","🤣","🥹","😍","🥰","😎","🤩","🥳","😭","😡","🙏","👏","👍","❤️","🔥","👑","🏎️","🚀","💯","🎉","🫡","🤝","🦁","💎"];
+    const DM_STICKERS = ["😂","🤣","🥹","😍","🥰","😎","🤩","🥳","😭","😡","🙏","👏","👍","❤️","🔥","👑","🏎️","🚀","💯","🎉","🫡","🤝","🦁","💎","😘","🤗","😜","🤪","😴","🤔","🙄","😱","🥺","😇","🤠","🤓","😈","💀","🤯","🥶","🥵","🤧","🤒","🤕","👻","🤖","🐼","🐯","🦊","🐸","🐵","🐶","🐱","🐻","🐨","🦄","🐉","🦅","🐺","🦋","🌹","🌈","⭐","⚡","💥","💫","💖","💕","💔","💘","💝","💐","🏆","👑","🫶","💪","✌️","🤟","🫡","जय"];
 
     let dmGroups = [];
     let dmActiveGroup = null;
@@ -5704,6 +5721,7 @@
       document.getElementById("dm-inbox-panel").classList.add("hidden");
       document.getElementById("dm-people-panel").classList.add("hidden");
       document.getElementById("dm-thread-panel").classList.remove("hidden");
+      document.getElementById("app-global-header")?.classList.add("hidden");
       document.getElementById("dm-thread-name").textContent = user.name || "Player";
       document.getElementById("dm-thread-avatar").textContent = user.avatar || "👑";
       document.getElementById("dm-messages").textContent = "Loading messages...";
@@ -5785,7 +5803,7 @@
         stickerPanel.dataset.built = "1";
         DM_STICKERS.forEach((sticker) => {
           const b = document.createElement("button");
-          b.type = "button"; b.className = "rounded-xl bg-white/5 border border-white/10 p-2 text-3xl hover:border-amber-400/50";
+          b.type = "button"; b.className = "rounded-xl bg-white/5 border border-white/10 p-2 text-3xl min-h-12 hover:border-amber-400/50 active:scale-95";
           b.textContent = sticker; b.addEventListener("click", () => sendDmSticker(sticker));
           stickerPanel.append(b);
         });
@@ -6826,6 +6844,7 @@
       dmPeerBlockMine = false;
       cancelDmReply();
       document.getElementById("dm-thread-panel").classList.add("hidden");
+      document.getElementById("app-global-header")?.classList.remove("hidden");
       document.getElementById("dm-theme-panel")?.classList.add("hidden");
       applyDmTheme("royal");
       document.getElementById("dm-group-thread-panel")?.classList.add("hidden");
