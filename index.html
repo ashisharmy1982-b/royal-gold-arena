@@ -8312,6 +8312,7 @@
       const modal = document.getElementById("dm-image-viewer");
       const image = document.getElementById("dm-image-viewer-image");
       if (!modal || !image) return;
+      initDmImageViewerGestures();
       dmImageViewerState = { url, path: path || "", name: name || "Chat photo", scale: 1, pinchDistance: 0, pinchScale: 1 };
       image.src = url;
       image.alt = dmImageViewerState.name;
