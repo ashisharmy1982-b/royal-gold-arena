@@ -4348,8 +4348,8 @@
     function ludoTokenCell(pi,ti){
       const player=ludoGame.players[pi],color=player.colorIndex,progress=ludoTokenProgress(pi,ti);
       if(progress<0)return LUDO_BASES[color][ti];
-      if(progress>=56)return [7.5,7.5];
-      if(progress>=51){const p=LUDO_HOME[color][progress-51];return [p[1]+0.5,p[0]+0.5];}
+      if(progress>=57)return [7.5,7.5];
+      if(progress>=52){const p=LUDO_HOME[color][progress-52];return [p[1]+0.5,p[0]+0.5];}
       const p=LUDO_TRACK[(LUDO_COLORS[color].start+progress)%52];return [p[1]+0.5,p[0]+0.5];
     }
     function ludoDrawCell(ctx,col,row,fill){
@@ -4403,7 +4403,7 @@
       });
     }
     function ludoLegalMoves(pi,die){
-      const moves=[];ludoGame.tokens[pi].forEach((p,ti)=>{if(p===-1&&die===6)moves.push(ti);else if(p>=0&&p<56&&p+die<=56)moves.push(ti);});
+      const moves=[];ludoGame.tokens[pi].forEach((p,ti)=>{if(p===-1&&die===6)moves.push(ti);else if(p>=0&&p<57&&p+die<=57)moves.push(ti);});
       return moves;
     }
     function ludoNextTurn(extra){
@@ -4448,20 +4448,20 @@
       const pi=ludoGame.turnIndex,player=ludoCurrentPlayer(),actorId=player.id,die=ludoGame.dice,old=ludoGame.tokens[pi][ti];
       const progress=old===-1?0:old+die;ludoGame.tokens[pi][ti]=progress;
       let captured=0;
-      if(progress>=0&&progress<=50){
+      if(progress>=0&&progress<=51){
         const cell=(LUDO_COLORS[player.colorIndex].start+progress)%52;
         if(!LUDO_SAFE.has(cell))ludoGame.players.forEach((other,opi)=>{
           if(opi===pi)return;
           ludoGame.tokens[opi].forEach((p,oti)=>{
-            if(p>=0&&p<=50&&(LUDO_COLORS[other.colorIndex].start+p)%52===cell){ludoGame.tokens[opi][oti]=-1;captured++;}
+            if(p>=0&&p<=51&&(LUDO_COLORS[other.colorIndex].start+p)%52===cell){ludoGame.tokens[opi][oti]=-1;captured++;}
           });
         });
       }
-      const finished=ludoGame.tokens[pi].filter(p=>p===56).length===4;
+      const finished=ludoGame.tokens[pi].filter(p=>p===57).length===4;
       if(finished){ludoGame.winner=player.id;ludoGame.message=player.name+" wins Royal Ludo! 👑";ludoGame.dice=null;ludoGame.legalMoves=[];}
       else{
         const extra=die===6;
-        ludoGame.message=player.name+" moved token "+(ti+1)+(captured?" and captured "+captured+" token(s)!":"")+(progress===56?" — token reached home!":"")+(extra?" — roll again!":"");
+        ludoGame.message=player.name+" moved token "+(ti+1)+(captured?" and captured "+captured+" token(s)!":"")+(progress===57?" — token reached home!":"")+(extra?" — roll again!":"");
         ludoNextTurn(extra);
       }
       await ludoCommitAction(actorId,ludoGame.winner?null:ludoCurrentPlayer().id);
@@ -4511,10 +4511,10 @@
         let best=legal[0],scoreBest=-1e9;
         legal.forEach(ti=>{
           const p=ludoGame.tokens[pi][ti],next=p===-1?0:p+ludoGame.dice;
-          let score=next*1.5+(p===-1?20:0)+(next===56?120:0);
-          if(next>=0&&next<=50){
+          let score=next*1.5+(p===-1?20:0)+(next===57?120:0);
+          if(next>=0&&next<=51){
             const cell=(LUDO_COLORS[ludoCurrentPlayer().colorIndex].start+next)%52;
-            if(!LUDO_SAFE.has(cell))ludoGame.players.forEach((op,oi)=>{if(oi!==pi)ludoGame.tokens[oi].forEach(v=>{if(v>=0&&v<=50&&(LUDO_COLORS[op.colorIndex].start+v)%52===cell)score+=80;});});
+            if(!LUDO_SAFE.has(cell))ludoGame.players.forEach((op,oi)=>{if(oi!==pi)ludoGame.tokens[oi].forEach(v=>{if(v>=0&&v<=51&&(LUDO_COLORS[op.colorIndex].start+v)%52===cell)score+=80;});});
           }
           score+=Math.random()*5;if(score>scoreBest){scoreBest=score;best=ti;}
         });
