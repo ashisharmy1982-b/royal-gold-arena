@@ -172,6 +172,42 @@
         min-height: 0;
       }
     }
+
+    /* WhatsApp-inspired private chat layout, scoped only to the private messenger. */
+    #tab-chat { padding: 0 !important; gap: 0.55rem !important; background: #0b141a; }
+    #tab-chat > .flex.items-center.justify-between { padding: .7rem .85rem; background: #075e54; border-radius: 0 0 14px 14px; }
+    #tab-chat > .flex.items-center.justify-between h2 { color: #fff !important; text-shadow: none; font-family: inherit; font-size: 1rem; letter-spacing: .02em; }
+    #tab-chat > .flex.items-center.justify-between .text-amber-300 { color: #c9eee4 !important; }
+    #tab-chat > .flex.items-center.justify-between button { background: rgba(0,0,0,.16); border-color: rgba(255,255,255,.16); color: #fff; }
+    #dm-inbox-panel .vip-card, #dm-people-panel .vip-card { background: #111b21; border: 0; border-radius: 0; box-shadow: none; }
+    #dm-inbox-panel .text-amber-100, #dm-people-panel .text-amber-100 { color: #e9edef !important; }
+    #dm-inbox-panel input, #dm-people-panel input { background: #202c33 !important; border: 0 !important; border-radius: 10px !important; }
+    #dm-inbox-list > div { border-color: rgba(255,255,255,.07) !important; border-radius: 0 !important; padding-top: .65rem !important; padding-bottom: .65rem !important; }
+    #dm-inbox-list .text-amber-100 { color: #e9edef !important; }
+    #dm-thread-panel { border: 0 !important; border-radius: 0 !important; padding: 0 .65rem .5rem !important; gap: .45rem !important; background: #0b141a !important; box-shadow: none !important; }
+    #dm-thread-panel > div:first-child { background: #202c33; border: 0; border-radius: 12px; padding: .55rem .45rem; }
+    #dm-thread-name { color: #fff !important; }
+    #dm-thread-avatar { border: 0 !important; background: #374b55 !important; }
+    #dm-thread-panel .vip-pill { background: #263840; border-color: rgba(255,255,255,.08); color: #e9edef; }
+    #dm-thread-panel #dm-messages { background-color: #0b141a; background-image: radial-gradient(rgba(255,255,255,.035) .7px, transparent .7px); background-size: 15px 15px; border-radius: 12px; padding: .65rem .45rem; }
+    #dm-messages .dm-message-own { background: #005c4b !important; border: 0 !important; color: #e9edef; border-radius: 12px 12px 3px 12px !important; box-shadow: none !important; }
+    #dm-messages .dm-message-peer { background: #202c33 !important; border: 0 !important; color: #e9edef; border-radius: 12px 12px 12px 3px !important; box-shadow: none !important; }
+    #dm-messages .text-zinc-100 { color: #e9edef !important; }
+    #dm-thread-panel form { background: #202c33; border: 0; border-radius: 24px; padding: .35rem; gap: .35rem; }
+    #dm-thread-panel form input { background: #2a3942 !important; border: 0 !important; border-radius: 22px !important; color: #fff !important; min-width: 0; }
+    #dm-thread-panel form button { border-radius: 50% !important; }
+    #dm-thread-panel form button[type="submit"] { background: #00a884 !important; color: #fff !important; border: 0 !important; }
+    #dm-thread-panel #dm-storage-note { color: #8696a0 !important; }
+    #dm-thread-panel #dm-storage-bar { background: #00a884 !important; }
+    #dm-thread-panel #dm-reply-preview { background: #18272e; border-color: #00a884; }
+    #dm-thread-panel #dm-reply-preview .text-amber-300 { color: #55d6b2 !important; }
+    @media (max-width: 640px) {
+      #tab-chat { padding-bottom: 4.25rem !important; }
+      #dm-thread-panel { min-height: 0; }
+      #dm-thread-panel > div:first-child { border-radius: 0 0 12px 12px; }
+      #dm-thread-panel form { padding: .3rem; }
+      #dm-thread-panel form input { font-size: 16px; }
+    }
 </style>
 </head>
 <body class="flex flex-col h-full w-full">
