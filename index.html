@@ -224,6 +224,15 @@
       #tab-chat:has(#dm-thread-panel:not(.hidden)) { padding-bottom: 4.1rem !important; }
       #tab-chat:has(#dm-thread-panel:not(.hidden)) #dm-thread-panel form { margin-bottom: .1rem; }
     }
+
+    /* Keep names readable and display small profile photos beside private messages. */
+    #dm-thread-panel > div:first-child > div:first-child { flex: 1 1 0%; min-width: 0; }
+    #dm-thread-name { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; overflow-wrap: anywhere; line-height: 1.2; }
+    #dm-theme-center-btn { touch-action: manipulation; }
+    @media (max-width: 420px) {
+      #dm-theme-center-btn { margin-left: .15rem; margin-right: .15rem; }
+      #dm-thread-panel > div:first-child { gap: .25rem; }
+    }
 </style>
 </head>
 <body class="flex flex-col h-full w-full">
@@ -838,12 +847,13 @@
         </div>
       </div>
       <div id="dm-thread-panel" class="hidden dm-chat-surface rounded-2xl p-3 flex-1 min-h-0 flex flex-col gap-2">
-        <div class="flex items-center justify-between gap-2 border-b border-amber-400/15 pb-2 shrink-0">
+        <div class="relative flex items-center justify-between gap-2 border-b border-amber-400/15 pb-2 shrink-0">
           <div class="flex items-center gap-2 min-w-0"><div id="dm-thread-avatar" class="w-10 h-10 rounded-full bg-zinc-900 border border-amber-400/40 flex items-center justify-center text-xl shrink-0">👑</div><div class="min-w-0"><div id="dm-thread-name" class="text-sm font-bold text-amber-100 truncate">Player</div><div class="flex items-center gap-2 text-[10px]"><span id="dm-peer-presence" class="text-zinc-400">🔒 Private conversation</span><span id="dm-typing-indicator" class="hidden text-amber-300 font-semibold">typing…</span></div></div></div>
+          <button type="button" id="dm-theme-center-btn" onclick="handleDmThemeTap()" onpointerdown="startDmThemeHold()" onpointerup="cancelDmThemeHold()" onpointerleave="cancelDmThemeHold()" onpointercancel="cancelDmThemeHold()" class="vip-pill w-9 h-9 rounded-full text-lg flex items-center justify-center shrink-0 mx-2" title="Tap to change theme • Hold for themes">🎨</button>
           <div class="flex items-center gap-1.5 shrink-0">
-            <button type="button" onclick="toggleDmThemePanel()" class="vip-pill w-9 h-9 rounded-full text-lg flex items-center justify-center" title="Chat theme">🎨</button>
+            
             <button type="button" class="dm-clear-all-btn vip-pill w-8 h-8 rounded-full text-sm flex items-center justify-center border border-rose-400/25 text-rose-200" onclick="clearAllDmChats()" title="Clear all chats" aria-label="Clear all chats">🗑️</button>
-            <button type="button" id="dm-block-button" onclick="toggleDmBlockCurrent()" class="vip-pill w-8 h-8 rounded-full text-sm flex items-center justify-center border border-rose-400/30 text-rose-200" title="Block contact" aria-label="Block contact">⛔</button>
+            
             <button type="button" id="dm-audio-call-button" onclick="startPrivateCall('audio')" class="vip-pill w-9 h-9 rounded-full text-lg flex items-center justify-center" title="Voice call">📞</button>
             <button type="button" id="dm-video-call-button" onclick="startPrivateCall('video')" class="vip-pill w-9 h-9 rounded-full text-lg flex items-center justify-center" title="Video call">📹</button>
             <button onclick="closePrivateChat()" class="vip-pill px-3 py-2 rounded-lg text-[10px] font-bold text-amber-100">← Chats</button>
@@ -891,7 +901,7 @@
           <button type="button" id="dm-voice-btn" onclick="toggleDmRecording()" class="vip-pill w-9 h-10 rounded-xl text-lg shrink-0" title="Voice note">🎙️</button>
           <button type="submit" class="gold-btn px-3 py-2.5 rounded-xl text-xs font-bold shrink-0">Send</button>
         </form>
-        <div class="text-[9px] text-amber-200/55 text-center shrink-0">Arena Messenger • Private messages • Voice • Photos • Stickers</div>
+        
       </div>
 
       <div id="dm-group-thread-panel" class="hidden dm-chat-surface rounded-2xl p-3 flex-1 min-h-0 flex flex-col gap-2">
@@ -5164,6 +5174,34 @@
       showDmGroupList();
     }
 
+    let dmThemeHoldTimer = null;
+    let dmThemeHoldOpened = false;
+    const DM_THEME_ORDER = ["royal","midnight","emerald","rose","ocean","sunset","whatsapp"];
+
+    function startDmThemeHold() {
+      dmThemeHoldOpened = false;
+      if (dmThemeHoldTimer) clearTimeout(dmThemeHoldTimer);
+      dmThemeHoldTimer = setTimeout(() => {
+        dmThemeHoldOpened = true;
+        document.getElementById("dm-theme-panel")?.classList.remove("hidden");
+      }, 550);
+    }
+
+    function cancelDmThemeHold() {
+      if (dmThemeHoldTimer) clearTimeout(dmThemeHoldTimer);
+      dmThemeHoldTimer = null;
+    }
+
+    function handleDmThemeTap() {
+      if (dmThemeHoldOpened) {
+        dmThemeHoldOpened = false;
+        return;
+      }
+      const current = DM_THEME_ORDER.indexOf(dmSelectedTheme);
+      const next = DM_THEME_ORDER[(current + 1 + DM_THEME_ORDER.length) % DM_THEME_ORDER.length];
+      void setDmTheme(next);
+    }
+
     function toggleDmThemePanel() {
       const panel=document.getElementById("dm-theme-panel");
       if(panel)panel.classList.toggle("hidden");
@@ -5470,7 +5508,17 @@
           event.stopPropagation();
           toggleDmPin(user.id, !user.isPinned);
         });
-        row.append(open, pin);
+        const block = document.createElement("button");
+        block.type = "button";
+        block.className = "w-9 h-9 rounded-full border border-rose-400/20 bg-black/25 text-sm shrink-0 hover:bg-rose-400/10";
+        block.textContent = "⛔";
+        block.title = "Block or unblock contact";
+        block.setAttribute("aria-label", block.title);
+        block.addEventListener("click", (event) => {
+          event.stopPropagation();
+          toggleDmBlockCurrent(user);
+        });
+        row.append(open, pin, block);
         box.append(row);
       });
     }
@@ -5629,9 +5677,9 @@
       if (data) throw new Error("This private chat is blocked. Unblock the contact before messaging or calling.");
     }
 
-    async function toggleDmBlockCurrent() {
-      if (!dmSelectedUser || !ensureOnlineAllowed()) return;
-      const peer = dmSelectedUser;
+    async function toggleDmBlockCurrent(peerOverride = null) {
+      const peer = peerOverride || dmSelectedUser;
+      if (!peer || !ensureOnlineAllowed()) return;
       try {
         const state = await getDmBlockState(peer.id);
         if (state.mine) {
@@ -5656,7 +5704,7 @@
           if (privateCall?.peerId === peer.id) await finishPrivateCall(false);
           showToast("Contact blocked. New messages and calls are now stopped.");
         }
-        await refreshDmBlockState();
+        if (dmSelectedUser?.id === peer.id) await refreshDmBlockState();
         await loadDmInbox();
       } catch (err) {
         showToast(err.message || "Could not update block status.");
@@ -6072,7 +6120,14 @@
         for (const m of messages) {
           const mine = m.sender_id === profile.id;
           const wrap = document.createElement("div");
-          wrap.className = "flex " + (mine ? "justify-end" : "justify-start");
+          wrap.className = "flex items-end gap-2 " + (mine ? "justify-end" : "justify-start");
+          const messageAvatar = makeDmAvatar(
+            mine
+              ? { pfp_url: profile.pfpUrl || "", avatar: profile.avatar || "👑" }
+              : { pfp_url: dmSelectedUser?.pfp_url || "", avatar: dmSelectedUser?.avatar || "👑" },
+            "w-7 h-7"
+          );
+          messageAvatar.classList.add("border-white/10", "shadow-sm");
           const stack = document.createElement("div");
           stack.className = "max-w-[88%] min-w-[80px]";
           const bubble = document.createElement("div");
@@ -6196,7 +6251,8 @@
             actions.classList.remove("hidden");
           });
           stack.append(actions);
-          wrap.append(stack);
+          if (mine) wrap.append(stack, messageAvatar);
+          else wrap.append(messageAvatar, stack);
           area.append(wrap);
         }
         area.scrollTop = area.scrollHeight;
