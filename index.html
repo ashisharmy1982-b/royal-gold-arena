@@ -393,6 +393,56 @@
       .ludo-seat-avatar {width:26px;height:26px;flex-basis:26px;font-size:16px}
       .ludo-seat-dice {width:33px;height:33px;flex-basis:33px;padding:3px}
     }
+
+    .chat-manual-update {
+      color:#d8f7ee;
+      border:1px solid rgba(0,168,132,.48);
+      background:linear-gradient(100deg,rgba(0,168,132,.18),rgba(37,99,235,.12));
+      letter-spacing:.13em;
+      box-shadow:inset 0 1px rgba(255,255,255,.06),0 3px 10px rgba(0,0,0,.16);
+    }
+    .chat-manual-update.dm-update-pending {
+      color:#fff2c2;
+      border-color:rgba(245,158,11,.68);
+      background:linear-gradient(100deg,rgba(245,158,11,.22),rgba(0,168,132,.13));
+      animation:chatUpdatePulse 1.5s ease-in-out infinite;
+    }
+    .chat-manual-update:disabled {opacity:.65;animation:none}
+    @keyframes chatUpdatePulse {
+      0%,100% {box-shadow:0 0 0 rgba(245,158,11,0)}
+      50% {box-shadow:0 0 13px rgba(245,158,11,.2)}
+    }
+    #dm-thread-panel .chat-manual-update,
+    #dm-group-thread-panel .chat-manual-update {flex:0 0 auto;min-height:32px}
+    .rathod-hub-footer {
+      position:fixed;right:9px;bottom:59px;z-index:29;
+      display:flex;flex-direction:column;align-items:flex-end;gap:2px;
+      padding:3px 7px;border-radius:8px;
+      background:rgba(5,8,12,.58);
+      border:1px solid rgba(255,255,255,.07);
+      backdrop-filter:blur(7px);
+      pointer-events:none;text-align:right;line-height:1.12;
+      box-shadow:0 2px 9px rgba(0,0,0,.2);
+    }
+    .rathod-footer-powered {
+      font-size:8px;font-weight:900;letter-spacing:.09em;color:#22c55e;
+      text-shadow:0 1px 4px rgba(0,0,0,.85);
+    }
+    .rathod-footer-powered span {
+      background:linear-gradient(90deg,#f97316 0%,#fff 36%,#fff 56%,#3b82f6 100%);
+      -webkit-background-clip:text;background-clip:text;color:transparent;
+      -webkit-text-fill-color:transparent;
+    }
+    .rathod-footer-developer {
+      font-size:7px;font-weight:800;letter-spacing:.075em;color:#fff;
+      text-shadow:0 1px 4px rgba(0,0,0,.9);
+    }
+    .rathod-footer-developer strong {color:#60a5fa}
+    @media(max-width:420px){
+      .rathod-hub-footer {right:6px;bottom:58px;padding:2px 5px}
+      .rathod-footer-powered {font-size:7px}
+      .rathod-footer-developer {font-size:6.5px}
+    }
 </style>
 </head>
 <body class="flex flex-col h-full w-full">
@@ -446,6 +496,7 @@
         <input id="public-chat-input" maxlength="1000" autocomplete="off" placeholder="Message likho…" class="min-w-0 flex-1 rounded-xl bg-zinc-900 border border-amber-400/30 px-3 py-3 text-sm text-white outline-none"/>
         <button type="submit" class="rounded-xl bg-amber-400 text-black font-extrabold px-4 text-sm">Send</button>
       </form>
+      <button id="public-chat-update-btn" type="button" onclick="manualRefreshPublicChat()" class="chat-manual-update w-full rounded-xl py-2.5 text-[11px] font-extrabold">↻ UPDATE CHAT</button>
       <p class="text-[10px] text-zinc-500 text-center">Public room: sabhi messages sabhi users ko dikhte hain. Personal details share na karein.</p>
     </section>
 
@@ -1112,7 +1163,7 @@
           <button type="button" id="dm-voice-btn" onclick="toggleDmRecording()" class="vip-pill w-9 h-10 rounded-xl text-lg shrink-0" title="Voice note">🎙️</button>
           <button type="submit" class="gold-btn px-3 py-2.5 rounded-xl text-xs font-bold shrink-0">Send</button>
         </form>
-        
+        <button id="dm-manual-update-btn" type="button" onclick="manualRefreshDmChat()" class="chat-manual-update w-full rounded-xl py-2.5 text-[11px] font-extrabold shrink-0">↻ UPDATE CHAT</button>
       </div>
 
       <div id="dm-group-thread-panel" class="hidden dm-chat-surface rounded-2xl p-3 flex-1 min-h-0 flex flex-col gap-2">
@@ -1138,7 +1189,8 @@
           <input id="dm-group-message-input" type="text" maxlength="4000" autocomplete="off" placeholder="Message the group..." class="flex-1 min-w-0 bg-black/55 border border-amber-400/35 rounded-xl px-3 py-2.5 text-xs text-white outline-none focus:border-amber-300" />
           <button type="submit" class="gold-btn px-3 py-2.5 rounded-xl text-xs font-bold shrink-0">Send</button>
         </form>
-        <div class="text-[9px] text-amber-200/55 text-center shrink-0">Arena Groups • Private members • Live messages</div>
+        <button id="dm-group-manual-update-btn" type="button" onclick="manualRefreshDmGroupChat()" class="chat-manual-update w-full rounded-xl py-2.5 text-[11px] font-extrabold shrink-0">↻ UPDATE CHAT</button>
+        <div class="text-[9px] text-amber-200/55 text-center shrink-0">Arena Groups • Private members • Manual chat updates</div>
       </div>
 
       <div id="dm-group-create-modal" class="hidden fixed inset-0 z-[110] bg-black/80 backdrop-blur-sm p-3 flex items-center justify-center">
@@ -1241,6 +1293,11 @@
 
 
 
+
+  <div id="rathod-hub-footer" class="rathod-hub-footer" aria-label="Powered by Rathod Hub. Developer Ashish Rathod.">
+    <div class="rathod-footer-powered">POWERED BY <span>RATHOD HUB</span></div>
+    <div class="rathod-footer-developer">DEVELOPER _ <strong>ASHISH RATHOD</strong></div>
+  </div>
 
   <!-- BOTTOM NAVIGATION BAR -->
   <nav class="fixed bottom-0 inset-x-0 z-30 h-14 px-2 bg-[#0a0a0e]/95 border-t border-amber-400/20 backdrop-blur-md grid grid-cols-5 gap-1 items-center">
@@ -2035,7 +2092,7 @@
             const existing = Array.from(box.children).map(el => el.dataset?.messageId);
             const all = existing.filter(Boolean);
             all.push(String(row.id));
-            loadPublicChatMessagesFast();
+            markChatUpdatePending("public-chat-update-btn", "↻ UPDATE CHAT • NEW");
           }).subscribe((state) => { if (status) status.textContent = state === "SUBSCRIBED" ? "● LIVE" : state; });
       }
       publicChatLoaded = true;
@@ -2060,6 +2117,24 @@
       if (error) { showToast("Message send nahi hua: " + error.message); return; }
       input.value = "";
       input.focus();
+      markChatUpdatePending("public-chat-update-btn", "↻ UPDATE CHAT • NEW");
+    }
+
+    async function manualRefreshPublicChat() {
+      const button=document.getElementById("public-chat-update-btn");
+      if(!button||!supabaseClient)return;
+      button.disabled=true;button.textContent="↻ UPDATING…";
+      try {
+        await loadPublicChatMessagesFast();
+        button.classList.remove("dm-update-pending");
+        button.textContent="✓ CHAT UPDATED";
+      } catch(err) {
+        button.textContent="↻ UPDATE CHAT";
+        showToast(err.message||"Public chat update failed.");
+      } finally {
+        button.disabled=false;
+        setTimeout(()=>{if(button&&!button.classList.contains("dm-update-pending"))button.textContent="↻ UPDATE CHAT";},1800);
+      }
     }
 
     function openProfileModal() {
@@ -5710,14 +5785,14 @@
         } else avatar.textContent="👥";
         if (dmGroupChannel) { await supabaseClient.removeChannel(dmGroupChannel); dmGroupChannel=null; }
         dmGroupChannel = supabaseClient.channel("rga-group-" + groupId)
-          .on("postgres_changes",{event:"*",schema:"public",table:"private_group_messages",filter:"group_id=eq."+groupId},()=>{loadDmGroupMessages();loadDmGroups();})
+          .on("postgres_changes",{event:"*",schema:"public",table:"private_group_messages",filter:"group_id=eq."+groupId},()=>markChatUpdatePending("dm-group-manual-update-btn","↻ UPDATE CHAT • NEW"))
           .on("postgres_changes",{event:"*",schema:"public",table:"private_groups",filter:"id=eq."+groupId},payload=>{
             if(payload.new){dmActiveGroup={...dmActiveGroup,...payload.new};document.getElementById("dm-group-name").textContent=payload.new.name||dmActiveGroup.name;}
           })
           .on("postgres_changes",{event:"*",schema:"public",table:"private_group_members",filter:"group_id=eq."+groupId},()=>loadDmGroup(groupId).then(g=>{
             document.getElementById("dm-group-meta").textContent=g.members.length+" members • "+(g.role==="admin"?"Admin":"Member");
           }).catch(()=>closeDmGroupThread()))
-          .subscribe(status=>{if(status==="SUBSCRIBED")loadDmGroupMessages();});
+          .subscribe(status=>{if(status==="SUBSCRIBED")markChatUpdatePending("dm-group-manual-update-btn","↻ UPDATE CHAT");});
         await loadDmGroupMessages();
       } catch(err) {
         showToast(err.message || "Could not open group.");
@@ -5778,7 +5853,8 @@
         group_id:dmActiveGroup.id,sender_id:profile.id,body,message_type:"text"
       });
       if(error) return showToast(error.message||"Message could not be sent.");
-      input.value=""; loadDmGroupMessages();
+      input.value="";
+      markChatUpdatePending("dm-group-manual-update-btn","↻ UPDATE CHAT • NEW");
     }
 
     async function handleDmGroupImage(event) {
@@ -5799,8 +5875,26 @@
         });
         if(error)throw error;
         status.textContent="Photo sent.";
-        await loadDmGroupMessages();
+        markChatUpdatePending("dm-group-manual-update-btn","↻ UPDATE CHAT • NEW");
       }catch(err){if(path)await supabaseClient.storage.from("rga-private-chat").remove([path]);status.textContent=err.message||"Photo upload failed.";showToast(status.textContent);}
+    }
+
+    async function manualRefreshDmGroupChat() {
+      const button=document.getElementById("dm-group-manual-update-btn");
+      if(!button||!dmActiveGroup||!supabaseClient)return;
+      button.disabled=true;button.textContent="↻ UPDATING CHAT…";
+      try {
+        await loadDmGroupMessages();
+        await loadDmGroups();
+        clearChatUpdatePending("dm-group-manual-update-btn","✓ CHAT UPDATED");
+        showToast("Group chat updated.");
+      } catch(err) {
+        markChatUpdatePending("dm-group-manual-update-btn","↻ UPDATE CHAT • RETRY");
+        showToast(err.message||"Group chat update failed.");
+      } finally {
+        button.disabled=false;
+        setTimeout(()=>{if(button&&!button.classList.contains("dm-update-pending"))button.textContent="↻ UPDATE CHAT";},1800);
+      }
     }
 
     async function leaveDmGroup() {
@@ -6435,13 +6529,20 @@
         .on("presence", { event: "sync" }, () => updateDmPeerPresence())
         .on("presence", { event: "join" }, () => updateDmPeerPresence())
         .on("presence", { event: "leave" }, () => updateDmPeerPresence())
-        .on("postgres_changes", { event: "*", schema: "public", table: "private_message_reads" }, () => loadDmMessages())
+        .on("postgres_changes", { event: "*", schema: "public", table: "private_message_reads" }, (payload) => {
+          const row=payload.new||payload.old||{};
+          if(row.reader_id===user.id)markChatUpdatePending("dm-manual-update-btn","↻ UPDATE CHAT • READ UPDATE");
+        })
         .on("postgres_changes", { event: "*", schema: "public", table: "private_messages" }, (payload) => {
           const m = payload.new || payload.old || {};
           if ((m.sender_id === profile.id && m.receiver_id === user.id) ||
-              (m.sender_id === user.id && m.receiver_id === profile.id)) loadDmMessages();
+              (m.sender_id === user.id && m.receiver_id === profile.id)) {
+            markChatUpdatePending("dm-manual-update-btn","↻ UPDATE CHAT • NEW");
+          }
         })
-        .on("postgres_changes", { event: "*", schema: "public", table: "private_message_reactions" }, () => loadDmMessages())
+        .on("postgres_changes", { event: "*", schema: "public", table: "private_message_reactions" }, () => {
+          markChatUpdatePending("dm-manual-update-btn","↻ UPDATE CHAT • REACTION");
+        })
         .on("postgres_changes", { event: "*", schema: "public", table: "watch_party_rooms" }, (payload) => {
           const r = payload.new || payload.old || {};
           if ((r.owner_id === profile.id && r.friend_id === user.id) ||
@@ -6471,7 +6572,6 @@
               });
             } catch (_) {}
             updateDmPeerPresence();
-            loadDmMessages();
             if (!document.getElementById("watch-party-panel")?.classList.contains("hidden")) loadWatchPartyRooms();
           }
         });
@@ -6680,6 +6780,20 @@
       } finally {
         if (button) { button.disabled = false; button.textContent = "🗑️"; }
       }
+    }
+
+    function markChatUpdatePending(buttonId,label) {
+      const button=document.getElementById(buttonId);
+      if(!button)return;
+      button.classList.add("dm-update-pending");
+      button.textContent=label||"↻ UPDATE CHAT • NEW";
+    }
+
+    function clearChatUpdatePending(buttonId,label) {
+      const button=document.getElementById(buttonId);
+      if(!button)return;
+      button.classList.remove("dm-update-pending");
+      button.textContent=label||"↻ UPDATE CHAT";
     }
 
     async function loadDmMessages() {
@@ -6906,6 +7020,25 @@
       }
     }
 
+    async function manualRefreshDmChat() {
+      const button=document.getElementById("dm-manual-update-btn");
+      if(!button||!dmSelectedUser||!supabaseClient)return;
+      button.disabled=true;button.textContent="↻ UPDATING CHAT…";
+      try {
+        await loadDmMessages();
+        await refreshDmStorageUsage();
+        if(currentTab==="chat")void loadDmInbox();
+        clearChatUpdatePending("dm-manual-update-btn","✓ CHAT UPDATED");
+        showToast("Private chat updated.");
+      } catch(err) {
+        markChatUpdatePending("dm-manual-update-btn","↻ UPDATE CHAT • RETRY");
+        showToast(err.message||"Private chat update failed.");
+      } finally {
+        button.disabled=false;
+        setTimeout(()=>{if(button&&!button.classList.contains("dm-update-pending"))button.textContent="↻ UPDATE CHAT";},1800);
+      }
+    }
+
     async function toggleDmReaction(messageId, emoji) {
       if (!ensureOnlineAllowed()) return;
       try {
@@ -6974,10 +7107,9 @@
         throw error;
       }
       cancelDmReply();
-      // Do not hold up the Send action while secondary chat UI refreshes run.
-      void loadDmMessages().catch((refreshError) => console.warn("Chat refresh failed:", refreshError));
+      // Keep the current screen and scroll untouched; user chooses when to reload the full chat.
+      markChatUpdatePending("dm-manual-update-btn","↻ UPDATE CHAT • NEW");
       if (file) void refreshDmStorageUsage();
-      if (currentTab === "chat") void loadDmInbox();
     }
 
     async function sendPrivateMessage(event) {
