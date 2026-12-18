@@ -866,7 +866,8 @@
         <div id="ludo-result" class="hidden vip-pill rounded-xl p-3 text-center text-sm font-bold text-amber-200 max-w-[760px] mx-auto"></div>
         <button id="ludo-again-button" onclick="ludoBackToLobby()" class="hidden gold-btn w-full max-w-[760px] mx-auto py-3 rounded-xl text-xs font-extrabold">↻ BACK TO ONLINE ROOMS</button>
         <p class="text-center text-[9px] text-zinc-500">Tap the centre dice to roll • Then tap a highlighted token • Six, capture or reaching home gives another turn.</p>
-      </div>   </section>
+      </div>
+    </section>
 
 
     <!-- ==================== VIP XO: 2 PLAYER ONLINE TIC TAC TOE ==================== -->
@@ -4426,6 +4427,14 @@
       ctx.beginPath();ctx.moveTo(x+2,y+2);ctx.lineTo(x+36,y+2);
       ctx.strokeStyle="rgba(255,255,255,.55)";ctx.lineWidth=1;ctx.stroke();
     }
+    function ludoRoundedRect(ctx,x,y,w,h,r){
+      ctx.beginPath();
+      if(typeof ctx.roundRect==="function"){ctx.roundRect(x,y,w,h,r);return;}
+      const radius=Math.min(r,w/2,h/2);
+      ctx.moveTo(x+radius,y);ctx.arcTo(x+w,y,x+w,y+h,radius);
+      ctx.arcTo(x+w,y+h,x,y+h,radius);ctx.arcTo(x,y+h,x,y,radius);
+      ctx.arcTo(x,y,x+w,y,radius);ctx.closePath();
+    }
     function ludoDrawBoard(){
       const canvas=document.getElementById("ludo-canvas");if(!canvas)return;
       const ctx=canvas.getContext("2d");if(!ctx)return;
@@ -4558,11 +4567,11 @@
       ctx.shadowColor="rgba(0,0,0,.72)";ctx.shadowBlur=13;ctx.shadowOffsetY=5;
       const diceFrame=ctx.createLinearGradient(270,270,330,330);
       diceFrame.addColorStop(0,"#fff1b3");diceFrame.addColorStop(.35,"#a87523");diceFrame.addColorStop(.72,"#4b2e0e");diceFrame.addColorStop(1,"#e8c76f");
-      ctx.fillStyle=diceFrame;ctx.beginPath();ctx.roundRect(267,267,66,66,13);ctx.fill();
+      ctx.fillStyle=diceFrame;ludoRoundedRect(ctx,267,267,66,66,13);ctx.fill();
       ctx.restore();
       const face=ctx.createLinearGradient(273,273,327,327);
       face.addColorStop(0,"#fffef4");face.addColorStop(1,"#e2d2b0");
-      ctx.fillStyle=face;ctx.beginPath();ctx.roundRect(273,273,54,54,10);ctx.fill();
+      ctx.fillStyle=face;ludoRoundedRect(ctx,273,273,54,54,10);ctx.fill();
       ctx.strokeStyle="rgba(99,65,19,.85)";ctx.lineWidth=1.5;ctx.stroke();
 
       const die=ludoGame?.dice??0;
