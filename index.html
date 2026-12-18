@@ -756,49 +756,115 @@
       </div>
     </section>
 
-    <!-- ==================== TAB 4: ROYAL LUDO ==================== -->
-    <section id="tab-ludo" class="hidden h-full min-h-0 scroll-area p-3 pb-24 space-y-3">
+    <!-- ==================== TAB 4: ROYAL LUDO ONLINE ==================== -->
+    <section id="tab-ludo" class="hidden h-full min-h-0 scroll-area p-3 sm:p-4 pb-24 space-y-3">
       <div class="flex items-center justify-between gap-3">
-        <div><div class="text-[10px] tracking-[0.2em] text-amber-400 font-bold">SLOT #3 • 1–4 PLAYERS</div><h2 class="font-royal text-xl font-black gold-text">ROYAL LUDO</h2></div>
+        <div>
+          <div class="text-[10px] tracking-[0.2em] text-amber-400 font-bold">SLOT #3 • ONLINE MULTIPLAYER</div>
+          <h2 class="font-royal text-xl font-black gold-text">ROYAL LUDO</h2>
+        </div>
         <button onclick="switchTab('lobby')" class="vip-pill px-3 py-2 rounded-xl text-xs font-bold text-amber-100">← Home</button>
       </div>
-      <div id="ludo-lobby" class="space-y-3">
-        <div class="vip-card rounded-2xl p-4 space-y-3">
-          <div class="text-center"><div class="text-5xl">🎲</div><div class="font-royal text-base font-bold text-amber-100 mt-2">ROYAL LUDO ARENA</div><p class="text-[11px] text-zinc-400 mt-1">Roll a six to bring your token out. Get all four tokens home first!</p></div>
-          <button onclick="startLudoVsBot()" class="gold-btn w-full py-3 rounded-xl text-xs font-extrabold">🤖 SINGLE PLAYER • VS COMPUTER</button>
-          <div class="pt-2 border-t border-amber-400/15 space-y-2">
-            <div class="text-[10px] tracking-widest text-amber-300 font-bold">OFFLINE • PASS & PLAY</div>
-            <div class="grid grid-cols-3 gap-2">
-              <button onclick="startLudoLocal(2)" class="vip-pill py-3 rounded-xl text-xs font-bold text-amber-100">👥 2 Players</button>
-              <button onclick="startLudoLocal(3)" class="vip-pill py-3 rounded-xl text-xs font-bold text-amber-100">👥 3 Players</button>
-              <button onclick="startLudoLocal(4)" class="vip-pill py-3 rounded-xl text-xs font-bold text-amber-100">👥 4 Players</button>
+
+      <div id="ludo-lobby" class="space-y-3 max-w-5xl mx-auto">
+        <div class="vip-card rounded-2xl p-4 space-y-2 text-center">
+          <div class="text-5xl">🎲</div>
+          <div class="font-royal text-base sm:text-lg font-bold text-amber-100">ROYAL LUDO ARENA</div>
+          <p class="text-[11px] text-zinc-400">Live online Ludo • 2 to 5 players • 4 tokens each • Invite friends with a room code.</p>
+          <div class="flex flex-wrap justify-center gap-2 pt-1">
+            <span class="vip-pill rounded-full px-3 py-1 text-[10px] text-emerald-200">🌐 Online only</span>
+            <span class="vip-pill rounded-full px-3 py-1 text-[10px] text-amber-200">👥 Up to 5 players</span>
+            <span class="vip-pill rounded-full px-3 py-1 text-[10px] text-violet-200">😄 Live reactions</span>
+          </div>
+        </div>
+
+        <div class="vip-card rounded-2xl p-3.5 sm:p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-bold text-amber-200">🌐 CREATE ONLINE ROOM</div>
+              <div class="text-[10px] text-zinc-500">Game starts when every seat is filled.</div>
             </div>
+            <span class="text-[10px] text-emerald-300 shrink-0">2–5 Players</span>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <label for="ludo-online-count" class="sr-only">Maximum players</label>
+            <select id="ludo-online-count" class="flex-1 min-w-0 bg-zinc-950 border border-amber-400/30 rounded-xl px-3 py-3 text-xs text-amber-100">
+              <option value="2">2 Players</option>
+              <option value="3">3 Players</option>
+              <option value="4">4 Players</option>
+              <option value="5" selected>5 Players • Full Arena</option>
+            </select>
+            <button onclick="createLudoRoom()" class="gold-btn px-5 py-3 rounded-xl text-xs font-bold">＋ Create Room</button>
+          </div>
+          <div class="flex gap-2">
+            <input id="ludo-join-code" maxlength="6" autocomplete="off" placeholder="ENTER 6-CHAR ROOM CODE" class="flex-1 min-w-0 bg-zinc-950 border border-amber-400/30 rounded-xl px-3 py-3 text-xs font-mono uppercase tracking-widest text-amber-100 outline-none focus:border-amber-400" />
+            <button onclick="joinLudoRoom()" class="gold-btn px-5 rounded-xl text-xs font-bold">Join</button>
           </div>
         </div>
+
         <div class="vip-card rounded-2xl p-3.5 space-y-3">
-          <div class="flex items-center justify-between gap-2"><div><div class="text-xs font-bold text-amber-200">🌐 ONLINE MULTIPLAYER</div><div class="text-[10px] text-zinc-500">Create a room and invite friends with a code.</div></div><span class="text-[10px] text-emerald-300">2–4 Players</span></div>
-          <div class="flex items-center gap-2">
-            <label for="ludo-online-count" class="text-[10px] text-zinc-400">Players</label>
-            <select id="ludo-online-count" class="flex-1 bg-zinc-950 border border-amber-400/30 rounded-xl px-3 py-2.5 text-xs text-amber-100"><option value="2">2 Players</option><option value="3">3 Players</option><option value="4" selected>4 Players</option></select>
-            <button onclick="createLudoRoom()" class="gold-btn px-4 py-2.5 rounded-xl text-xs font-bold">＋ Create</button>
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-xs font-bold text-amber-200">OPEN ONLINE ROOMS</h3>
+              <p class="text-[10px] text-zinc-500">Join a waiting room or share your own code.</p>
+            </div>
+            <button onclick="loadLudoRooms()" class="vip-pill rounded-lg px-3 py-2 text-[10px] text-amber-200">↻ Refresh</button>
           </div>
-          <div class="flex gap-2"><input id="ludo-join-code" maxlength="6" autocomplete="off" placeholder="6-CHAR ROOM CODE" class="flex-1 min-w-0 bg-zinc-950 border border-amber-400/30 rounded-xl px-3 py-2.5 text-xs font-mono uppercase tracking-widest text-amber-100 outline-none focus:border-amber-400" /><button onclick="joinLudoRoom()" class="gold-btn px-4 rounded-xl text-xs">Join</button></div>
-        </div>
-        <div class="vip-card rounded-2xl p-3.5 space-y-2">
-          <div class="flex items-center justify-between gap-2"><h3 class="text-xs font-bold text-amber-200">OPEN LUDO ROOMS</h3><button onclick="loadLudoRooms()" class="vip-pill rounded-lg px-2.5 py-1.5 text-[10px] text-amber-200">↻ Refresh</button></div>
           <div id="ludo-room-list" class="space-y-2 text-xs text-zinc-500">Connect online to find waiting rooms.</div>
         </div>
       </div>
-      <div id="ludo-game" class="hidden min-h-0 space-y-2">
-        <div class="vip-card rounded-2xl p-3 space-y-2">
-          <div class="flex items-center justify-between gap-2"><div class="min-w-0"><div class="text-[10px] tracking-widest text-amber-300 font-bold">LIVE LUDO MATCH</div><div id="ludo-room-label" class="text-xs font-bold text-amber-100 truncate">Offline Match</div></div><button onclick="leaveLudo()" class="vip-pill rounded-lg px-3 py-2 text-[10px] font-bold text-amber-100 shrink-0">Leave</button></div>
-          <div id="ludo-player-list" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5"></div>
-          <div id="ludo-game-status" class="text-center text-xs font-bold text-amber-200" aria-live="polite">Roll the dice to begin.</div>
-          <div class="flex items-center justify-center gap-3"><div id="ludo-dice-face" class="w-12 h-12 rounded-xl bg-zinc-950 border border-amber-400/35 flex items-center justify-center text-3xl shadow-inner">🎲</div><button id="ludo-roll-button" onclick="ludoRollDice(false)" class="gold-btn px-6 py-3 rounded-xl text-xs font-extrabold">🎲 ROLL DICE</button></div>
+
+      <div id="ludo-game" class="hidden min-h-0 max-w-7xl mx-auto space-y-3">
+        <div class="vip-card rounded-2xl p-3 sm:p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-[10px] tracking-widest text-amber-300 font-bold">LIVE ONLINE MATCH</div>
+              <div id="ludo-room-label" class="text-xs font-bold text-amber-100 truncate">Online Room</div>
+            </div>
+            <button onclick="leaveLudo()" class="vip-pill rounded-lg px-3 py-2 text-[10px] font-bold text-amber-100 shrink-0">Leave Room</button>
+          </div>
+          <div id="ludo-player-list" class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-1.5"></div>
+          <div id="ludo-game-status" class="text-center text-xs sm:text-sm font-bold text-amber-200 min-h-5" aria-live="polite">Waiting for players…</div>
+          <div class="flex items-center justify-center gap-3">
+            <div id="ludo-dice-face" class="w-12 h-12 rounded-xl bg-zinc-950 border border-amber-400/35 flex items-center justify-center text-3xl shadow-inner">🎲</div>
+            <button id="ludo-roll-button" onclick="ludoRollDice()" class="gold-btn px-6 py-3 rounded-xl text-xs font-extrabold">🎲 ROLL DICE</button>
+          </div>
         </div>
-        <div class="vip-card rounded-2xl p-2 flex justify-center overflow-hidden"><canvas id="ludo-canvas" width="600" height="600" aria-label="Royal Ludo board. Roll the dice, then tap one of your highlighted tokens." class="block max-w-full rounded-xl" style="width:min(94vw,560px);height:auto;max-height:62vh;touch-action:manipulation;user-select:none"></canvas></div>
-        <div class="flex items-center justify-between gap-2"><div id="ludo-result" class="hidden flex-1 vip-pill rounded-xl p-3 text-center text-sm font-bold text-amber-200"></div><button id="ludo-again-button" onclick="ludoPlayAgain()" class="hidden gold-btn flex-1 py-3 rounded-xl text-xs font-extrabold">↻ PLAY AGAIN</button></div>
-        <p class="text-center text-[9px] text-zinc-500">Tap ROLL DICE, then tap a highlighted token. A six gives another turn.</p>
+
+        <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_300px] gap-3 items-start">
+          <div class="vip-card rounded-2xl p-2 sm:p-3 flex items-center justify-center overflow-hidden">
+            <canvas id="ludo-canvas" width="600" height="600" aria-label="Five-colour Royal Ludo board. Roll the dice, then tap one of your highlighted tokens." class="block rounded-xl" style="width:min(94vw,76vh,720px);max-width:100%;height:auto;max-height:76vh;aspect-ratio:1;touch-action:manipulation;user-select:none"></canvas>
+          </div>
+
+          <aside class="vip-card rounded-2xl p-3 space-y-3">
+            <div>
+              <div class="text-xs font-bold text-amber-200">😄 LIVE REACTIONS</div>
+              <p class="text-[10px] text-zinc-500 mt-1">Send an emoji to everyone in this room.</p>
+            </div>
+            <div class="grid grid-cols-4 gap-2">
+              <button onclick="ludoSendReaction('😂')" class="vip-pill rounded-xl py-3 text-2xl" aria-label="Laugh reaction">😂</button>
+              <button onclick="ludoSendReaction('🔥')" class="vip-pill rounded-xl py-3 text-2xl" aria-label="Fire reaction">🔥</button>
+              <button onclick="ludoSendReaction('👏')" class="vip-pill rounded-xl py-3 text-2xl" aria-label="Clap reaction">👏</button>
+              <button onclick="ludoSendReaction('❤️')" class="vip-pill rounded-xl py-3 text-2xl" aria-label="Heart reaction">❤️</button>
+              <button onclick="ludoSendReaction('😎')" class="vip-pill rounded-xl py-3 text-2xl" aria-label="Cool reaction">😎</button>
+              <button onclick="ludoSendReaction('😮')" class="vip-pill rounded-xl py-3 text-2xl" aria-label="Wow reaction">😮</button>
+              <button onclick="ludoSendReaction('😭')" class="vip-pill rounded-xl py-3 text-2xl" aria-label="Crying reaction">😭</button>
+              <button onclick="ludoSendReaction('👑')" class="vip-pill rounded-xl py-3 text-2xl" aria-label="Crown reaction">👑</button>
+            </div>
+            <div id="ludo-reaction-feed" class="space-y-1 min-h-12" aria-live="polite">
+              <div class="text-[10px] text-zinc-600 text-center py-3">Room reactions will appear here.</div>
+            </div>
+            <div class="border-t border-amber-300/15 pt-3 space-y-1.5">
+              <div class="text-[10px] font-bold text-amber-200">HOW TO PLAY</div>
+              <p class="text-[10px] text-zinc-400">Roll a 6 to open a token. Capture opponents on non-safe squares. Reach the centre with an exact roll. First player to bring all four tokens home wins.</p>
+              <p class="text-[10px] text-zinc-500">A 6, a capture or a token reaching home earns another turn.</p>
+            </div>
+          </aside>
+        </div>
+
+        <div id="ludo-result" class="hidden vip-pill rounded-xl p-3 text-center text-sm font-bold text-amber-200"></div>
+        <button id="ludo-again-button" onclick="ludoBackToLobby()" class="hidden gold-btn w-full py-3 rounded-xl text-xs font-extrabold">↻ BACK TO ONLINE ROOMS</button>
+        <p class="text-center text-[9px] text-zinc-500">Online multiplayer only • Tap ROLL DICE, then tap a highlighted token • Six gives another turn.</p>
       </div>
     </section>
 
@@ -4265,287 +4331,377 @@
 
 
     /* =========================================================================
-       12. ROYAL LUDO — OFFLINE, COMPUTER OPPONENT & ONLINE 2–4 PLAYER ROOMS
+       12. ROYAL LUDO — ONLINE MULTIPLAYER, FIVE-COLOUR BOARD & REACTIONS
        ========================================================================= */
-    const LUDO_COLORS=[
-      {name:"Ruby",fill:"#d92f42",light:"#f7a0a5",dark:"#8e1426",start:0},
-      {name:"Emerald",fill:"#1f9d68",light:"#98e6bd",dark:"#08603c",start:13},
-      {name:"Sun",fill:"#e4b52e",light:"#ffec9a",dark:"#9b6b06",start:26},
-      {name:"Sapphire",fill:"#2874d0",light:"#9dc8ff",dark:"#10458e",start:39}
+    const LUDO_COLORS = [
+      { name:"Ruby", fill:"#dc3545", light:"#ffadb4", dark:"#8f1726", start:0 },
+      { name:"Emerald", fill:"#159b69", light:"#9aebc4", dark:"#075b3a", start:12 },
+      { name:"Sun", fill:"#e5b52c", light:"#fff0a2", dark:"#8e6208", start:24 },
+      { name:"Sapphire", fill:"#2874d0", light:"#a8d1ff", dark:"#10458e", start:36 },
+      { name:"Violet", fill:"#8b5bd6", light:"#d5b8ff", dark:"#4b278c", start:48 }
     ];
-    const LUDO_SAFE=new Set([0,8,13,21,26,34,39,47]);
-    const LUDO_TRACK=[
-      [6,1],[6,2],[6,3],[6,4],[6,5],[5,6],[4,6],[3,6],[2,6],[1,6],[0,6],[0,7],[0,8],
-      [1,8],[2,8],[3,8],[4,8],[5,8],[6,9],[6,10],[6,11],[6,12],[6,13],[6,14],[7,14],[8,14],
-      [8,13],[8,12],[8,11],[8,10],[8,9],[9,8],[10,8],[11,8],[12,8],[13,8],[14,8],[14,7],[14,6],
-      [13,6],[12,6],[11,6],[10,6],[9,6],[8,5],[8,4],[8,3],[8,2],[8,1],[8,0],[7,0],[6,0]
-    ];
-    const LUDO_HOME=[
-      [[7,1],[7,2],[7,3],[7,4],[7,5]],
-      [[1,7],[2,7],[3,7],[4,7],[5,7]],
-      [[7,13],[7,12],[7,11],[7,10],[7,9]],
-      [[13,7],[12,7],[11,7],[10,7],[9,7]]
-    ];
-    const LUDO_BASES=[
-      [[2.5,2.5],[4.5,2.5],[2.5,4.5],[4.5,4.5]],
-      [[10.5,2.5],[12.5,2.5],[10.5,4.5],[12.5,4.5]],
-      [[10.5,10.5],[12.5,10.5],[10.5,12.5],[12.5,12.5]],
-      [[2.5,10.5],[4.5,10.5],[2.5,12.5],[4.5,12.5]]
-    ];
-    let ludoMode="offline",ludoRoom=null,ludoChannel=null,ludoGame=null,ludoBotTimer=null,ludoBusy=false,ludoCanvasBound=false;
+    const LUDO_CENTER = 7.5;
+    const LUDO_TRACK = Array.from({length:60}, (_,i) => {
+      const angle = -Math.PI / 2 + i * Math.PI * 2 / 60;
+      return [LUDO_CENTER + Math.cos(angle) * 5.0, LUDO_CENTER + Math.sin(angle) * 5.0];
+    });
+    const LUDO_SAFE = new Set([0,6,12,18,24,30,36,42,48,54]);
+    const LUDO_HOME = LUDO_COLORS.map((color,i) => {
+      const angle = -Math.PI / 2 + i * Math.PI * 2 / 5;
+      return [4.15,3.32,2.49,1.66,0.83].map(radius => [
+        LUDO_CENTER + Math.cos(angle) * radius,
+        LUDO_CENTER + Math.sin(angle) * radius
+      ]);
+    });
+    const LUDO_BASES = LUDO_COLORS.map((color,i) => {
+      const angle = -Math.PI / 2 + i * Math.PI * 2 / 5;
+      const rx = Math.cos(angle), ry = Math.sin(angle), tx = -ry, ty = rx;
+      const cx = LUDO_CENTER + rx * 6.0, cy = LUDO_CENTER + ry * 6.0;
+      const point = (radial,tangent) => [cx + rx * radial + tx * tangent, cy + ry * radial + ty * tangent];
+      return [point(-0.34,-0.40),point(-0.34,0.40),point(0.34,-0.40),point(0.34,0.40)];
+    });
+    let ludoMode = "online", ludoRoom = null, ludoChannel = null, ludoGame = null;
+    let ludoBusy = false, ludoCanvasBound = false, ludoReactionAt = 0;
 
-    function ludoColorForSeat(seat,count){
-      const order=count===2?[0,2]:count===3?[0,1,2]:[0,1,2,3];
-      return order[seat]??seat;
+    function ludoColorForSeat(seat,count) {
+      const seats = {2:[0,2],3:[0,2,4],4:[0,1,3,4],5:[0,1,2,3,4]};
+      return (seats[count] || seats[5])[seat] ?? seat;
     }
-    function ludoMakeGame(players){
-      return {players:players.map(p=>({id:p.id,name:p.name,colorIndex:p.colorIndex,isBot:!!p.isBot})),tokens:players.map(()=>[-1,-1,-1,-1]),turnIndex:0,dice:null,legalMoves:[],sixStreak:0,winner:null,message:"Roll the dice to begin."};
+    function ludoMakeGame(players) {
+      return {
+        rulesVersion:2,
+        players:players.map(p=>({id:p.id,name:p.name,colorIndex:p.colorIndex,isBot:false})),
+        tokens:players.map(()=>[-1,-1,-1,-1]),
+        turnIndex:0,dice:null,legalMoves:[],sixStreak:0,winner:null,
+        message:"Waiting for all players to join."
+      };
     }
-    function ludoEnsureState(state,players){
-      const game=state&&typeof state==="object"?state:ludoMakeGame(players);
+    function ludoEnsureState(state,players) {
+      if(!state || state.rulesVersion!==2) return ludoMakeGame(players || []);
+      const game=state;
       game.players=Array.isArray(players)&&players.length?players:(game.players||[]);
       game.tokens=Array.isArray(game.tokens)?game.tokens:[];
-      game.players.forEach((p,i)=>{if(!Array.isArray(game.tokens[i]))game.tokens[i]=[-1,-1,-1,-1];while(game.tokens[i].length<4)game.tokens[i].push(-1);});
+      game.players.forEach((p,i)=>{
+        if(!Array.isArray(game.tokens[i]))game.tokens[i]=[-1,-1,-1,-1];
+        while(game.tokens[i].length<4)game.tokens[i].push(-1);
+        game.tokens[i]=game.tokens[i].slice(0,4).map(v=>Number.isFinite(Number(v))?Number(v):-1);
+      });
       game.turnIndex=Math.max(0,Math.min(Number(game.turnIndex)||0,Math.max(0,game.players.length-1)));
       game.legalMoves=Array.isArray(game.legalMoves)?game.legalMoves:[];
       game.sixStreak=Number(game.sixStreak)||0;
       return game;
     }
     function ludoCurrentPlayer(){return ludoGame?.players?.[ludoGame.turnIndex]||null;}
-    function ludoCanAct(botAction){
-      if(!ludoGame||ludoGame.winner||ludoBusy||ludoGame.dice!==null)return false;
-      const current=ludoCurrentPlayer();
-      if(ludoMode==="online")return !!ludoRoom&&ludoRoom.status==="playing"&&ludoRoom.turn_id===profile.id&&current?.id===profile.id;
-      return botAction?!!current?.isBot:!!current&&!current.isBot;
+    function ludoCanAct(){
+      return !!(ludoGame && ludoRoom && ludoMode==="online" && ludoRoom.status==="playing" &&
+        !ludoGame.winner && !ludoBusy && ludoGame.dice===null &&
+        ludoRoom.turn_id===profile.id && ludoCurrentPlayer()?.id===profile.id);
     }
-    function ludoCanChooseToken(botAction){
-      if(!ludoGame||ludoBusy||ludoGame.winner||ludoGame.dice===null)return false;
-      if(ludoMode==="online")return !!ludoRoom&&ludoRoom.status==="playing"&&ludoRoom.turn_id===profile.id&&ludoCurrentPlayer()?.id===profile.id;
-      return botAction?!!ludoCurrentPlayer()?.isBot:!!ludoCurrentPlayer()&&!ludoCurrentPlayer().isBot;
+    function ludoCanChooseToken(){
+      return !!(ludoGame && ludoRoom && ludoMode==="online" && ludoRoom.status==="playing" &&
+        !ludoBusy && !ludoGame.winner && ludoGame.dice!==null &&
+        ludoRoom.turn_id===profile.id && ludoCurrentPlayer()?.id===profile.id);
     }
     function ludoStartView(){
       document.getElementById("ludo-lobby")?.classList.add("hidden");
       document.getElementById("ludo-game")?.classList.remove("hidden");
-      ludoBindCanvas();ludoRender();ludoMaybeBotTurn();
-    }
-    function startLudoVsBot(){
-      ludoStopChannel();clearTimeout(ludoBotTimer);ludoMode="bot";ludoRoom=null;ludoBusy=false;
-      ludoGame=ludoMakeGame([{id:profile.id||"local-human",name:profile.name||"You",colorIndex:0},{id:"rga-ludo-computer",name:"Royal Computer",colorIndex:2,isBot:true}]);
-      ludoStartView();
-    }
-    function startLudoLocal(count){
-      const total=Math.max(2,Math.min(4,Number(count)||2));
-      ludoStopChannel();clearTimeout(ludoBotTimer);ludoMode="offline";ludoRoom=null;ludoBusy=false;
-      const players=Array.from({length:total},(_,i)=>({id:"local-player-"+i,name:"Player "+(i+1),colorIndex:ludoColorForSeat(i,total)}));
-      ludoGame=ludoMakeGame(players);ludoStartView();
+      const feed=document.getElementById("ludo-reaction-feed");
+      if(feed)feed.innerHTML='<div class="text-[10px] text-zinc-600 text-center py-3">Room reactions will appear here.</div>';
+      ludoBindCanvas();ludoRender();
     }
     function ludoBackToLobby(){
-      clearTimeout(ludoBotTimer);document.getElementById("ludo-game")?.classList.add("hidden");
+      ludoStopChannel();
+      document.getElementById("ludo-game")?.classList.add("hidden");
       document.getElementById("ludo-lobby")?.classList.remove("hidden");
-      ludoGame=null;ludoRoom=null;ludoMode="offline";ludoBusy=false;
+      ludoGame=null;ludoRoom=null;ludoMode="online";ludoBusy=false;
+      loadLudoRooms();
     }
     function ludoTokenProgress(pi,ti){return Number(ludoGame?.tokens?.[pi]?.[ti]??-1);}
     function ludoTokenCell(pi,ti){
       const player=ludoGame.players[pi],color=player.colorIndex,progress=ludoTokenProgress(pi,ti);
       if(progress<0)return LUDO_BASES[color][ti];
-      if(progress>=57)return [7.5,7.5];
-      if(progress>=52){const p=LUDO_HOME[color][progress-52];return [p[1]+0.5,p[0]+0.5];}
-      const p=LUDO_TRACK[(LUDO_COLORS[color].start+progress)%52];return [p[1]+0.5,p[0]+0.5];
-    }
-    function ludoDrawCell(ctx,col,row,fill){
-      ctx.fillStyle=fill;ctx.fillRect(col*40+1,row*40+1,38,38);
-      ctx.strokeStyle="#aa8b62";ctx.lineWidth=1.2;ctx.strokeRect(col*40+1,row*40+1,38,38);
+      if(progress>=65)return [LUDO_CENTER,LUDO_CENTER];
+      if(progress>=60)return LUDO_HOME[color][progress-60];
+      const p=LUDO_TRACK[(LUDO_COLORS[color].start+progress)%60];
+      return [p[0],p[1]];
     }
     function ludoDrawBoard(){
       const canvas=document.getElementById("ludo-canvas");if(!canvas)return;
       const ctx=canvas.getContext("2d");if(!ctx)return;
-      ctx.clearRect(0,0,600,600);ctx.fillStyle="#130e09";ctx.fillRect(0,0,600,600);
-      ctx.fillStyle="#bb8b43";ctx.fillRect(5,5,590,590);ctx.fillStyle="#f3e5c9";ctx.fillRect(12,12,576,576);
-      [[0,0],[9,0],[9,9],[0,9]].forEach((b,i)=>{
-        const c=LUDO_COLORS[i],x=b[0]*40,y=b[1]*40;
-        ctx.fillStyle=c.fill;ctx.fillRect(x,y,240,240);ctx.strokeStyle="#2d2115";ctx.lineWidth=2;ctx.strokeRect(x+2,y+2,236,236);
-        ctx.fillStyle="#fff2d9";ctx.fillRect(x+40,y+40,160,160);ctx.strokeStyle=c.dark;ctx.lineWidth=4;ctx.strokeRect(x+43,y+43,154,154);
-        LUDO_BASES[i].forEach(p=>{ctx.beginPath();ctx.fillStyle="#e8ddc8";ctx.arc(p[0]*40,p[1]*40,26,0,Math.PI*2);ctx.fill();ctx.strokeStyle=c.dark;ctx.lineWidth=2;ctx.stroke();});
+      const w=600,h=600,cx=300,cy=300,scale=40;
+      ctx.clearRect(0,0,w,h);
+      const bg=ctx.createRadialGradient(cx,cy,20,cx,cy,330);
+      bg.addColorStop(0,"#211a12");bg.addColorStop(0.72,"#100d0b");bg.addColorStop(1,"#060609");
+      ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
+      ctx.beginPath();ctx.arc(cx,cy,288,0,Math.PI*2);ctx.fillStyle="#9f783c";ctx.fill();
+      ctx.beginPath();ctx.arc(cx,cy,280,0,Math.PI*2);ctx.fillStyle="#17120c";ctx.fill();
+      ctx.beginPath();ctx.arc(cx,cy,265,0,Math.PI*2);ctx.strokeStyle="rgba(255,226,157,.22)";ctx.lineWidth=2;ctx.stroke();
+
+      LUDO_COLORS.forEach((color,i)=>{
+        const start=LUDO_TRACK[color.start];
+        const sx=start[0]*scale,sy=start[1]*scale;
+        ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(cx,cy);
+        ctx.strokeStyle=color.fill+"28";ctx.lineWidth=22;ctx.lineCap="round";ctx.stroke();
+        LUDO_HOME[i].forEach((p,j)=>{
+          ctx.beginPath();ctx.arc(p[0]*scale,p[1]*scale,13,0,Math.PI*2);
+          ctx.fillStyle=color.light;ctx.fill();
+          ctx.strokeStyle=color.dark;ctx.lineWidth=1.5;ctx.stroke();
+          ctx.beginPath();ctx.arc(p[0]*scale,p[1]*scale,4,0,Math.PI*2);
+          ctx.fillStyle=color.fill;ctx.fill();
+        });
       });
+
       LUDO_TRACK.forEach((p,i)=>{
-        const ci=LUDO_COLORS.findIndex(c=>c.start===i);
-        ludoDrawCell(ctx,p[1],p[0],ci>=0?LUDO_COLORS[ci].light:"#f7f1e6");
-        if(LUDO_SAFE.has(i)){ctx.fillStyle="#9e7739";ctx.font="bold 17px serif";ctx.textAlign="center";ctx.fillText([0,13,26,39].includes(i)?"◆":"★",p[1]*40+20,p[0]*40+26);}
+        const x=p[0]*scale,y=p[1]*scale;
+        const startColor=LUDO_COLORS.find(c=>c.start===i);
+        ctx.beginPath();ctx.arc(x,y,12,0,Math.PI*2);
+        ctx.fillStyle=startColor?startColor.fill:(LUDO_SAFE.has(i)?"#f7e6bd":"#e9dfd0");
+        ctx.fill();
+        ctx.strokeStyle=startColor?startColor.light:"#78674e";ctx.lineWidth=startColor?2.5:1.2;ctx.stroke();
+        if(LUDO_SAFE.has(i)){
+          ctx.font="bold 11px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+          ctx.fillStyle=startColor?"#fff5db":"#9b7136";ctx.fillText("★",x,y+0.5);
+        }
       });
-      LUDO_HOME.forEach((lane,i)=>lane.forEach(p=>ludoDrawCell(ctx,p[1],p[0],LUDO_COLORS[i].light)));
-      const tris=[
-        {c:1,p:[[280,280],[320,280],[300,300]]},{c:2,p:[[320,280],[320,320],[300,300]]},
-        {c:3,p:[[320,320],[280,320],[300,300]]},{c:0,p:[[280,320],[280,280],[300,300]]}
-      ];
-      tris.forEach(t=>{ctx.beginPath();ctx.moveTo(t.p[0][0],t.p[0][1]);ctx.lineTo(t.p[1][0],t.p[1][1]);ctx.lineTo(t.p[2][0],t.p[2][1]);ctx.closePath();ctx.fillStyle=LUDO_COLORS[t.c].fill;ctx.fill();});
-      ctx.beginPath();ctx.arc(300,300,8,0,Math.PI*2);ctx.fillStyle="#f6d987";ctx.fill();
+
+      LUDO_COLORS.forEach((color,i)=>{
+        const angle=-Math.PI/2+i*Math.PI*2/5;
+        const bx=(LUDO_CENTER+Math.cos(angle)*6.0)*scale;
+        const by=(LUDO_CENTER+Math.sin(angle)*6.0)*scale;
+        ctx.beginPath();ctx.arc(bx,by,47,0,Math.PI*2);
+        ctx.fillStyle=color.fill+"30";ctx.fill();
+        ctx.strokeStyle=color.fill;ctx.lineWidth=3;ctx.stroke();
+        ctx.font="bold 10px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+        ctx.fillStyle=color.light;ctx.fillText(color.name.toUpperCase(),bx,by+34);
+      });
+
+      for(let i=0;i<5;i++){
+        const angle=-Math.PI/2+i*Math.PI*2/5;
+        const a1=angle-Math.PI/5,a2=angle+Math.PI/5;
+        ctx.beginPath();ctx.moveTo(cx,cy);
+        ctx.lineTo(cx+Math.cos(a1)*34,cy+Math.sin(a1)*34);
+        ctx.lineTo(cx+Math.cos(a2)*34,cy+Math.sin(a2)*34);
+        ctx.closePath();ctx.fillStyle=LUDO_COLORS[i].fill;ctx.fill();
+      }
+      ctx.beginPath();ctx.arc(cx,cy,10,0,Math.PI*2);ctx.fillStyle="#fff0bd";ctx.fill();
+      ctx.strokeStyle="#8a642b";ctx.lineWidth=2;ctx.stroke();
+
       if(!ludoGame)return;
       const legal=new Set(ludoGame.legalMoves||[]);
+      const occupied=new Map();
       ludoGame.players.forEach((player,pi)=>{
         for(let ti=0;ti<4;ti++){
-          const cell=ludoTokenCell(pi,ti),x=cell[0]*40,y=cell[1]*40,c=LUDO_COLORS[player.colorIndex],selected=pi===ludoGame.turnIndex&&legal.has(ti);
-          if(selected){ctx.beginPath();ctx.arc(x,y,18,0,Math.PI*2);ctx.strokeStyle="#fff7c7";ctx.lineWidth=3;ctx.stroke();}
-          const grad=ctx.createRadialGradient(x-5,y-6,2,x,y,14);
-          grad.addColorStop(0,"#fff8e9");grad.addColorStop(.18,c.light);grad.addColorStop(1,c.dark);
-          ctx.beginPath();ctx.arc(x,y,13,0,Math.PI*2);ctx.fillStyle=grad;ctx.fill();ctx.strokeStyle=selected?"#fff7c7":"#24180d";ctx.lineWidth=selected?2.5:1.5;ctx.stroke();
-          ctx.beginPath();ctx.arc(x,y,4,0,Math.PI*2);ctx.fillStyle="#fff8e9";ctx.fill();
+          const cell=ludoTokenCell(pi,ti);
+          const key=Math.round(cell[0]*100)+":"+Math.round(cell[1]*100);
+          if(!occupied.has(key))occupied.set(key,[]);
+          occupied.get(key).push({pi,ti});
+        }
+      });
+      ludoGame.players.forEach((player,pi)=>{
+        for(let ti=0;ti<4;ti++){
+          const cell=ludoTokenCell(pi,ti),key=Math.round(cell[0]*100)+":"+Math.round(cell[1]*100);
+          const group=occupied.get(key)||[],stackIndex=group.findIndex(x=>x.pi===pi&&x.ti===ti);
+          let x=cell[0]*scale,y=cell[1]*scale;
+          if(group.length>1){
+            const angle=-Math.PI/2+stackIndex*Math.PI*2/group.length;
+            x+=Math.cos(angle)*8;y+=Math.sin(angle)*8;
+          }
+          const color=LUDO_COLORS[player.colorIndex],selected=pi===ludoGame.turnIndex&&legal.has(ti);
+          if(selected){
+            ctx.beginPath();ctx.arc(x,y,18,0,Math.PI*2);
+            ctx.strokeStyle="#fff7c7";ctx.lineWidth=3;ctx.stroke();
+          }
+          const grad=ctx.createRadialGradient(x-4,y-5,2,x,y,12);
+          grad.addColorStop(0,"#fffaf0");grad.addColorStop(.2,color.light);grad.addColorStop(1,color.dark);
+          ctx.beginPath();ctx.arc(x,y,11,0,Math.PI*2);ctx.fillStyle=grad;ctx.fill();
+          ctx.strokeStyle=selected?"#fff7c7":"#1c130a";ctx.lineWidth=selected?2.5:1.5;ctx.stroke();
+          ctx.beginPath();ctx.arc(x,y,3.2,0,Math.PI*2);ctx.fillStyle="#fff8e9";ctx.fill();
         }
       });
     }
     function ludoBindCanvas(){
-      if(ludoCanvasBound)return;const canvas=document.getElementById("ludo-canvas");if(!canvas)return;ludoCanvasBound=true;
+      if(ludoCanvasBound)return;
+      const canvas=document.getElementById("ludo-canvas");if(!canvas)return;
+      ludoCanvasBound=true;
       canvas.addEventListener("click",event=>{
-        if(!ludoGame||ludoGame.dice===null||!ludoGame.legalMoves?.length||!ludoCanChooseToken(false))return;
-        const rect=canvas.getBoundingClientRect(),x=(event.clientX-rect.left)*600/rect.width,y=(event.clientY-rect.top)*600/rect.height,pi=ludoGame.turnIndex;
+        if(!ludoGame||ludoGame.dice===null||!ludoGame.legalMoves?.length||!ludoCanChooseToken())return;
+        const rect=canvas.getBoundingClientRect();
+        const x=(event.clientX-rect.left)*600/rect.width,y=(event.clientY-rect.top)*600/rect.height,pi=ludoGame.turnIndex;
         let best=-1,dist=Infinity;
-        ludoGame.legalMoves.forEach(ti=>{const cell=ludoTokenCell(pi,ti),d=Math.hypot(x-cell[0]*40,y-cell[1]*40);if(d<dist){dist=d;best=ti;}});
-        if(best>=0&&dist<25)ludoMoveToken(best,false);else showToast("Tap one of the highlighted tokens.");
+        ludoGame.legalMoves.forEach(ti=>{
+          const cell=ludoTokenCell(pi,ti),d=Math.hypot(x-cell[0]*40,y-cell[1]*40);
+          if(d<dist){dist=d;best=ti;}
+        });
+        if(best>=0&&dist<30)ludoMoveToken(best);else showToast("Tap one of your highlighted tokens.");
       });
     }
     function ludoLegalMoves(pi,die){
-      const moves=[];ludoGame.tokens[pi].forEach((p,ti)=>{if(p===-1&&die===6)moves.push(ti);else if(p>=0&&p<57&&p+die<=57)moves.push(ti);});
+      const moves=[];
+      ludoGame.tokens[pi].forEach((progress,ti)=>{
+        if(progress===-1&&die===6)moves.push(ti);
+        else if(progress>=0&&progress<65&&progress+die<=65)moves.push(ti);
+      });
       return moves;
     }
     function ludoNextTurn(extra){
-      if(!extra){ludoGame.turnIndex=(ludoGame.turnIndex+1)%ludoGame.players.length;ludoGame.sixStreak=0;}
+      if(!extra){
+        ludoGame.turnIndex=(ludoGame.turnIndex+1)%ludoGame.players.length;
+        ludoGame.sixStreak=0;
+      }
       ludoGame.dice=null;ludoGame.legalMoves=[];
     }
     async function ludoPersistOnline(actorId,nextTurnId){
-      if(ludoMode!=="online"||!ludoRoom||!supabaseClient)return;
+      if(!ludoRoom||!supabaseClient)throw new Error("Online room connection lost.");
       const {data,error}=await supabaseClient.from("ludo_rooms").update({
-        board_state:ludoGame,turn_id:nextTurnId,status:ludoGame.winner?"finished":"playing",updated_at:new Date().toISOString()
+        board_state:ludoGame,turn_id:nextTurnId,status:ludoGame.winner?"finished":"playing",
+        updated_at:new Date().toISOString()
       }).eq("code",ludoRoom.code).eq("turn_id",actorId).eq("status","playing").select("*").maybeSingle();
-      if(error)throw error;if(!data)throw new Error("Move sync rejected. Wait for the latest turn.");
+      if(error)throw error;
+      if(!data)throw new Error("Move sync rejected. Wait for the latest turn.");
       ludoRoom=data;
     }
-    async function ludoRollDice(botAction){
-      if(!ludoCanAct(!!botAction))return;
+    async function ludoCommitAction(actorId,nextTurnId){
+      ludoBusy=true;ludoRender();
+      try{await ludoPersistOnline(actorId,nextTurnId);}
+      catch(err){
+        showToast(err.message||"Ludo move could not sync.");
+        try{
+          const {data}=await supabaseClient.from("ludo_rooms").select("*").eq("code",ludoRoom?.code||"").maybeSingle();
+          if(data)applyLudoRoom(data);
+        }catch(_){}
+      }
+      finally{ludoBusy=false;ludoRender();}
+    }
+    async function ludoRollDice(){
+      if(!ludoCanAct())return;
       const player=ludoCurrentPlayer(),actorId=player.id,die=Math.floor(Math.random()*6)+1;
       ludoGame.dice=die;ludoGame.sixStreak=die===6?(ludoGame.sixStreak+1):0;
       if(die===6&&ludoGame.sixStreak>=3){
-        ludoGame.message="Three sixes in a row — turn skipped.";ludoNextTurn(false);
-        await ludoCommitAction(actorId,ludoCurrentPlayer().id);ludoMaybeBotTurn();return;
+        ludoGame.message="Three sixes in a row — turn skipped.";
+        ludoNextTurn(false);
+        await ludoCommitAction(actorId,ludoCurrentPlayer().id);return;
       }
       ludoGame.legalMoves=ludoLegalMoves(ludoGame.turnIndex,die);
       if(!ludoGame.legalMoves.length){
         ludoGame.message=player.name+" rolled "+die+" — no valid move.";
-        ludoNextTurn(die===6);await ludoCommitAction(actorId,ludoCurrentPlayer().id);ludoMaybeBotTurn();return;
+        ludoNextTurn(die===6);
+        await ludoCommitAction(actorId,ludoCurrentPlayer().id);return;
       }
       ludoGame.message=player.name+" rolled "+die+". Tap a highlighted token.";
       await ludoCommitAction(actorId,actorId);
-      if(botAction)ludoScheduleBotMove();
     }
-    async function ludoCommitAction(actorId,nextTurnId){
-      if(ludoMode==="online"){
-        ludoBusy=true;ludoRender();
-        try{await ludoPersistOnline(actorId,nextTurnId);}
-        catch(err){showToast(err.message||"Ludo move could not sync.");}
-        finally{ludoBusy=false;ludoRender();}
-      }else{ludoRender();}
-    }
-    async function ludoMoveToken(ti,botAction){
-      if(!ludoCanChooseToken(!!botAction)||!ludoGame.legalMoves.includes(ti))return;
+    async function ludoMoveToken(ti){
+      if(!ludoCanChooseToken()||!ludoGame.legalMoves.includes(ti))return;
       const pi=ludoGame.turnIndex,player=ludoCurrentPlayer(),actorId=player.id,die=ludoGame.dice,old=ludoGame.tokens[pi][ti];
-      const progress=old===-1?0:old+die;ludoGame.tokens[pi][ti]=progress;
+      const progress=old===-1?0:old+die;
+      ludoGame.tokens[pi][ti]=progress;
       let captured=0;
-      if(progress>=0&&progress<=51){
-        const cell=(LUDO_COLORS[player.colorIndex].start+progress)%52;
-        if(!LUDO_SAFE.has(cell))ludoGame.players.forEach((other,opi)=>{
-          if(opi===pi)return;
-          ludoGame.tokens[opi].forEach((p,oti)=>{
-            if(p>=0&&p<=51&&(LUDO_COLORS[other.colorIndex].start+p)%52===cell){ludoGame.tokens[opi][oti]=-1;captured++;}
+      if(progress>=0&&progress<=59){
+        const cell=(LUDO_COLORS[player.colorIndex].start+progress)%60;
+        if(!LUDO_SAFE.has(cell)){
+          ludoGame.players.forEach((other,opi)=>{
+            if(opi===pi)return;
+            ludoGame.tokens[opi].forEach((otherProgress,oti)=>{
+              if(otherProgress>=0&&otherProgress<=59&&
+                (LUDO_COLORS[other.colorIndex].start+otherProgress)%60===cell){
+                ludoGame.tokens[opi][oti]=-1;captured++;
+              }
+            });
           });
-        });
+        }
       }
-      const finished=ludoGame.tokens[pi].filter(p=>p===57).length===4;
-      if(finished){ludoGame.winner=player.id;ludoGame.message=player.name+" wins Royal Ludo! 👑";ludoGame.dice=null;ludoGame.legalMoves=[];}
-      else{
-        const extra=die===6;
-        ludoGame.message=player.name+" moved token "+(ti+1)+(captured?" and captured "+captured+" token(s)!":"")+(progress===57?" — token reached home!":"")+(extra?" — roll again!":"");
+      const finished=ludoGame.tokens[pi].filter(v=>v===65).length===4;
+      if(finished){
+        ludoGame.winner=player.id;ludoGame.message=player.name+" wins Royal Ludo! 👑";
+        ludoGame.dice=null;ludoGame.legalMoves=[];
+      }else{
+        const extra=die===6||captured>0||progress===65;
+        ludoGame.message=player.name+" moved token "+(ti+1)+
+          (captured?" and captured "+captured+" token(s)!":"")+
+          (progress===65?" — token reached home!":"")+
+          (extra?" — roll again!":"");
         ludoNextTurn(extra);
       }
       await ludoCommitAction(actorId,ludoGame.winner?null:ludoCurrentPlayer().id);
-      ludoMaybeBotTurn();
     }
     function ludoRender(){
-      if(!ludoGame)return;
+      if(!ludoGame||!ludoRoom)return;
       const list=document.getElementById("ludo-player-list");
       if(list){
         list.replaceChildren();
         ludoGame.players.forEach((p,i)=>{
-          const c=LUDO_COLORS[p.colorIndex],box=document.createElement("div");
-          box.className="flex items-center gap-1.5 min-w-0 rounded-lg px-2 py-1.5 border "+(i===ludoGame.turnIndex&&!ludoGame.winner?"border-amber-300/70 bg-amber-300/10":"border-white/10 bg-black/20");
-          const dot=document.createElement("span");dot.className="w-2.5 h-2.5 rounded-full shrink-0";dot.style.background=c.fill;
-          const name=document.createElement("span");name.className="text-[10px] font-bold text-zinc-200 truncate";name.textContent=p.name+(p.isBot?" 🤖":"");
-          const count=document.createElement("span");count.className="ml-auto text-[9px] text-zinc-500 shrink-0";count.textContent=ludoGame.tokens[i].filter(v=>v===56).length+"/4";
+          const color=LUDO_COLORS[p.colorIndex],box=document.createElement("div");
+          box.className="flex items-center gap-1.5 min-w-0 rounded-lg px-2 py-2 border "+
+            (i===ludoGame.turnIndex&&!ludoGame.winner?"border-amber-300/70 bg-amber-300/10":"border-white/10 bg-black/20");
+          const dot=document.createElement("span");dot.className="w-2.5 h-2.5 rounded-full shrink-0";dot.style.background=color.fill;
+          const name=document.createElement("span");name.className="text-[10px] font-bold text-zinc-200 truncate";name.textContent=p.name||"Player";
+          const count=document.createElement("span");count.className="ml-auto text-[9px] text-zinc-500 shrink-0";count.textContent=ludoGame.tokens[i].filter(v=>v===65).length+"/4";
+          if(i===ludoGame.turnIndex&&!ludoGame.winner)name.textContent+=" • TURN";
           box.append(dot,name,count);list.append(box);
         });
       }
-      const current=ludoCurrentPlayer(),waiting=ludoMode==="online"&&ludoRoom?.status==="waiting";
+      const waiting=ludoRoom.status==="waiting",current=ludoCurrentPlayer();
       const status=document.getElementById("ludo-game-status");
-      if(status)status.textContent=waiting?"Waiting for players • "+ludoRoom.players.length+"/"+ludoRoom.max_players+" joined. Share code "+ludoRoom.code:(ludoGame.winner?ludoGame.message:(ludoGame.message||current.name+" — your turn."));
+      if(status){
+        status.textContent=waiting
+          ?"Waiting for players • "+ludoRoom.players.length+"/"+ludoRoom.max_players+" joined • Share code "+ludoRoom.code
+          :(ludoGame.winner?ludoGame.message:(ludoGame.message||current?.name+" — your turn."));
+      }
       const label=document.getElementById("ludo-room-label");
-      if(label)label.textContent=ludoMode==="online"?"Online Room • "+(ludoRoom?.code||""):(ludoMode==="bot"?"Single Player • vs Computer":"Offline • "+ludoGame.players.length+" players");
+      if(label)label.textContent="ONLINE ROOM • "+(ludoRoom.code||"")+" • "+ludoRoom.players.length+"/"+ludoRoom.max_players+" PLAYERS";
       const dice=document.getElementById("ludo-dice-face");
       if(dice)dice.textContent=ludoGame.dice?["","⚀","⚁","⚂","⚃","⚄","⚅"][ludoGame.dice]:"🎲";
       const roll=document.getElementById("ludo-roll-button");
       if(roll){
-        const canRoll=!waiting&&!ludoGame.winner&&ludoGame.dice===null&&!ludoBusy&&(ludoMode==="online"?ludoRoom?.turn_id===profile.id&&!current?.isBot:!current?.isBot);
-        roll.disabled=!canRoll;roll.classList.toggle("opacity-40",!canRoll);roll.textContent=ludoGame.dice?"TAP A HIGHLIGHTED TOKEN":"🎲 ROLL DICE";
+        const canRoll=!waiting&&!ludoGame.winner&&!ludoBusy&&ludoGame.dice===null&&ludoRoom.turn_id===profile.id&&current?.id===profile.id;
+        roll.disabled=!canRoll;roll.classList.toggle("opacity-40",!canRoll);
+        roll.textContent=ludoGame.dice?"TAP A HIGHLIGHTED TOKEN":"🎲 ROLL DICE";
       }
       const result=document.getElementById("ludo-result"),again=document.getElementById("ludo-again-button");
-      if(result){if(ludoGame.winner){result.textContent=ludoGame.message;result.classList.remove("hidden");}else result.classList.add("hidden");}
-      if(again)again.classList.toggle("hidden",!ludoGame.winner||ludoMode==="online");
+      if(result){
+        if(ludoGame.winner){result.textContent=ludoGame.message;result.classList.remove("hidden");}
+        else result.classList.add("hidden");
+      }
+      if(again)again.classList.toggle("hidden",!ludoGame.winner);
       ludoDrawBoard();
     }
-    function ludoMaybeBotTurn(){
-      if(ludoMode!=="bot"||!ludoGame||ludoGame.winner||!ludoCurrentPlayer()?.isBot)return;
-      clearTimeout(ludoBotTimer);
-      ludoBotTimer=setTimeout(()=>{if(!ludoGame||ludoMode!=="bot"||!ludoCurrentPlayer()?.isBot)return;if(ludoGame.dice===null)ludoRollDice(true);else ludoScheduleBotMove();},850);
-    }
-    function ludoScheduleBotMove(){
-      if(ludoMode!=="bot"||!ludoGame||!ludoCurrentPlayer()?.isBot||ludoGame.dice===null)return;
-      clearTimeout(ludoBotTimer);
-      ludoBotTimer=setTimeout(()=>{
-        const pi=ludoGame.turnIndex,legal=ludoGame.legalMoves||[];if(!legal.length)return;
-        let best=legal[0],scoreBest=-1e9;
-        legal.forEach(ti=>{
-          const p=ludoGame.tokens[pi][ti],next=p===-1?0:p+ludoGame.dice;
-          let score=next*1.5+(p===-1?20:0)+(next===57?120:0);
-          if(next>=0&&next<=51){
-            const cell=(LUDO_COLORS[ludoCurrentPlayer().colorIndex].start+next)%52;
-            if(!LUDO_SAFE.has(cell))ludoGame.players.forEach((op,oi)=>{if(oi!==pi)ludoGame.tokens[oi].forEach(v=>{if(v>=0&&v<=51&&(LUDO_COLORS[op.colorIndex].start+v)%52===cell)score+=80;});});
-          }
-          score+=Math.random()*5;if(score>scoreBest){scoreBest=score;best=ti;}
-        });
-        ludoMoveToken(best,true);
-      },700);
-    }
-    function ludoPlayAgain(){if(ludoMode==="bot")startLudoVsBot();else if(ludoMode==="offline")startLudoLocal(ludoGame?.players?.length||2);}
     async function loadLudoRooms(){
       const box=document.getElementById("ludo-room-list");if(!box)return;
       if(!cloudReady||!supabaseClient){box.textContent="Online rooms require an active cloud connection.";return;}
       box.textContent="Loading open Ludo rooms…";
       try{
-        const {data,error}=await supabaseClient.from("ludo_rooms").select("code,host_name,players,max_players,created_at").eq("status","waiting").order("created_at",{ascending:false}).limit(12);
-        if(error)throw error;box.replaceChildren();
+        const {data,error}=await supabaseClient.from("ludo_rooms")
+          .select("code,host_name,players,max_players,created_at")
+          .eq("status","waiting").order("created_at",{ascending:false}).limit(12);
+        if(error)throw error;
+        box.replaceChildren();
         if(!data?.length){box.textContent="No waiting rooms. Create one and invite friends.";return;}
         data.forEach(room=>{
-          const row=document.createElement("div");row.className="flex items-center justify-between gap-3 rounded-xl bg-black/30 border border-white/10 px-3 py-2";
-          const label=document.createElement("span");label.className="text-amber-100 text-[11px] truncate";label.textContent=(room.host_name||"Player")+" • "+(room.players?.length||1)+"/"+room.max_players+" • "+room.code;
-          const join=document.createElement("button");join.className="gold-btn rounded-lg px-3 py-1.5 text-[10px] shrink-0";join.textContent="Join";join.addEventListener("click",()=>joinLudoRoom(room.code));
+          const row=document.createElement("div");
+          row.className="flex items-center justify-between gap-3 rounded-xl bg-black/30 border border-white/10 px-3 py-2";
+          const label=document.createElement("span");label.className="text-amber-100 text-[11px] truncate";
+          label.textContent=(room.host_name||"Player")+" • "+(room.players?.length||1)+"/"+room.max_players+" players • "+room.code;
+          const join=document.createElement("button");join.className="gold-btn rounded-lg px-3 py-1.5 text-[10px] shrink-0";
+          join.textContent="Join";join.addEventListener("click",()=>joinLudoRoom(room.code));
           row.append(label,join);box.append(row);
         });
       }catch(err){box.textContent=err.message||"Could not load Ludo rooms.";}
     }
     async function createLudoRoom(){
       if(!ensureOnlineAllowed())return;
-      const max=Math.max(2,Math.min(4,Number(document.getElementById("ludo-online-count")?.value)||4)),code=genCode(6);
-      const players=[{id:profile.id,name:profile.name||"Player 1",colorIndex:ludoColorForSeat(0,max)}],game=ludoMakeGame(players);
+      const max=Math.max(2,Math.min(5,Number(document.getElementById("ludo-online-count")?.value)||5));
+      const code=genCode(6);
+      const players=[{id:profile.id,name:profile.name||"Player 1",colorIndex:ludoColorForSeat(0,max)}];
+      const game=ludoMakeGame(players);
       try{
-        const {data,error}=await supabaseClient.from("ludo_rooms").insert({code,host_id:profile.id,host_name:profile.name||"Player 1",players,max_players:max,status:"waiting",turn_id:profile.id,board_state:game}).select("*").single();
-        if(error)throw error;ludoMode="online";ludoRoom=data;ludoGame=ludoEnsureState(data.board_state,data.players);
-        document.getElementById("ludo-join-code").value=code;copyText(code);ludoStartView();startLudoRoomSync(code);showToast("Ludo room created. Invite code copied!");
+        const {data,error}=await supabaseClient.from("ludo_rooms").insert({
+          code,host_id:profile.id,host_name:profile.name||"Player 1",players,
+          max_players:max,status:"waiting",turn_id:profile.id,board_state:game
+        }).select("*").single();
+        if(error)throw error;
+        ludoMode="online";ludoRoom=data;ludoGame=ludoEnsureState(data.board_state,data.players);
+        document.getElementById("ludo-join-code").value=code;copyText(code);
+        ludoStartView();startLudoRoomSync(code);showToast("Online Ludo room created. Invite code copied!");
       }catch(err){showToast(err.message||"Could not create Ludo room.");}
     }
     async function joinLudoRoom(codeOverride){
@@ -4554,24 +4710,64 @@
       if(!/^[A-Z0-9]{6}$/.test(code)){showToast("Enter a valid 6-character room code.");return;}
       try{
         const {data:found,error:readError}=await supabaseClient.from("ludo_rooms").select("*").eq("code",code).maybeSingle();
-        if(readError)throw readError;if(!found)throw new Error("Ludo room not found.");
+        if(readError)throw readError;
+        if(!found)throw new Error("Ludo room not found.");
         let players=Array.isArray(found.players)?found.players:[];
         const already=players.some(p=>p.id===profile.id);
         if(!already){
           if(found.status!=="waiting"||players.length>=found.max_players)throw new Error("This Ludo room is full or already started.");
-          players=players.concat([{id:profile.id,name:profile.name||("Player "+(players.length+1)),colorIndex:ludoColorForSeat(players.length,found.max_players)}]);
-          const game=ludoEnsureState(found.board_state,players),full=players.length===found.max_players;
-          const {data,error}=await supabaseClient.from("ludo_rooms").update({players,board_state:game,status:full?"playing":"waiting",turn_id:found.host_id,updated_at:new Date().toISOString()}).eq("code",code).eq("status","waiting").eq("updated_at",found.updated_at).select("*").maybeSingle();
-          if(error)throw error;if(!data)throw new Error("Another player joined at the same time. Refresh and join again.");ludoRoom=data;
-        }else ludoRoom=found;
+          players=players.concat([{
+            id:profile.id,name:profile.name||("Player "+(players.length+1)),
+            colorIndex:ludoColorForSeat(players.length,found.max_players)
+          }]);
+          const game=ludoMakeGame(players),full=players.length===found.max_players;
+          const {data,error}=await supabaseClient.from("ludo_rooms").update({
+            players,board_state:game,status:full?"playing":"waiting",turn_id:found.host_id,
+            updated_at:new Date().toISOString()
+          }).eq("code",code).eq("status","waiting").eq("updated_at",found.updated_at).select("*").maybeSingle();
+          if(error)throw error;
+          if(!data)throw new Error("Another player joined at the same time. Refresh and join again.");
+          ludoRoom=data;
+        }else{
+          ludoRoom=found;
+        }
         ludoMode="online";ludoGame=ludoEnsureState(ludoRoom.board_state,ludoRoom.players);
-        document.getElementById("ludo-join-code").value=code;ludoStartView();startLudoRoomSync(code);
+        document.getElementById("ludo-join-code").value=code;
+        ludoStartView();startLudoRoomSync(code);
       }catch(err){showToast(err.message||"Could not join Ludo room.");}
+    }
+    function ludoShowReaction(item){
+      const feed=document.getElementById("ludo-reaction-feed");
+      if(!feed||!item?.emoji)return;
+      const empty=feed.querySelector(".text-zinc-600");if(empty)empty.remove();
+      const row=document.createElement("div");
+      row.className="ludo-reaction-item flex items-center gap-2 rounded-lg bg-black/30 border border-amber-300/10 px-2 py-2";
+      const emoji=document.createElement("span");emoji.className="text-2xl";emoji.textContent=item.emoji;
+      const name=document.createElement("span");name.className="text-[10px] font-bold text-zinc-200 truncate";
+      name.textContent=(item.name||"Player")+" reacted";
+      row.append(emoji,name);feed.append(row);
+      while(feed.children.length>6)feed.firstElementChild.remove();
+      setTimeout(()=>row.remove(),7000);
+    }
+    async function ludoSendReaction(emoji){
+      if(!ludoRoom||!ludoChannel||ludoRoom.status==="closed")return;
+      const allowed=["😂","🔥","👏","❤️","😎","😮","😭","👑"];
+      if(!allowed.includes(emoji))return;
+      const now=Date.now();if(now-ludoReactionAt<450)return;ludoReactionAt=now;
+      const item={emoji,name:(profile.name||"Player").slice(0,32),user_id:profile.id};
+      try{
+        const status=await ludoChannel.send({type:"broadcast",event:"ludo_reaction",payload:item});
+        if(status!=="ok")throw new Error("Reaction delivery timed out.");
+        ludoShowReaction(item);
+      }catch(err){showToast(err.message||"Reaction could not be sent.");}
     }
     function startLudoRoomSync(code){
       if(ludoChannel&&supabaseClient){supabaseClient.removeChannel(ludoChannel);ludoChannel=null;}
       ludoChannel=supabaseClient.channel("rga-ludo-"+code)
-        .on("postgres_changes",{event:"UPDATE",schema:"public",table:"ludo_rooms",filter:"code=eq."+code},payload=>{if(payload.new)applyLudoRoom(payload.new);})
+        .on("postgres_changes",{event:"UPDATE",schema:"public",table:"ludo_rooms",filter:"code=eq."+code},payload=>{
+          if(payload.new)applyLudoRoom(payload.new);
+        })
+        .on("broadcast",{event:"ludo_reaction"},({payload})=>ludoShowReaction(payload))
         .subscribe(async status=>{
           if(status!=="SUBSCRIBED")return;
           const {data,error}=await supabaseClient.from("ludo_rooms").select("*").eq("code",code).maybeSingle();
@@ -4579,20 +4775,25 @@
         });
     }
     function applyLudoRoom(row){
-      if(!row||!ludoRoom||row.code!==ludoRoom.code)return;ludoRoom=row;
+      if(!row||!ludoRoom||row.code!==ludoRoom.code)return;
+      ludoRoom=row;
       if(row.status==="closed"){showToast("This Ludo room was closed.");ludoBackToLobby();return;}
-      ludoGame=ludoEnsureState(row.board_state,row.players);ludoBusy=false;ludoRender();
+      ludoGame=ludoEnsureState(row.board_state,row.players);
+      ludoBusy=false;ludoRender();
     }
     function ludoStopChannel(){
-      if(ludoChannel&&supabaseClient){supabaseClient.removeChannel(ludoChannel).catch(()=>{});}
+      if(ludoChannel&&supabaseClient)supabaseClient.removeChannel(ludoChannel).catch(()=>{});
       ludoChannel=null;
     }
     async function leaveLudo(){
-      clearTimeout(ludoBotTimer);const room=ludoRoom,online=ludoMode==="online";
-      if(online&&room&&supabaseClient){
-        try{await supabaseClient.from("ludo_rooms").update({status:"closed",turn_id:null,updated_at:new Date().toISOString()}).eq("code",room.code);}
-        catch(err){console.warn("Could not close Ludo room:",err);}
-        ludoStopChannel();
+      const room=ludoRoom;
+      if(room&&supabaseClient){
+        try{
+          const {error}=await supabaseClient.from("ludo_rooms")
+            .update({status:"closed",turn_id:null,updated_at:new Date().toISOString()})
+            .eq("code",room.code);
+          if(error)console.warn("Could not close Ludo room:",error);
+        }catch(err){console.warn("Could not close Ludo room:",err);}
       }
       ludoBackToLobby();
     }
