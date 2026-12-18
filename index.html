@@ -944,7 +944,7 @@
             </div>
             <button type="button" onclick="clearCurrentDmChat()" class="vip-pill rounded-lg px-2.5 py-1.5 text-[9px] font-bold text-amber-100 shrink-0">Clear This Chat</button>
           </div>
-          <div id="dm-storage-note" class="text-[9px] text-zinc-500 mt-1">Your media uploads • 30 MB per account</div>
+          <div id="dm-storage-note" class="text-[9px] text-zinc-500 mt-1">Your media uploads • shared with recipients • 30 MB per account</div>
         </div>
         <div id="dm-messages" class="flex-1 min-h-0 overflow-y-auto space-y-3 py-3 px-1 rounded-xl" aria-live="polite"><div class="text-center text-xs text-zinc-500 py-6">Your private messages will appear here.</div></div>
         
@@ -6181,7 +6181,7 @@
           : "Your uploaded media • " + Math.max(0, 30 - used / 1048576).toFixed(1) + " MB available";
         if (pct >= 100 && !refreshDmStorageUsage.warned) {
           refreshDmStorageUsage.warned = true;
-          showToast("Your 30 MB private chat storage is full. Clear all chats to send more media.");
+          showToast("Your 30 MB media storage is full. Clearing chat view keeps shared files safe and does not free their storage.");
         } else if (pct < 100) refreshDmStorageUsage.warned = false;
         return used;
       } catch (err) {
@@ -6514,8 +6514,8 @@
       if (file) {
         const used = await refreshDmStorageUsage();
         if (used + file.size > DM_STORAGE_LIMIT_BYTES) {
-          showToast("30 MB chat storage full. Clear All chats to free space before uploading more media.");
-          throw new Error("Your 30 MB private chat storage is full. Use Clear All to free space.");
+          showToast("30 MB media storage is full. Clearing a chat will not delete shared files or free this storage.");
+          throw new Error("Your 30 MB media storage is full. Clearing chats keeps shared files available to recipients; contact the admin before removing attachments.");
         }
         if (file.size > 20 * 1024 * 1024) throw new Error("Each file must be 20 MB or smaller.");
         const mime = (file.type || "application/octet-stream").split(";")[0].toLowerCase();
@@ -6587,7 +6587,7 @@
       } catch (err) {
         status.textContent = err.message || "Upload failed.";
         if (String(err.message || "").includes("PRIVATE_CHAT_STORAGE_FULL") || String(err.message || "").includes("30 MB")) {
-          showToast("30 MB storage full. Use Clear All to free space.");
+          showToast("30 MB media storage is full. Shared files are being preserved for recipients.");
         }
       }
       finally { dmSending = false; }
