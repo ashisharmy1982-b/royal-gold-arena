@@ -373,20 +373,20 @@
     }
     .ludo-seat-dice-pip.on {opacity:1}
     .ludo-seat-roll-label {font-size:8px;font-weight:900;color:#e8d7ac;text-align:center;white-space:nowrap}
-    @media (min-width:680px) and (orientation:landscape), (min-width:900px) {
+    @media (min-width:420px) and (orientation:landscape), (min-width:900px) {
       .ludo-stage-layout {
-        grid-template-columns:minmax(105px,1fr) minmax(0,min(58vw,600px)) minmax(105px,1fr);
+        grid-template-columns:minmax(76px,1fr) minmax(0,min(58vw,600px)) minmax(76px,1fr);
         grid-template-rows:minmax(0,1fr) minmax(0,1fr);
         grid-template-areas:"seat1 board seat2" "seat0 board seat3";
-        gap:10px;
+        gap:8px;
       }
       .ludo-board-stage {width:min(58vw,76vh,600px)}
-      .ludo-seat-card {padding:8px 7px;gap:7px;flex-direction:column;min-height:112px}
-      .ludo-seat-avatar {width:40px;height:40px;flex-basis:40px;font-size:23px}
-      .ludo-seat-meta {width:100%;text-align:center;align-items:center}
-      .ludo-seat-name {max-width:100%;font-size:11px}
-      .ludo-seat-dice {width:42px;height:42px;flex-basis:42px}
-      .ludo-seat-roll-label {font-size:8px}
+      .ludo-seat-card {padding:5px 4px;gap:4px;flex-direction:row;min-height:64px}
+      .ludo-seat-avatar {width:31px;height:31px;flex-basis:31px;font-size:18px}
+      .ludo-seat-meta {width:auto;text-align:left;align-items:flex-start}
+      .ludo-seat-name {max-width:100%;font-size:10px}
+      .ludo-seat-dice {width:36px;height:36px;flex-basis:36px}
+      .ludo-seat-roll-label {font-size:7px}
     }
     @media (max-width:380px) {
       .ludo-seat-card {padding:5px;gap:4px;min-height:52px}
