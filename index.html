@@ -2080,6 +2080,7 @@
       const { data, error } = await supabaseClient.from("rga_public_chat_messages").select("id,display_name,body,sender_id,created_at").order("created_at", { ascending: true }).limit(100);
       if (error) { if (status) status.textContent = "Connection error"; showToast("Public chat load nahi hua: " + error.message); return; }
       renderPublicChatMessages(data || []);
+      clearChatUpdatePending("public-chat-update-btn","↻ UPDATE CHAT");
       if (status) status.textContent = "● LIVE";
       if (!publicChatChannel) {
         publicChatChannel = supabaseClient.channel("rga-public-doubt-chat")
@@ -2099,7 +2100,9 @@
     }
     async function loadPublicChatMessagesFast() {
       const { data, error } = await supabaseClient.from("rga_public_chat_messages").select("id,display_name,body,sender_id,created_at").order("created_at", { ascending: true }).limit(100);
-      if (!error) renderPublicChatMessages(data || []);
+      if (error) return false;
+      renderPublicChatMessages(data || []);
+      return true;
     }
     async function sendPublicChatMessage(event) {
       event?.preventDefault();
@@ -2125,7 +2128,8 @@
       if(!button||!supabaseClient)return;
       button.disabled=true;button.textContent="↻ UPDATING…";
       try {
-        await loadPublicChatMessagesFast();
+        const refreshed=await loadPublicChatMessagesFast();
+        if(!refreshed)throw new Error("Public chat update failed. Check your connection.");
         button.classList.remove("dm-update-pending");
         button.textContent="✓ CHAT UPDATED";
       } catch(err) {
@@ -5792,7 +5796,7 @@
           .on("postgres_changes",{event:"*",schema:"public",table:"private_group_members",filter:"group_id=eq."+groupId},()=>loadDmGroup(groupId).then(g=>{
             document.getElementById("dm-group-meta").textContent=g.members.length+" members • "+(g.role==="admin"?"Admin":"Member");
           }).catch(()=>closeDmGroupThread()))
-          .subscribe(status=>{if(status==="SUBSCRIBED")markChatUpdatePending("dm-group-manual-update-btn","↻ UPDATE CHAT");});
+          .subscribe();
         await loadDmGroupMessages();
       } catch(err) {
         showToast(err.message || "Could not open group.");
@@ -5841,7 +5845,8 @@
           bubble.append(meta);stack.append(bubble);wrap.append(stack);area.append(wrap);
         }
         area.scrollTop=area.scrollHeight;
-      } catch(err) {area.textContent=err.message||"Could not load group messages.";}
+        return true;
+      } catch(err) {area.textContent=err.message||"Could not load group messages.";return false;}
     }
 
     async function sendDmGroupMessage(event) {
@@ -5884,7 +5889,8 @@
       if(!button||!dmActiveGroup||!supabaseClient)return;
       button.disabled=true;button.textContent="↻ UPDATING CHAT…";
       try {
-        await loadDmGroupMessages();
+        const refreshed=await loadDmGroupMessages();
+        if(!refreshed)throw new Error("Could not load group messages. Check your connection and try again.");
         await loadDmGroups();
         clearChatUpdatePending("dm-group-manual-update-btn","✓ CHAT UPDATED");
         showToast("Group chat updated.");
@@ -6860,7 +6866,7 @@
           empty.textContent = "👋 Say hello! This chat is private between you and this player.";
           area.append(empty);
           await refreshDmStorageUsage();
-          return;
+          return true;
         }
         for (const m of messages) {
           const mine = m.sender_id === profile.id;
@@ -7015,8 +7021,10 @@
         }
         area.scrollTop = area.scrollHeight;
         await refreshDmStorageUsage();
+        return true;
       } catch (err) {
         area.textContent = err.message || "Could not load messages.";
+        return false;
       }
     }
 
@@ -7025,8 +7033,8 @@
       if(!button||!dmSelectedUser||!supabaseClient)return;
       button.disabled=true;button.textContent="↻ UPDATING CHAT…";
       try {
-        await loadDmMessages();
-        await refreshDmStorageUsage();
+        const refreshed=await loadDmMessages();
+        if(!refreshed)throw new Error("Could not load messages. Check your connection and try again.");
         if(currentTab==="chat")void loadDmInbox();
         clearChatUpdatePending("dm-manual-update-btn","✓ CHAT UPDATED");
         showToast("Private chat updated.");
