@@ -916,7 +916,7 @@
           <button type="button" id="dm-theme-center-btn" onclick="handleDmThemeTap()" onpointerdown="startDmThemeHold()" onpointerup="cancelDmThemeHold()" onpointerleave="cancelDmThemeHold()" onpointercancel="cancelDmThemeHold()" class="vip-pill w-9 h-9 rounded-full text-lg flex items-center justify-center shrink-0 mx-2" title="Tap to change theme • Hold for themes">🎨</button>
           <div class="flex items-center gap-1.5 shrink-0">
             
-            <button type="button" class="dm-clear-all-btn vip-pill w-8 h-8 rounded-full text-sm flex items-center justify-center border border-rose-400/25 text-rose-200" onclick="clearAllDmChats()" title="Clear all chats" aria-label="Clear all chats">🗑️</button>
+            <button type="button" class="dm-clear-all-btn vip-pill w-8 h-8 rounded-full text-sm flex items-center justify-center border border-rose-400/25 text-rose-200" onclick="clearCurrentDmChat()" title="Clear this chat" aria-label="Clear this chat">🗑️</button>
             
             <button type="button" id="dm-audio-call-button" onclick="startPrivateCall('audio')" class="vip-pill w-9 h-9 rounded-full text-lg flex items-center justify-center" title="Voice call">📞</button>
             <button type="button" id="dm-video-call-button" onclick="startPrivateCall('video')" class="vip-pill w-9 h-9 rounded-full text-lg flex items-center justify-center" title="Video call">📹</button>
@@ -942,7 +942,7 @@
               <div class="flex items-center justify-between text-[9px] text-amber-200"><span>♛ PERSONAL CHAT VAULT</span><span id="dm-storage-label">0.0 / 30 MB</span></div>
               <div class="h-1.5 rounded-full bg-zinc-900 overflow-hidden mt-1.5"><div id="dm-storage-bar" class="h-full w-0 rounded-full bg-gradient-to-r from-amber-200 via-amber-400 to-amber-700 transition-all"></div></div>
             </div>
-            <button type="button" onclick="clearAllDmChats()" class="vip-pill rounded-lg px-2.5 py-1.5 text-[9px] font-bold text-amber-100 shrink-0">Clear All</button>
+            <button type="button" onclick="clearCurrentDmChat()" class="vip-pill rounded-lg px-2.5 py-1.5 text-[9px] font-bold text-amber-100 shrink-0">Clear This Chat</button>
           </div>
           <div id="dm-storage-note" class="text-[9px] text-zinc-500 mt-1">Your media uploads • 30 MB per account</div>
         </div>
@@ -4947,6 +4947,7 @@
     let dmChannel = null;
     let dmInboxChannel = null;
     let dmInboxRequest = 0;
+    let dmMessageLoadRequest = 0;
     let dmTypingTimeout = null;
     let dmPeerIsOnline = false;
     let dmPeerBlocked = false;
@@ -6176,7 +6177,7 @@
         bar.classList.toggle("from-rose-300", pct >= 85);
         bar.classList.toggle("to-rose-700", pct >= 85);
         if (note) note.textContent = pct >= 100
-          ? "Storage full • Clear all chats to upload more media."
+          ? "Storage full • Media uploads are shared with recipients; clearing your chat view does not delete their copies."
           : "Your uploaded media • " + Math.max(0, 30 - used / 1048576).toFixed(1) + " MB available";
         if (pct >= 100 && !refreshDmStorageUsage.warned) {
           refreshDmStorageUsage.warned = true;
@@ -6190,57 +6191,35 @@
       }
     }
 
-    async function clearAllDmChats() {
+    async function clearCurrentDmChat() {
       if (!ensureOnlineAllowed()) return;
+      const otherId = dmSelectedUser?.id;
+      if (!otherId) {
+        showToast("Pehle jis contact ki chat clear karni hai, uski chat kholo.");
+        return;
+      }
+      const contactName = dmSelectedUser?.name || "this contact";
       const confirmed = window.confirm(
-        "Clear all chats from your account?\n\nYour old chat history will be hidden on this account. Media files uploaded by you will be permanently removed to free your 30 MB storage. Other users will keep text messages, but your cleared media attachments will no longer be available to them."
+        "Clear only your chat with " + contactName + "?\n\nThis hides the conversation only from your account. The other person will keep seeing their messages. Shared photos, videos and files will NOT be deleted."
       );
       if (!confirmed) return;
       const button = document.querySelector("#dm-thread-panel .dm-clear-all-btn");
-      if (button) { button.disabled = true; button.textContent = "Clearing…"; }
+      if (button) { button.disabled = true; button.textContent = "…"; }
       try {
         let start = 0;
         const pageSize = 500;
         const allMessageIds = [];
+        const pairFilter = "and(sender_id.eq." + profile.id + ",receiver_id.eq." + otherId + "),and(sender_id.eq." + otherId + ",receiver_id.eq." + profile.id + ")";
         while (true) {
           const { data, error } = await supabaseClient.from("private_messages")
             .select("id")
-            .or("sender_id.eq." + profile.id + ",receiver_id.eq." + profile.id)
+            .or(pairFilter)
             .order("id", { ascending: true })
             .range(start, start + pageSize - 1);
           if (error) throw error;
           allMessageIds.push(...(data || []).map(row => row.id));
           if (!data || data.length < pageSize) break;
           start += pageSize;
-        }
-
-        let attachmentStart = 0;
-        const outgoingAttachments = [];
-        while (true) {
-          const { data, error } = await supabaseClient.from("private_messages")
-            .select("id,attachment_path")
-            .eq("sender_id", profile.id)
-            .not("attachment_path", "is", null)
-            .range(attachmentStart, attachmentStart + pageSize - 1);
-          if (error) throw error;
-          outgoingAttachments.push(...(data || []));
-          if (!data || data.length < pageSize) break;
-          attachmentStart += pageSize;
-        }
-
-        const paths = outgoingAttachments.map(row => row.attachment_path).filter(Boolean);
-        for (let i = 0; i < paths.length; i += 100) {
-          const { error } = await supabaseClient.storage.from("rga-private-chat").remove(paths.slice(i, i + 100));
-          if (error) throw error;
-        }
-
-        const attachmentIds = outgoingAttachments.map(row => row.id);
-        for (let i = 0; i < attachmentIds.length; i += 200) {
-          const { error } = await supabaseClient.from("private_messages")
-            .update({ attachment_path: null, attachment_name: null, attachment_mime: null, attachment_size: 0 })
-            .eq("sender_id", profile.id)
-            .in("id", attachmentIds.slice(i, i + 200));
-          if (error) throw error;
         }
 
         const hiddenRows = allMessageIds.map(id => ({ message_id: id, user_id: profile.id }));
@@ -6250,17 +6229,18 @@
           if (error) throw error;
         }
 
-        const { error: reactionError } = await supabaseClient.from("private_message_reactions")
-          .delete().eq("user_id", profile.id);
-        if (reactionError) throw reactionError;
+        for (let i = 0; i < allMessageIds.length; i += 200) {
+          const { error } = await supabaseClient.from("private_message_reactions")
+            .delete().eq("user_id", profile.id).in("message_id", allMessageIds.slice(i, i + 200));
+          if (error) throw error;
+        }
 
         cancelDmReply();
-        dmConversations = [];
-        await refreshDmStorageUsage();
-        await closePrivateChat();
-        showToast("All chats cleared from your account. 30 MB vault space is ready.");
+        await loadDmMessages();
+        if (currentTab === "chat") await loadDmInbox();
+        showToast("This chat is cleared only from your account. The other person’s chat is safe.");
       } catch (err) {
-        showToast(err.message || "Could not clear all chats.");
+        showToast(err.message || "This chat could not be cleared.");
       } finally {
         if (button) { button.disabled = false; button.textContent = "🗑️"; }
       }
@@ -6271,19 +6251,22 @@
       const area = document.getElementById("dm-messages");
       if (!area) return;
       const otherId = dmSelectedUser.id;
+      const requestId = ++dmMessageLoadRequest;
       const filter = "and(sender_id.eq." + profile.id + ",receiver_id.eq." + otherId + "),and(sender_id.eq." + otherId + ",receiver_id.eq." + profile.id + ")";
       try {
         const { data, error } = await supabaseClient.from("private_messages")
           .select("id,sender_id,receiver_id,body,message_type,attachment_path,attachment_name,attachment_mime,attachment_size,reply_to_id,created_at")
           .or(filter)
-          .order("created_at", { ascending: true })
+          .order("created_at", { ascending: false })
           .limit(100);
         if (error) throw error;
-        const rawMessages = data || [];
+        if (requestId !== dmMessageLoadRequest || dmSelectedUser?.id !== otherId) return;
+        const rawMessages = (data || []).slice().reverse();
         const hiddenResult = rawMessages.length
           ? await supabaseClient.from("private_message_hidden").select("message_id").eq("user_id", profile.id).in("message_id", rawMessages.map(m => m.id))
           : { data: [], error: null };
         if (hiddenResult.error) throw hiddenResult.error;
+        if (requestId !== dmMessageLoadRequest || dmSelectedUser?.id !== otherId) return;
         const hiddenIds = new Set((hiddenResult.data || []).map(row => String(row.message_id)));
         const messages = rawMessages.filter(m => !hiddenIds.has(String(m.id)));
         const ids = messages.map((m) => m.id);
@@ -6292,6 +6275,7 @@
           const { data: peerReads, error: peerReadError } = await supabaseClient.from("private_message_reads")
             .select("message_id").eq("reader_id", dmSelectedUser.id).in("message_id", ids);
           if (peerReadError) throw peerReadError;
+          if (requestId !== dmMessageLoadRequest || dmSelectedUser?.id !== otherId) return;
           peerReadIds = new Set((peerReads || []).map(row => String(row.message_id)));
           const incomingUnread = messages
             .filter(m => m.receiver_id === profile.id)
@@ -6309,6 +6293,7 @@
             .select("id,body,message_type,attachment_name")
             .in("id", replyIds);
           if (parentError) throw parentError;
+          if (requestId !== dmMessageLoadRequest || dmSelectedUser?.id !== otherId) return;
           (parentRows || []).forEach(row => replyParents.set(String(row.id), row));
         }
         let reactions = [];
@@ -6317,6 +6302,7 @@
             .select("message_id,user_id,emoji").in("message_id", ids);
           if (!reactionResult.error) reactions = reactionResult.data || [];
         }
+        if (requestId !== dmMessageLoadRequest || dmSelectedUser?.id !== otherId) return;
         area.replaceChildren();
         if (!messages.length) {
           const empty = document.createElement("div");
@@ -6373,6 +6359,7 @@
           }
           if (m.attachment_path) {
             const signed = await supabaseClient.storage.from("rga-private-chat").createSignedUrl(m.attachment_path, 3600);
+            if (requestId !== dmMessageLoadRequest || dmSelectedUser?.id !== otherId) return;
             const url = signed.data?.signedUrl;
             if (url) {
               if ((m.attachment_mime || "").startsWith("image/")) {
