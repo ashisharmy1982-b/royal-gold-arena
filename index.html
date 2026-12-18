@@ -4592,25 +4592,26 @@
     async function ludoRollDiceForSeat(colorIndex) {
       if (!ludoRoom || !ludoGame) return showToast("Ludo room is not connected.");
       if (ludoBusy) return;
+      // Always read the newest room row before evaluating the tap.
+      try {
+        const {data,error}=await supabaseClient.from("ludo_rooms").select("*").eq("code",ludoRoom.code).maybeSingle();
+        if (error) throw error;
+        if (!data) throw new Error("Ludo room not found.");
+        applyLudoRoom(data);
+      } catch (err) {
+        return showToast(err.message || "Could not sync the Ludo turn.");
+      }
       if (ludoRoom.status === "waiting") return showToast("Waiting for all players to join.");
       if (ludoRoom.status !== "playing") return showToast("This Ludo match has finished.");
       const playerIndex = ludoGame.players.findIndex(player => player.colorIndex === colorIndex);
       const player = ludoGame.players[playerIndex];
       if (!player) return showToast("This seat is empty.");
       if (player.id !== profile.id) return showToast("You can roll only your own dice.");
-      if (playerIndex !== ludoGame.turnIndex) return showToast("It is " + (ludoCurrentPlayer()?.name || "another player's") + " turn.");
-      if (ludoGame.dice !== null) return showToast("Choose a highlighted token first.");
-      // Refresh only the room turn metadata when the local screen may be behind.
-      if (ludoRoom.turn_id !== profile.id) {
-        try {
-          const {data,error}=await supabaseClient.from("ludo_rooms").select("*").eq("code",ludoRoom.code).maybeSingle();
-          if (error) throw error;
-          if (data) applyLudoRoom(data);
-        } catch (err) {
-          return showToast(err.message || "Could not sync the Ludo turn.");
-        }
+      if (playerIndex !== ludoGame.turnIndex || ludoRoom.turn_id !== profile.id) {
+        return showToast("It is " + (ludoCurrentPlayer()?.name || "another player's") + " turn.");
       }
-      if (!ludoCanAct()) return showToast("Turn is syncing. Please tap your dice again.");
+      if (ludoGame.dice !== null) return showToast("Choose a highlighted token first.");
+      if (!ludoCanAct()) return showToast("Dice is syncing. Please tap again.");
       await ludoRollDice();
     }
     function ludoStartView(){
@@ -4975,7 +4976,8 @@
       const playerIndex=ludoGame.players.findIndex(p=>p.colorIndex===colorIndex);
       const player=playerIndex>=0?ludoGame.players[playerIndex]:null;
       const isTurn=!!player&&playerIndex===ludoGame.turnIndex&&!ludoGame.winner;
-      const canRoll=isTurn&&player.id===profile.id&&!ludoBusy&&ludoRoom.status==="playing"&&ludoGame.dice===null;
+      const canTapDice=!!player&&player.id===profile.id&&!ludoBusy&&!ludoGame.winner&&ludoRoom.status==="playing"&&ludoGame.dice===null;
+      const canRoll=canTapDice&&isTurn&&ludoRoom.turn_id===profile.id;
       const color=LUDO_COLORS[colorIndex];
       seat.className="ludo-seat-card "+(["ludo-seat-bl","ludo-seat-tl","ludo-seat-tr","ludo-seat-br"][colorIndex])+(isTurn?" ludo-seat-active":"");
       seat.style.borderColor=isTurn?color.light:color.fill+"88";
@@ -5003,8 +5005,8 @@
 
       const currentRoll=player&&Array.isArray(ludoGame.lastRolls)?ludoGame.lastRolls[playerIndex]:null;
       const die=document.createElement("button");
-      die.type="button";die.className="ludo-seat-dice"+(canRoll?" ludo-dice-clickable":"");
-      die.disabled=!player||!isTurn||ludoBusy||ludoGame.winner||ludoRoom.status!=="playing"||ludoGame.dice!==null;
+      die.type="button";die.className="ludo-seat-dice"+(canTapDice?" ludo-dice-clickable":"");
+      die.disabled=!canTapDice;
       die.setAttribute("aria-label",player?(canRoll?"Roll your dice":(currentRoll?"Last roll "+currentRoll:"Waiting for your turn")):"Empty seat");
       die.style.borderColor=canRoll?color.light:"rgba(255,255,255,.45)";
       const onPips=ludoRenderDieFace(currentRoll);
