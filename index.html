@@ -467,6 +467,15 @@
     .rga-updates-new {flex:0 0 auto;font-size:8px;font-weight:900;letter-spacing:.08em;color:#052e24;background:linear-gradient(90deg,#86efac,#d9f99d);padding:4px 6px;border-radius:99px}
     .rga-updates-modal-card {background:linear-gradient(145deg,#171a20,#080c13 74%);border:1px solid rgba(76,205,174,.34);box-shadow:0 24px 70px rgba(0,0,0,.75),inset 0 1px rgba(255,255,255,.08)}
     .rga-updates-modal-icon {width:43px;height:43px;display:grid;place-items:center;border-radius:13px;font-size:27px;font-weight:900;color:white;background:linear-gradient(140deg,#0f9f76,#176bb9 72%,#263d83);border:1px solid rgba(210,247,255,.38)}
+
+    .dm-composer-input {
+      min-height:42px;max-height:112px;height:42px;
+      resize:none;overflow-y:auto;line-height:1.45;
+      white-space:pre-wrap;overflow-wrap:anywhere;
+      scrollbar-width:thin;scrollbar-color:rgba(245,200,76,.25) transparent;
+    }
+    .dm-composer-input::-webkit-scrollbar{width:3px}
+    .dm-composer-input::-webkit-scrollbar-thumb{background:rgba(245,200,76,.25);border-radius:99px}
 </style>
 </head>
 <body class="flex flex-col h-full w-full">
@@ -1177,13 +1186,12 @@
         </div>
         <div id="dm-upload-status" class="hidden text-[10px] text-amber-200 px-1" aria-live="polite"></div>
         <form onsubmit="sendPrivateMessage(event)" class="flex items-center gap-1.5 border-t border-amber-300/20 pt-2 shrink-0">
-          <button type="button" onclick="toggleDmPanel('emoji')" class="vip-pill w-9 h-10 rounded-xl text-lg shrink-0" title="Emoji">😊</button>
           <button type="button" onclick="toggleDmPanel('sticker')" class="vip-pill w-9 h-10 rounded-xl text-lg shrink-0" title="Stickers">🧸</button>
           <button type="button" onclick="document.getElementById('dm-camera-input').click()" class="gold-btn w-9 h-10 rounded-xl text-lg shrink-0" title="Take photo">📷</button>
           <input id="dm-camera-input" type="file" accept="image/*" capture="environment" class="hidden" onchange="handleDmAttachment(event)" />
           <button type="button" onclick="document.getElementById('dm-file-input').click()" class="vip-pill w-9 h-10 rounded-xl text-lg shrink-0" title="Photo / Video / File">＋</button>
           <input id="dm-file-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,application/pdf" class="hidden" onchange="handleDmAttachment(event)" />
-          <input id="dm-message-input" type="text" maxlength="2000" autocomplete="off" oninput="handleDmTyping()" placeholder="Message securely..." class="flex-1 min-w-0 bg-black/55 border border-amber-400/35 rounded-xl px-3 py-2.5 text-xs text-white outline-none focus:border-amber-300" />
+          <textarea id="dm-message-input" rows="1" maxlength="2000" autocomplete="off" oninput="handleDmComposerInput(event)" onkeydown="handleDmComposerKeydown(event)" placeholder="Type your message..." class="dm-composer-input flex-1 min-w-0 bg-black/55 border border-amber-400/35 rounded-xl px-3 py-2.5 text-xs text-white outline-none focus:border-amber-300"></textarea>
           <button type="button" id="dm-voice-btn" onclick="toggleDmRecording()" class="vip-pill w-9 h-10 rounded-xl text-lg shrink-0" title="Voice note">🎙️</button>
           <button type="submit" class="gold-btn px-3 py-2.5 rounded-xl text-xs font-bold shrink-0">Send</button>
         </form>
@@ -4581,6 +4589,30 @@
       return !!(ludoGame&&ludoRoom&&ludoRoom.status==="playing"&&!ludoBusy&&!ludoGame.winner&&
         ludoGame.dice!==null&&ludoRoom.turn_id===profile.id&&ludoCurrentPlayer()?.id===profile.id);
     }
+    async function ludoRollDiceForSeat(colorIndex) {
+      if (!ludoRoom || !ludoGame) return showToast("Ludo room is not connected.");
+      if (ludoBusy) return;
+      if (ludoRoom.status === "waiting") return showToast("Waiting for all players to join.");
+      if (ludoRoom.status !== "playing") return showToast("This Ludo match has finished.");
+      const playerIndex = ludoGame.players.findIndex(player => player.colorIndex === colorIndex);
+      const player = ludoGame.players[playerIndex];
+      if (!player) return showToast("This seat is empty.");
+      if (player.id !== profile.id) return showToast("You can roll only your own dice.");
+      if (playerIndex !== ludoGame.turnIndex) return showToast("It is " + (ludoCurrentPlayer()?.name || "another player's") + " turn.");
+      if (ludoGame.dice !== null) return showToast("Choose a highlighted token first.");
+      // Refresh only the room turn metadata when the local screen may be behind.
+      if (ludoRoom.turn_id !== profile.id) {
+        try {
+          const {data,error}=await supabaseClient.from("ludo_rooms").select("*").eq("code",ludoRoom.code).maybeSingle();
+          if (error) throw error;
+          if (data) applyLudoRoom(data);
+        } catch (err) {
+          return showToast(err.message || "Could not sync the Ludo turn.");
+        }
+      }
+      if (!ludoCanAct()) return showToast("Turn is syncing. Please tap your dice again.");
+      await ludoRollDice();
+    }
     function ludoStartView(){
       document.getElementById("ludo-lobby")?.classList.add("hidden");
       document.getElementById("ludo-game")?.classList.remove("hidden");
@@ -4943,7 +4975,7 @@
       const playerIndex=ludoGame.players.findIndex(p=>p.colorIndex===colorIndex);
       const player=playerIndex>=0?ludoGame.players[playerIndex]:null;
       const isTurn=!!player&&playerIndex===ludoGame.turnIndex&&!ludoGame.winner;
-      const canRoll=isTurn&&ludoCanAct();
+      const canRoll=isTurn&&player.id===profile.id&&!ludoBusy&&ludoRoom.status==="playing"&&ludoGame.dice===null;
       const color=LUDO_COLORS[colorIndex];
       seat.className="ludo-seat-card "+(["ludo-seat-bl","ludo-seat-tl","ludo-seat-tr","ludo-seat-br"][colorIndex])+(isTurn?" ludo-seat-active":"");
       seat.style.borderColor=isTurn?color.light:color.fill+"88";
@@ -4972,8 +5004,8 @@
       const currentRoll=player&&Array.isArray(ludoGame.lastRolls)?ludoGame.lastRolls[playerIndex]:null;
       const die=document.createElement("button");
       die.type="button";die.className="ludo-seat-dice"+(canRoll?" ludo-dice-clickable":"");
-      die.disabled=!canRoll;
-      die.setAttribute("aria-label",player?(canRoll?"Roll your dice":(currentRoll?"Last roll "+currentRoll:"Dice not rolled yet")):"Empty seat");
+      die.disabled=!player||!isTurn||ludoBusy||ludoGame.winner||ludoRoom.status!=="playing"||ludoGame.dice!==null;
+      die.setAttribute("aria-label",player?(canRoll?"Roll your dice":(currentRoll?"Last roll "+currentRoll:"Waiting for your turn")):"Empty seat");
       die.style.borderColor=canRoll?color.light:"rgba(255,255,255,.45)";
       const onPips=ludoRenderDieFace(currentRoll);
       for(let pos=0;pos<9;pos++){
@@ -4982,7 +5014,7 @@
         die.append(pip);
       }
       if(!currentRoll)die.style.opacity=player?".75":".5";
-      die.addEventListener("click",()=>{if(canRoll)ludoRollDice();});
+      die.addEventListener("click",()=>{void ludoRollDiceForSeat(colorIndex);});
 
       const diceLabel=document.createElement("div");
       diceLabel.className="ludo-seat-roll-label";
@@ -6081,6 +6113,9 @@
           notifyRathodPrivateMessage(payload.new);
           if (currentTab === "chat") loadDmInbox();
         })
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "private_message_reads", filter: "reader_id=eq." + profile.id }, () => {
+          if (currentTab === "chat") loadDmInbox();
+        })
         .on("postgres_changes", { event: "INSERT", schema: "public", table: "private_messages", filter: "sender_id=eq." + profile.id }, () => {
           if (currentTab === "chat") loadDmInbox();
         })
@@ -6158,6 +6193,28 @@
         const hiddenIds = await getDmHiddenMessageIds();
         if (requestId !== dmInboxRequest) return;
 
+        const incomingMessages = (messages || []).filter(message =>
+          message.receiver_id === profile.id && !hiddenIds.has(String(message.id))
+        );
+        const incomingIds = incomingMessages.map(message => message.id);
+        let readMessageIds = new Set();
+        if (incomingIds.length) {
+          const { data: readRows, error: readError } = await supabaseClient
+            .from("private_message_reads")
+            .select("message_id")
+            .eq("reader_id", profile.id)
+            .in("message_id", incomingIds);
+          if (readError) throw readError;
+          if (requestId !== dmInboxRequest) return;
+          readMessageIds = new Set((readRows || []).map(row => String(row.message_id)));
+        }
+        const unreadByPerson = new Map();
+        incomingMessages.forEach(message => {
+          if (!readMessageIds.has(String(message.id))) {
+            unreadByPerson.set(message.sender_id, (unreadByPerson.get(message.sender_id) || 0) + 1);
+          }
+        });
+
         const latestByPerson = new Map();
         (messages || []).filter(message => !hiddenIds.has(String(message.id))).forEach((message) => {
           const otherId = message.sender_id === profile.id ? message.receiver_id : message.sender_id;
@@ -6185,7 +6242,12 @@
         const pinnedIds = new Set((preferences || []).filter(p => p.is_pinned).map(p => p.peer_id));
         dmConversations = contactIds
           .filter((id) => peopleById.has(id))
-          .map((id) => ({ ...peopleById.get(id), lastMessage: latestByPerson.get(id), isPinned: pinnedIds.has(id) }))
+          .map((id) => ({
+            ...peopleById.get(id),
+            lastMessage: latestByPerson.get(id),
+            unreadCount: unreadByPerson.get(id) || 0,
+            isPinned: pinnedIds.has(id)
+          }))
           .sort((a, b) => Number(b.isPinned) - Number(a.isPinned) || new Date(b.lastMessage?.created_at || 0) - new Date(a.lastMessage?.created_at || 0));
         dmUsers = dmConversations.slice();
         renderDmInbox(dmConversations);
@@ -6244,9 +6306,20 @@
         time.textContent = formatDmListTime(user.lastMessage?.created_at);
         firstLine.append(name, time);
         const secondLine = document.createElement("span");
-        secondLine.className = "block text-[10px] text-zinc-400 mt-1 truncate";
+        secondLine.className = "flex items-center justify-between gap-2 mt-1 min-w-0";
+        const preview = document.createElement("span");
+        preview.className = "block min-w-0 flex-1 text-[10px] text-zinc-400 truncate";
         const mine = user.lastMessage?.sender_id === profile.id;
-        secondLine.textContent = (mine ? "You: " : "") + getDmPreview(user.lastMessage);
+        preview.textContent = (mine ? "You: " : "") + getDmPreview(user.lastMessage);
+        secondLine.append(preview);
+        const unread = Math.max(0, Number(user.unreadCount) || 0);
+        if (unread > 0) {
+          const badge = document.createElement("span");
+          badge.className = "inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-emerald-500 text-white text-[10px] font-black leading-none shadow-sm shadow-emerald-950/40 shrink-0";
+          badge.textContent = unread > 99 ? "99+" : String(unread);
+          badge.setAttribute("aria-label", unread + " unread messages");
+          secondLine.append(badge);
+        }
         info.append(firstLine, secondLine);
         open.append(avatar, info);
         open.addEventListener("click", () => openPrivateChat(user.id));
@@ -6472,6 +6545,23 @@
           payload: { user_id: profile.id, typing: !!typing }
         });
       } catch (_) {}
+    }
+
+    function resizeDmComposer(input) {
+      if (!input) return;
+      input.style.height = "auto";
+      input.style.height = Math.min(112, Math.max(42, input.scrollHeight)) + "px";
+    }
+
+    function handleDmComposerInput(event) {
+      resizeDmComposer(event?.target || document.getElementById("dm-message-input"));
+      handleDmTyping();
+    }
+
+    function handleDmComposerKeydown(event) {
+      if (event.key !== "Enter" || event.shiftKey || event.isComposing) return;
+      event.preventDefault();
+      sendPrivateMessage(event);
     }
 
     function handleDmTyping() {
@@ -7106,9 +7196,11 @@
       try {
         await insertPrivateMessage(body, "text");
         input.value = "";
+        resizeDmComposer(input);
+        input.focus();
         cancelDmReply();
-        document.getElementById("dm-emoji-panel").classList.add("hidden");
-        document.getElementById("dm-sticker-panel").classList.add("hidden");
+        document.getElementById("dm-emoji-panel")?.classList.add("hidden");
+        document.getElementById("dm-sticker-panel")?.classList.add("hidden");
       } catch (err) { showToast(err.message || "Message could not be sent."); }
       finally { dmSending = false; }
     }
