@@ -6178,7 +6178,7 @@
         bar.classList.toggle("to-rose-700", pct >= 85);
         if (note) note.textContent = pct >= 100
           ? "Storage full • Media uploads are shared with recipients; clearing your chat view does not delete their copies."
-          : "Your uploaded media • " + Math.max(0, 30 - used / 1048576).toFixed(1) + " MB available";
+          : "Your sent media • shared with recipients • " + Math.max(0, 30 - used / 1048576).toFixed(1) + " MB available";
         if (pct >= 100 && !refreshDmStorageUsage.warned) {
           refreshDmStorageUsage.warned = true;
           showToast("Your 30 MB media storage is full. Clearing chat view keeps shared files safe and does not free their storage.");
