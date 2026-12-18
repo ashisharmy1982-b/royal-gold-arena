@@ -864,8 +864,8 @@
 
         <div id="ludo-game-status" class="text-center text-[10px] sm:text-xs font-bold text-amber-200 min-h-5 px-2" aria-live="polite">Waiting for players…</div>
         <div id="ludo-result" class="hidden vip-pill rounded-xl p-3 text-center text-sm font-bold text-amber-200 max-w-[760px] mx-auto"></div>
-        <button id="ludo-again-button" onclick="ludoBackToLobby()" class="hidden gold-btn w-full max-w-[760px] mx-auto py-3 rounded-xl text-xs font-extrabold">↻ BACK TO ONLINE ROOMS</button>
-        <p class="text-center text-[9px] text-zinc-500">Tap the centre dice to roll • Then tap a highlighted token • Six, capture or reaching home gives another turn.</p>
+        <button id="ludo-again-button" onclick="ludoTryAgain()" class="hidden gold-btn w-full max-w-[760px] mx-auto py-3 rounded-xl text-xs font-extrabold">↻ TRY AGAIN</button>
+        <p class="text-center text-[9px] text-zinc-500">Tap your own home dice to roll • Then tap a highlighted token • Six, capture or reaching home gives another turn.</p>
       </div>
     </section>
 
@@ -4435,6 +4435,102 @@
       ctx.arcTo(x+w,y+h,x,y+h,radius);ctx.arcTo(x,y+h,x,y,radius);
       ctx.arcTo(x,y,x+w,y,radius);ctx.closePath();
     }
+    function ludoDrawPawn(ctx,x,y,color,selected,stackIndex){
+      ctx.save();
+      if(selected){
+        ctx.shadowColor="rgba(255,225,137,.95)";ctx.shadowBlur=13;
+        ctx.beginPath();ctx.arc(x,y-2,18,0,Math.PI*2);
+        ctx.strokeStyle="#fff4c4";ctx.lineWidth=2.7;ctx.stroke();
+        ctx.shadowBlur=0;
+      }
+
+      // Soft floor shadow and a small gold foot ring.
+      ctx.beginPath();ctx.ellipse(x+1,y+9,10.8,3.7,0,0,Math.PI*2);
+      ctx.fillStyle="rgba(24,15,7,.40)";ctx.fill();
+      ctx.beginPath();ctx.ellipse(x,y+8,10.2,3.2,0,0,Math.PI*2);
+      const base=ctx.createLinearGradient(x-10,y+5,x+10,y+11);
+      base.addColorStop(0,color.light);base.addColorStop(.42,color.fill);base.addColorStop(1,color.dark);
+      ctx.fillStyle=base;ctx.fill();
+      ctx.strokeStyle=color.dark;ctx.lineWidth=1.2;ctx.stroke();
+
+      // Classic pawn body: narrow neck and flared weighted base.
+      const body=ctx.createLinearGradient(x-10,y-5,x+10,y+9);
+      body.addColorStop(0,"#fff4d7");body.addColorStop(.16,color.light);
+      body.addColorStop(.5,color.fill);body.addColorStop(.86,color.dark);body.addColorStop(1,"#39200d");
+      ctx.beginPath();
+      ctx.moveTo(x-4.6,y-7);
+      ctx.bezierCurveTo(x-4.2,y-3,x-8.7,y+1,x-10,y+6);
+      ctx.quadraticCurveTo(x-10.5,y+9,x,y+10);
+      ctx.quadraticCurveTo(x+10.5,y+9,x+10,y+6);
+      ctx.bezierCurveTo(x+8.7,y+1,x+4.2,y-3,x+4.6,y-7);
+      ctx.closePath();
+      ctx.fillStyle=body;ctx.fill();
+      ctx.strokeStyle=color.dark;ctx.lineWidth=1.15;ctx.stroke();
+
+      // Raised shoulder highlight and glossy side reflection.
+      ctx.beginPath();
+      ctx.moveTo(x-5.2,y-3);
+      ctx.quadraticCurveTo(x-9,y+2,x-7.2,y+6);
+      ctx.strokeStyle="rgba(255,255,255,.58)";ctx.lineWidth=1.7;ctx.lineCap="round";ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x+5,y-1);
+      ctx.quadraticCurveTo(x+9,y+4,x+6.8,y+7);
+      ctx.strokeStyle="rgba(20,10,4,.34)";ctx.lineWidth=1.8;ctx.stroke();
+
+      // Round crowned head.
+      const head=ctx.createRadialGradient(x-3.2,y-15,1,x,y-12,8.8);
+      head.addColorStop(0,"#fffef1");head.addColorStop(.18,color.light);
+      head.addColorStop(.54,color.fill);head.addColorStop(1,color.dark);
+      ctx.beginPath();ctx.arc(x,y-12.2,7.3,0,Math.PI*2);
+      ctx.fillStyle=head;ctx.fill();
+      ctx.strokeStyle=color.dark;ctx.lineWidth=1.15;ctx.stroke();
+      ctx.beginPath();ctx.ellipse(x-2.3,y-15.1,2.1,1.3,-.55,0,Math.PI*2);
+      ctx.fillStyle="rgba(255,255,255,.8)";ctx.fill();
+      ctx.restore();
+    }
+
+    function ludoDrawHomeDice(ctx,colorIndex,x,y,player,isTurn){
+      const value=isTurn?(ludoGame?.dice||0):0;
+      const canRoll=isTurn&&ludoCanAct();
+      const disabled=!isTurn;
+      ctx.save();
+      ctx.shadowColor=canRoll?"rgba(255,222,129,.92)":"rgba(0,0,0,.38)";
+      ctx.shadowBlur=canRoll?15:5;ctx.shadowOffsetY=2;
+      const frame=ctx.createLinearGradient(x-22,y-22,x+22,y+22);
+      if(canRoll){
+        frame.addColorStop(0,"#fff6ca");frame.addColorStop(.35,"#d6a849");frame.addColorStop(.72,"#805316");frame.addColorStop(1,"#f8df9d");
+      }else{
+        frame.addColorStop(0,"#d6c69d");frame.addColorStop(.45,"#8b7650");frame.addColorStop(1,"#45341e");
+      }
+      ctx.fillStyle=frame;ludoRoundedRect(ctx,x-21,y-21,42,42,8);ctx.fill();
+      ctx.restore();
+
+      const face=ctx.createLinearGradient(x-16,y-17,x+16,y+17);
+      face.addColorStop(0,disabled?"#e8e1d4":"#fffef5");
+      face.addColorStop(1,disabled?"#b9ae99":"#e5d6b7");
+      ctx.fillStyle=face;ludoRoundedRect(ctx,x-17,y-17,34,34,6);ctx.fill();
+      ctx.strokeStyle=canRoll?"#fff3bc":"rgba(74,52,23,.55)";ctx.lineWidth=1;ctx.stroke();
+
+      const pip=value||1;
+      const points={
+        1:[[x,y]],2:[[x-7,y-7],[x+7,y+7]],
+        3:[[x-7,y-7],[x,y],[x+7,y+7]],
+        4:[[x-7,y-7],[x+7,y-7],[x-7,y+7],[x+7,y+7]],
+        5:[[x-7,y-7],[x+7,y-7],[x,y],[x-7,y+7],[x+7,y+7]],
+        6:[[x-7,y-8],[x+7,y-8],[x-7,y],[x+7,y],[x-7,y+8],[x+7,y+8]]
+      };
+      ctx.fillStyle=disabled?"#665d4c":"#352312";
+      (points[pip]||points[1]).forEach(([px,py])=>{
+        ctx.beginPath();ctx.arc(px,py,2.35,0,Math.PI*2);ctx.fill();
+      });
+      if(isTurn){
+        ctx.beginPath();ctx.arc(x,y,25,0,Math.PI*2);
+        ctx.strokeStyle=canRoll?"rgba(255,230,153,.96)":"rgba(255,255,255,.48)";
+        ctx.lineWidth=canRoll?2.3:1.1;ctx.stroke();
+      }
+      ctx.restore();
+    }
+
     function ludoDrawBoard(){
       const canvas=document.getElementById("ludo-canvas");if(!canvas)return;
       const ctx=canvas.getContext("2d");if(!ctx)return;
@@ -4547,55 +4643,21 @@
               x+=Math.cos(angle)*8;y+=Math.sin(angle)*8;
             }
             const color=LUDO_COLORS[player.colorIndex],selected=pi===ludoGame.turnIndex&&legal.has(ti);
-            if(selected){
-              ctx.save();ctx.shadowColor="#fff0ad";ctx.shadowBlur=12;
-              ctx.beginPath();ctx.arc(x,y,19,0,Math.PI*2);ctx.strokeStyle="#fff7c7";ctx.lineWidth=3.5;ctx.stroke();ctx.restore();
-            }
-            ctx.save();ctx.shadowColor="rgba(0,0,0,.55)";ctx.shadowBlur=6;ctx.shadowOffsetY=3;
-            const grad=ctx.createRadialGradient(x-5,y-6,2,x,y,14);
-            grad.addColorStop(0,"#fffdf0");grad.addColorStop(.18,color.light);grad.addColorStop(.65,color.fill);grad.addColorStop(1,color.dark);
-            ctx.beginPath();ctx.arc(x,y,13,0,Math.PI*2);ctx.fillStyle=grad;ctx.fill();
-            ctx.strokeStyle=selected?"#fff7c7":"#24180d";ctx.lineWidth=selected?2.5:1.5;ctx.stroke();
-            ctx.restore();
-            ctx.beginPath();ctx.arc(x-3,y-4,3.2,0,Math.PI*2);ctx.fillStyle="rgba(255,255,255,.8)";ctx.fill();
+            ludoDrawPawn(ctx,x,y,color,selected,stackIndex);
           }
         });
       }
 
-      // The shared online dice is drawn directly on the board for every player.
-      ctx.save();
-      ctx.shadowColor="rgba(0,0,0,.72)";ctx.shadowBlur=13;ctx.shadowOffsetY=5;
-      const diceFrame=ctx.createLinearGradient(270,270,330,330);
-      diceFrame.addColorStop(0,"#fff1b3");diceFrame.addColorStop(.35,"#a87523");diceFrame.addColorStop(.72,"#4b2e0e");diceFrame.addColorStop(1,"#e8c76f");
-      ctx.fillStyle=diceFrame;ludoRoundedRect(ctx,267,267,66,66,13);ctx.fill();
-      ctx.restore();
-      const face=ctx.createLinearGradient(273,273,327,327);
-      face.addColorStop(0,"#fffef4");face.addColorStop(1,"#e2d2b0");
-      ctx.fillStyle=face;ludoRoundedRect(ctx,273,273,54,54,10);ctx.fill();
-      ctx.strokeStyle="rgba(99,65,19,.85)";ctx.lineWidth=1.5;ctx.stroke();
-
-      const die=ludoGame?.dice??0;
-      const pipLayouts={
-        0:[[300,300]],
-        1:[[300,300]],
-        2:[[287,287],[313,313]],
-        3:[[287,287],[300,300],[313,313]],
-        4:[[287,287],[313,287],[287,313],[313,313]],
-        5:[[287,287],[313,287],[300,300],[287,313],[313,313]],
-        6:[[287,285],[313,285],[287,300],[313,300],[287,315],[313,315]]
-      };
-      (pipLayouts[die]||pipLayouts[0]).forEach(([x,y])=>{
-        ctx.beginPath();ctx.arc(x,y,4.2,0,Math.PI*2);
-        ctx.fillStyle="#3c2a16";ctx.fill();
+      // Each player's own die sits in the centre of their home yard.
+      const dicePositions=[[140,140],[460,140],[460,460],[140,460]];
+      LUDO_COLORS.forEach((color,ci)=>{
+        const player=ludoGame?.players?.find(p=>p.colorIndex===ci)||null;
+        const playerIndex=player?ludoGame.players.findIndex(p=>p.id===player.id):-1;
+        const isTurn=!!player&&playerIndex===ludoGame.turnIndex&&
+          !ludoGame.winner&&ludoRoom?.status==="playing";
+        const [dx,dy]=dicePositions[ci];
+        ludoDrawHomeDice(ctx,ci,dx,dy,player,isTurn);
       });
-      const canRoll=ludoCanAct(),waiting=ludoRoom?.status==="waiting";
-      ctx.font="900 10px Arial,sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
-      ctx.fillStyle=canRoll?"#fff1b3":"#6c5738";
-      ctx.fillText(waiting?"WAIT":(die?"MOVE":(canRoll?"TAP TO ROLL":"WAIT")),300,346);
-      if(canRoll){
-        ctx.beginPath();ctx.arc(300,300,42,0,Math.PI*2);
-        ctx.strokeStyle="rgba(255,221,128,.8)";ctx.lineWidth=2;ctx.stroke();
-      }
     }    function ludoBindCanvas(){
       if(ludoCanvasBound)return;
       const canvas=document.getElementById("ludo-canvas");if(!canvas)return;
@@ -4604,9 +4666,11 @@
         if(!ludoGame||!ludoRoom)return;
         const rect=canvas.getBoundingClientRect();
         const x=(event.clientX-rect.left)*600/rect.width,y=(event.clientY-rect.top)*600/rect.height;
-        if(Math.hypot(x-300,y-300)<44){
-          if(ludoCanAct())ludoRollDice();
-          else if(ludoRoom.status==="waiting")showToast("Waiting for all players to join.");
+        const dicePositions=[[140,140],[460,140],[460,460],[140,460]];
+        const tappedDie=dicePositions.findIndex(([dx,dy])=>Math.hypot(x-dx,y-dy)<27);
+        if(tappedDie>=0){
+          const playerIndex=ludoGame.players.findIndex(p=>p.colorIndex===tappedDie);
+          if(playerIndex===ludoGame.turnIndex&&ludoCanAct())ludoRollDice();
           return;
         }
         if(ludoGame.dice===null||!ludoGame.legalMoves?.length||!ludoCanChooseToken())return;
@@ -4615,7 +4679,7 @@
           const cell=ludoTokenCell(pi,ti),d=Math.hypot(x-cell[0]*40,y-cell[1]*40);
           if(d<dist){dist=d;best=ti;}
         });
-        if(best>=0&&dist<28)ludoMoveToken(best);else showToast("Tap one of your highlighted tokens.");
+        if(best>=0&&dist<29)ludoMoveToken(best);else showToast("Tap one of your highlighted tokens.");
       });
     }
     function ludoLegalMoves(pi,die){
@@ -4715,9 +4779,43 @@
         if(ludoGame.winner){result.textContent=ludoGame.message;result.classList.remove("hidden");}
         else result.classList.add("hidden");
       }
-      if(again)again.classList.toggle("hidden",!ludoGame.winner);
+      if(again){
+        again.classList.toggle("hidden",!ludoGame.winner);
+        again.disabled=!ludoGame.winner||ludoBusy;
+        again.textContent=ludoBusy?"STARTING…":"↻ TRY AGAIN";
+      }
       ludoDrawBoard();
-    }    async function loadLudoRooms(){
+    }    async function ludoTryAgain(){
+      if(!ludoRoom||!ludoGame?.winner||ludoRoom.status!=="finished"||ludoBusy)return;
+      if(!ludoRoom.players?.some(p=>p.id===profile.id)){
+        showToast("Only a player in this room can start a rematch.");return;
+      }
+      const currentRoom=ludoRoom;
+      const players=(currentRoom.players||[]).map(p=>({
+        id:p.id,name:p.name||"Player",colorIndex:p.colorIndex
+      }));
+      const fresh=ludoMakeGame(players);
+      fresh.message=(players[0]?.name||"Player")+" starts the rematch — roll your home dice.";
+      const firstTurn=currentRoom.host_id||players[0]?.id;
+      ludoBusy=true;ludoRender();
+      try{
+        const {data,error}=await supabaseClient.from("ludo_rooms").update({
+          board_state:fresh,status:"playing",turn_id:firstTurn,updated_at:new Date().toISOString()
+        }).eq("code",currentRoom.code).eq("status","finished").select("*").maybeSingle();
+        if(error)throw error;
+        if(!data)throw new Error("Another player already restarted the match. Syncing the new game.");
+        ludoRoom=data;ludoGame=ludoEnsureState(data.board_state,data.players);
+        showToast("New Ludo match started in the same room!");
+      }catch(err){
+        try{
+          const {data}=await supabaseClient.from("ludo_rooms").select("*").eq("code",currentRoom.code).maybeSingle();
+          if(data){ludoRoom=data;ludoGame=ludoEnsureState(data.board_state,data.players);}
+        }catch(_){}
+        showToast(err.message||"Could not restart this match.");
+      }finally{ludoBusy=false;ludoRender();}
+    }
+
+    async function loadLudoRooms(){
       const box=document.getElementById("ludo-room-list");if(!box)return;
       if(!cloudReady||!supabaseClient){box.textContent="Online rooms require an active cloud connection.";return;}
       box.textContent="Loading open Ludo rooms…";
