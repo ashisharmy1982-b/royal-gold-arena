@@ -1155,8 +1155,7 @@
           </div>
         </div>
         <div id="dm-blocked-note" class="hidden shrink-0 rounded-xl border border-rose-400/30 bg-rose-950/30 px-3 py-2 text-[10px] text-rose-200" role="status">This contact is blocked. Private messages and calls are disabled.</div>
-        <div id="dm-ai-session-indicator" class="hidden shrink-0 rounded-xl border border-emerald-400/30 bg-emerald-950/25 px-3 py-2 text-[10px] text-emerald-100" role="status">🤖 Rathod AI is available in this chat • Reply to an AI bubble to continue. Type /ai stop to pause. Recent text messages may be sent to the configured AI provider.</div>
-        <div class="shrink-0 text-[9px] text-zinc-500 px-1">Need help? Start with <span class="text-emerald-300 font-bold">//@AI</span>. Reply to an AI bubble to continue. AI sees recent text only—not photos or files.</div>
+
         <div id="dm-theme-panel" class="hidden shrink-0 rounded-xl border border-amber-400/25 bg-black/35 p-2.5">
           <div class="text-[9px] font-extrabold tracking-widest text-amber-200 mb-2">PERSONAL CHAT THEME</div>
           <div class="grid grid-cols-4 sm:grid-cols-7 gap-2">
@@ -1212,8 +1211,7 @@
             <button type="button" onclick="closeDmGroupThread()" class="vip-pill px-2.5 py-2 rounded-lg text-[10px] font-bold text-amber-100">← Back</button>
           </div>
         </div>
-        <div id="dm-group-ai-session-indicator" class="hidden shrink-0 rounded-xl border border-emerald-400/30 bg-emerald-950/25 px-3 py-2 text-[10px] text-emerald-100" role="status">🤖 Rathod AI is available in this group • Reply to an AI bubble to continue. Type /ai stop to pause. Recent text messages may be sent to the configured AI provider.</div>
-        <div class="shrink-0 text-[9px] text-zinc-500 px-1">Need group help? Start with <span class="text-emerald-300 font-bold">//@AI</span>. Reply to an AI bubble to continue. AI sees recent text only—not photos or files.</div>
+
         <div id="dm-group-messages" class="flex-1 min-h-0 overflow-y-auto space-y-3 py-3 px-1 rounded-xl" aria-live="polite"><div class="text-center text-xs text-zinc-500 py-8">Group messages will appear here.</div></div>
         <div id="dm-group-reply-preview" class="hidden shrink-0 rounded-xl border-l-2 border-emerald-400 bg-emerald-400/10 px-3 py-2">
           <div class="flex items-center justify-between gap-2"><div class="min-w-0"><div class="text-[9px] font-bold text-emerald-300">REPLYING TO RATHOD AI</div><div id="dm-group-reply-text" class="text-[10px] text-zinc-200 truncate"></div></div><button type="button" onclick="cancelDmGroupReply()" class="text-zinc-400 px-2" title="Cancel AI reply">✕</button></div>
@@ -5892,6 +5890,16 @@
           .select("id,body,created_at,message_kind,provider").eq("conversation_key",aiConversationKey)
           .order("created_at",{ascending:true}).limit(100);
         if(aiError)throw aiError;
+        const {data:hiddenAiRows,error:hiddenAiError}=await supabaseClient.from("rga_ai_chat_message_hidden")
+          .select("ai_message_id").eq("user_id",profile.id);
+        if(hiddenAiError)throw hiddenAiError;
+        const hiddenAiIds=new Set((hiddenAiRows||[]).map(row=>String(row.ai_message_id)));
+        const visibleAiRows=(aiRows||[]).filter(row=>!hiddenAiIds.has(String(row.id)));
+        const {data:hiddenAiRows,error:hiddenAiError}=await supabaseClient.from("rga_ai_chat_message_hidden")
+          .select("ai_message_id").eq("user_id",profile.id);
+        if(hiddenAiError)throw hiddenAiError;
+        const hiddenAiIds=new Set((hiddenAiRows||[]).map(row=>String(row.ai_message_id)));
+        const visibleAiRows=(aiRows||[]).filter(row=>!hiddenAiIds.has(String(row.id)));
         const aiRowsById=new Map((aiRows||[]).map(row=>[String(row.id),row]));
         const missingGroupAiIds=[...new Set((messages||[]).map(m=>m.reply_to_ai_id).filter(Boolean).map(Number))]
           .filter(id=>!aiRowsById.has(String(id)));
@@ -5903,7 +5911,7 @@
         }
         const renderMessages=[
           ...(messages||[]).map(m=>({...m,isRathodAI:false})),
-          ...(aiRows||[]).map(m=>({...m,isRathodAI:true,message_type:"ai"}))
+          ...visibleAiRows.map(m=>({...m,isRathodAI:true,message_type:"ai"}))
         ].sort((a,b)=>new Date(a.created_at||0)-new Date(b.created_at||0));
         if((aiRows||[]).length&&aiRows[aiRows.length-1].message_kind==="notice")setRathodAIActive("group",false);
         const ids=[...new Set((messages||[]).map(m=>m.sender_id))];
@@ -5924,7 +5932,7 @@
           if(message.reply_to_ai_id){
             const aiParent=aiRowsById.get(String(message.reply_to_ai_id));
             const quote=document.createElement("div");quote.className="border-l-2 border-emerald-300/70 bg-black/25 rounded-r-lg px-2 py-1 mb-2";
-            const quoteLabel=document.createElement("div");quoteLabel.className="text-[9px] font-bold text-emerald-300";quoteLabel.textContent="↩ REPLIED TO RATHOD AI";
+            const quoteLabel=document.createElement("div");quoteLabel.className="text-[9px] font-bold text-emerald-300";quoteLabel.textContent="↩ SAKHI KO REPLY";
             const quoteBody=document.createElement("div");quoteBody.className="text-[10px] text-zinc-300 truncate";quoteBody.textContent=aiParent?.body||"Rathod AI reply";
             quote.append(quoteLabel,quoteBody);bubble.append(quote);
           }
@@ -6901,7 +6909,7 @@
       }
       const contactName = dmSelectedUser?.name || "this contact";
       const confirmed = window.confirm(
-        "Clear only your chat with " + contactName + "?\n\nThis hides the conversation only from your account. The other person will keep seeing their messages. Shared photos, videos and files will NOT be deleted."
+        "Clear only your chat with " + contactName + "?\n\nThis hides the conversation and Sakhi AI messages only from your account. The other person will keep seeing their chat. Shared photos, videos and files will NOT be deleted."
       );
       if (!confirmed) return;
       const button = document.querySelector("#dm-thread-panel .dm-clear-all-btn");
@@ -6923,6 +6931,17 @@
           start += pageSize;
         }
 
+        const aiConversationKey=rgaChatAIConversationKey("private",otherId);
+        const {data:aiRowsToHide,error:aiHideReadError}=await supabaseClient.from("rga_ai_chat_messages")
+          .select("id").eq("conversation_key",aiConversationKey);
+        if(aiHideReadError)throw aiHideReadError;
+        const hiddenAiRows=(aiRowsToHide||[]).map(row=>({ai_message_id:row.id,user_id:profile.id}));
+        for(let i=0;i<hiddenAiRows.length;i+=500){
+          const {error}=await supabaseClient.from("rga_ai_chat_message_hidden")
+            .upsert(hiddenAiRows.slice(i,i+500),{onConflict:"ai_message_id,user_id",ignoreDuplicates:true});
+          if(error)throw error;
+        }
+
         const hiddenRows = allMessageIds.map(id => ({ message_id: id, user_id: profile.id }));
         for (let i = 0; i < hiddenRows.length; i += 500) {
           const { error } = await supabaseClient.from("private_message_hidden")
@@ -6939,7 +6958,7 @@
         cancelDmReply();
         await loadDmMessages();
         if (currentTab === "chat") await loadDmInbox();
-        showToast("This chat is cleared only from your account. The other person’s chat is safe.");
+        showToast("Chat aur Sakhi ke messages sirf aapke account se clear hue hain. Doosre person ki chat safe hai.");
       } catch (err) {
         showToast(err.message || "This chat could not be cleared.");
       } finally {
@@ -6955,7 +6974,7 @@
       dmGroupReplyTarget=message;
       const preview=document.getElementById("dm-group-reply-preview");
       const label=document.getElementById("dm-group-reply-text");
-      if(label)label.textContent="RATHOD AI: "+String(message?.body||"AI reply").slice(0,110);
+      if(label)label.textContent="SAKHI: "+String(message?.body||"AI reply").slice(0,110);
       preview?.classList.remove("hidden");
       document.getElementById("dm-group-message-input")?.focus();
     }
@@ -7014,10 +7033,10 @@
       const wrap=document.createElement("div");wrap.className="flex items-end gap-2 justify-start";
       const avatar=document.createElement("span");
       avatar.className="w-7 h-7 rounded-full border border-emerald-300/40 bg-emerald-950/70 flex items-center justify-center text-base shrink-0";
-      avatar.textContent="🤖";
+      avatar.textContent="💗";
       const stack=document.createElement("div");stack.className="max-w-[90%] min-w-[90px]";
       const label=document.createElement("div");label.className="text-[9px] font-black tracking-widest text-emerald-300 mb-1 px-2";
-      label.textContent=kind==="notice"?"RATHOD AI • STATUS":("RATHOD AI"+(provider?" • "+String(provider).toUpperCase():""));
+      label.textContent=kind==="notice"?"SAKHI • STATUS":"SAKHI";
       const bubble=document.createElement("div");
       bubble.className="rounded-2xl rounded-bl-md border border-emerald-400/25 bg-gradient-to-br from-emerald-950/80 to-slate-900 px-3 py-2.5 shadow";
       const textNode=document.createElement("div");textNode.className="text-xs text-zinc-100 whitespace-pre-wrap break-words";textNode.textContent=body||"";
@@ -7029,7 +7048,7 @@
       if(kind!=="notice"&&messageId&&aiModeActive){
         const reply=document.createElement("button");reply.type="button";
         reply.className="text-[10px] font-bold text-emerald-200 border border-emerald-300/25 rounded-lg px-2 py-1 hover:bg-emerald-400/10";
-        reply.textContent="↩ Reply to AI";
+        reply.textContent="↩ Sakhi ko reply";
         reply.addEventListener("click",()=>{
           if(scope==="group")setDmGroupReply({id:Number(messageId),body:body||"",message_type:"ai",isRathodAI:true});
           else setDmReply({id:Number(messageId),body:body||"",message_type:"ai",isRathodAI:true});
@@ -7115,7 +7134,7 @@
         if (requestId !== dmMessageLoadRequest || dmSelectedUser?.id !== otherId) return;
         const renderMessages=[
           ...messages.map(m=>({...m,isRathodAI:false})),
-          ...(aiRows||[]).map(m=>({...m,isRathodAI:true,message_type:"ai"}))
+          ...visibleAiRows.map(m=>({...m,isRathodAI:true,message_type:"ai"}))
         ].sort((a,b)=>new Date(a.created_at||0)-new Date(b.created_at||0));
         if((aiRows||[]).length&&aiRows[aiRows.length-1].message_kind==="notice")setRathodAIActive("private",false);
         area.replaceChildren();
@@ -7153,7 +7172,7 @@
             quote.className = "border-l-2 border-amber-300/70 bg-black/25 rounded-r-lg px-2 py-1 mb-2";
             const quoteLabel = document.createElement("div");
             quoteLabel.className = "text-[9px] font-bold text-amber-300";
-            quoteLabel.textContent = isAIQuote ? "↩ REPLIED TO RATHOD AI" : "↩ REPLIED MESSAGE";
+            quoteLabel.textContent = isAIQuote ? "↩ SAKHI KO REPLY" : "↩ REPLIED MESSAGE";
             const quoteBody = document.createElement("div");
             quoteBody.className = "text-[10px] text-zinc-300 truncate";
             quoteBody.textContent = parent ? (parent.body || parent.attachment_name || (parent.message_type === "sticker" ? "Sticker" : "Media message")) : "Original message";
