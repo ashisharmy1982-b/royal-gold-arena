@@ -6609,6 +6609,8 @@
       if (!user) { showToast("Contact profile not found. Refresh contacts."); return; }
       if (activeWatchRoom) await closeWatchPartyRoom(false);
       dmSelectedUser = user;
+      rgaPrivateAiActive=false;
+      setRathodAIActive("private",false);
       dmPeerBlocked = false;
       dmPeerBlockMine = false;
       const typingIndicator = document.getElementById("dm-typing-indicator");
@@ -6652,6 +6654,12 @@
         .on("postgres_changes", { event: "*", schema: "public", table: "private_message_reactions" }, () => {
           void loadDmMessages();
         })
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "rga_ai_chat_messages", filter: "conversation_key=eq." + rgaChatAIConversationKey("private",user.id) }, () => {
+          void loadDmMessages();
+        })
+        .on("postgres_changes", { event: "*", schema: "public", table: "rga_chat_ai_sessions", filter: "conversation_key=eq." + rgaChatAIConversationKey("private",user.id) }, () => {
+          void refreshRathodAIState("private",user.id);
+        })
         .on("postgres_changes", { event: "*", schema: "public", table: "watch_party_rooms" }, (payload) => {
           const r = payload.new || payload.old || {};
           if ((r.owner_id === profile.id && r.friend_id === user.id) ||
@@ -6684,6 +6692,7 @@
             if (!document.getElementById("watch-party-panel")?.classList.contains("hidden")) loadWatchPartyRooms();
           }
         });
+      await refreshRathodAIState("private",user.id);
       await loadDmMessages();
       await refreshDmStorageUsage();
       loadDmInbox();
@@ -7009,9 +7018,19 @@
             .select("message_id,user_id,emoji").in("message_id", ids);
           if (!reactionResult.error) reactions = reactionResult.data || [];
         }
+        const aiConversationKey=rgaChatAIConversationKey("private",otherId);
+        const {data:aiRows,error:aiError}=await supabaseClient.from("rga_ai_chat_messages")
+          .select("id,body,created_at,message_kind").eq("conversation_key",aiConversationKey)
+          .order("created_at",{ascending:true}).limit(100);
+        if(aiError)throw aiError;
         if (requestId !== dmMessageLoadRequest || dmSelectedUser?.id !== otherId) return;
+        const renderMessages=[
+          ...messages.map(m=>({...m,isRathodAI:false})),
+          ...(aiRows||[]).map(m=>({...m,isRathodAI:true,message_type:"ai"}))
+        ].sort((a,b)=>new Date(a.created_at||0)-new Date(b.created_at||0));
+        if((aiRows||[]).length&&aiRows[aiRows.length-1].message_kind==="notice")setRathodAIActive("private",false);
         area.replaceChildren();
-        if (!messages.length) {
+        if (!renderMessages.length) {
           const empty = document.createElement("div");
           empty.className = "text-center text-xs text-zinc-500 py-8";
           empty.textContent = "👋 Say hello! This chat is private between you and this player.";
@@ -7019,7 +7038,11 @@
           await refreshDmStorageUsage();
           return true;
         }
-        for (const m of messages) {
+        for (const m of renderMessages) {
+          if(m.isRathodAI){
+            area.append(makeRathodAIBubble(m.body,m.created_at,m.message_kind||"reply"));
+            continue;
+          }
           const mine = m.sender_id === profile.id;
           const wrap = document.createElement("div");
           wrap.className = "flex items-end gap-2 " + (mine ? "justify-end" : "justify-start");
@@ -7243,13 +7266,14 @@
         row.attachment_size = file.size;
         row.message_type = mime.startsWith("image/") ? "image" : (mime.startsWith("video/") ? "video" : (mime.startsWith("audio/") ? "audio" : "file"));
       }
-      const { error } = await supabaseClient.from("private_messages").insert(row);
+      const { data:savedMessage, error } = await supabaseClient.from("private_messages").insert(row).select("id").single();
       if (error) {
         if (uploadedPath) await supabaseClient.storage.from("rga-private-chat").remove([uploadedPath]).catch(() => {});
         throw error;
       }
       cancelDmReply();
       if (file) void refreshDmStorageUsage();
+      return savedMessage;
     }
 
     async function sendPrivateMessage(event) {
@@ -7260,7 +7284,8 @@
       if (!body) return;
       dmSending = true;
       try {
-        await insertPrivateMessage(body, "text");
+        const savedMessage=await insertPrivateMessage(body, "text");
+        void requestRathodAI("private",dmSelectedUser.id,savedMessage?.id,body);
         input.value = "";
         resizeDmComposer(input);
         input.focus();
@@ -7799,6 +7824,7 @@
     }
 
     async function closePrivateChat() {
+      setRathodAIActive("private",false);
       if (dmTypingTimeout) { clearTimeout(dmTypingTimeout); dmTypingTimeout = null; }
       await sendDmTypingState(false);
       const typingIndicator = document.getElementById("dm-typing-indicator");
