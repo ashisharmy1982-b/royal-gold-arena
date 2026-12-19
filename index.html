@@ -1186,6 +1186,12 @@
           <div class="flex items-center justify-between gap-2"><div class="min-w-0"><div class="text-[9px] font-bold text-amber-300">REPLYING TO</div><div id="dm-reply-text" class="text-[10px] text-zinc-200 truncate"></div></div><button type="button" onclick="cancelDmReply()" class="text-zinc-400 px-2" title="Cancel reply">✕</button></div>
         </div>
         <div id="dm-upload-status" class="hidden text-[10px] text-amber-200 px-1" aria-live="polite"></div>
+        <div class="flex items-center justify-end gap-2 px-1 shrink-0">
+          <label for="dm-sakhi-language" class="text-[10px] text-amber-200/80">💗 Sakhi की भाषा</label>
+          <select id="dm-sakhi-language" onchange="setSakhiLanguagePreference(this.value)" class="bg-zinc-950 border border-amber-400/25 rounded-lg px-2 py-1 text-[10px] text-amber-100 outline-none">
+            <option value="auto">Auto</option><option value="hi">शुद्ध हिंदी</option><option value="hinglish">Hinglish</option>
+          </select>
+        </div>
         <form onsubmit="sendPrivateMessage(event)" class="flex items-center gap-1.5 border-t border-amber-300/20 pt-2 shrink-0">
           <button type="button" onclick="toggleDmPanel('sticker')" class="vip-pill w-9 h-10 rounded-xl text-lg shrink-0" title="Stickers">🧸</button>
           <button type="button" onclick="document.getElementById('dm-camera-input').click()" class="gold-btn w-9 h-10 rounded-xl text-lg shrink-0" title="Take photo">📷</button>
@@ -1217,6 +1223,12 @@
           <div class="flex items-center justify-between gap-2"><div class="min-w-0"><div class="text-[9px] font-bold text-emerald-300">REPLYING TO RATHOD AI</div><div id="dm-group-reply-text" class="text-[10px] text-zinc-200 truncate"></div></div><button type="button" onclick="cancelDmGroupReply()" class="text-zinc-400 px-2" title="Cancel AI reply">✕</button></div>
         </div>
         <div id="dm-group-upload-status" class="hidden text-[10px] text-amber-200 px-1" aria-live="polite"></div>
+        <div class="flex items-center justify-end gap-2 px-1 shrink-0">
+          <label for="dm-group-sakhi-language" class="text-[10px] text-amber-200/80">💗 Sakhi की भाषा</label>
+          <select id="dm-group-sakhi-language" onchange="setSakhiLanguagePreference(this.value)" class="bg-zinc-950 border border-amber-400/25 rounded-lg px-2 py-1 text-[10px] text-amber-100 outline-none">
+            <option value="auto">Auto</option><option value="hi">शुद्ध हिंदी</option><option value="hinglish">Hinglish</option>
+          </select>
+        </div>
         <form onsubmit="sendDmGroupMessage(event)" class="flex items-center gap-1.5 border-t border-amber-300/20 pt-2 shrink-0">
           <button type="button" onclick="document.getElementById('dm-group-camera-input').click()" class="gold-btn w-9 h-10 rounded-xl text-lg shrink-0" title="Take group photo">📷</button>
           <input id="dm-group-camera-input" type="file" accept="image/*" capture="environment" class="hidden" onchange="handleDmGroupImage(event)" />
@@ -5843,6 +5855,7 @@
         document.getElementById("dm-thread-panel").classList.add("hidden");
         document.getElementById("dm-group-thread-panel").classList.remove("hidden");
         const group = await loadDmGroup(groupId);
+        syncSakhiLanguageControls();
         document.getElementById("dm-group-name").textContent = group.name;
         document.getElementById("dm-group-meta").textContent = group.members.length + " members • " + (group.role === "admin" ? "Admin" : "Member");
         document.getElementById("dm-group-add-btn").classList.toggle("hidden",group.role !== "admin");
@@ -6657,6 +6670,7 @@
       if (!user) { showToast("Contact profile not found. Refresh contacts."); return; }
       if (activeWatchRoom) await closeWatchPartyRoom(false);
       dmSelectedUser = user;
+      syncSakhiLanguageControls();
       rgaPrivateAiActive=false;
       setRathodAIActive("private",false);
       dmPeerBlocked = false;
@@ -6978,6 +6992,29 @@
       document.getElementById("dm-group-reply-preview")?.classList.add("hidden");
     }
 
+    const SAKHI_LANGUAGE_STORAGE_PREFIX = "rga-sakhi-language:";
+    function getSakhiLanguagePreference() {
+      try {
+        const value=localStorage.getItem(SAKHI_LANGUAGE_STORAGE_PREFIX+String(profile?.id||""))||"auto";
+        return ["auto","hi","hinglish"].includes(value)?value:"auto";
+      } catch (_) { return "auto"; }
+    }
+    function syncSakhiLanguageControls() {
+      const value=getSakhiLanguagePreference();
+      ["dm-sakhi-language","dm-group-sakhi-language"].forEach(id=>{
+        const control=document.getElementById(id);
+        if(control)control.value=value;
+      });
+    }
+    function setSakhiLanguagePreference(value) {
+      const next=["auto","hi","hinglish"].includes(String(value))?String(value):"auto";
+      try { localStorage.setItem(SAKHI_LANGUAGE_STORAGE_PREFIX+String(profile?.id||""),next); }
+      catch (err) { console.warn("Could not save Sakhi language preference:",err); }
+      syncSakhiLanguageControls();
+      const label=next==="hi"?"शुद्ध हिंदी":next==="hinglish"?"Hinglish":"Auto";
+      showToast("Sakhi की जवाब देने की भाषा: "+label);
+    }
+
     function rgaChatAIConversationKey(scope,targetId) {
       if(scope==="group")return "group:"+String(targetId||"");
       const pair=[profile.id,String(targetId||"")].sort();
@@ -7008,7 +7045,7 @@
       const stopCommand=text==="//@ai stop"||text==="/@ai stop"||text==="@ai stop"||text==="/ai stop";
       const shouldCall=isRathodAIMention(body) || stopCommand || !!replyToAI;
       if(!shouldCall||!supabaseClient?.functions?.invoke||!messageId)return;
-      const args={scope,message_id:messageId};
+      const args={scope,message_id:messageId,language:getSakhiLanguagePreference()};
       if(scope==="group")args.group_id=targetId;else args.peer_id=targetId;
       try{
         const {data,error}=await supabaseClient.functions.invoke("rathod-chat-ai",{body:args});
