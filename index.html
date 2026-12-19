@@ -7001,6 +7001,8 @@
         if(error)throw error;
         if(data?.error)throw new Error(data.error);
         await refreshRathodAIState(scope,targetId);
+        if(scope==="group")await loadDmGroupMessages();
+        else await loadDmMessages();
       }catch(err){
         const message=String(err?.message||"");
         showToast(message.includes("AI_PROVIDER_KEYS_MISSING")
@@ -7023,7 +7025,8 @@
       const time=document.createElement("span");time.className="text-[9px] text-zinc-500";
       time.textContent=createdAt?new Date(createdAt).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}):"";
       meta.append(time);
-      if(kind!=="notice"&&messageId){
+      const aiModeActive=scope==="group"?rgaGroupAiActive:rgaPrivateAiActive;
+      if(kind!=="notice"&&messageId&&aiModeActive){
         const reply=document.createElement("button");reply.type="button";
         reply.className="text-[10px] font-bold text-emerald-200 border border-emerald-300/25 rounded-lg px-2 py-1 hover:bg-emerald-400/10";
         reply.textContent="↩ Reply to AI";
