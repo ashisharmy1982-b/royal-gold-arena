@@ -7020,12 +7020,12 @@
         if(error)throw error;
         if(data?.error)throw new Error(data.error);
         await refreshRathodAIState(scope,targetId);
-        if(scope==="group")await loadDmGroupMessages();
-        else await loadDmMessages();
+        // The Realtime INSERT subscription renders Sakhi's reply; avoid a second
+        // full thread redraw here so the reader's current scroll position stays put.
       }catch(err){
         const message=String(err?.message||"");
         showToast(message.includes("AI_PROVIDER_KEYS_MISSING")
-          ?"Rathod AI ke liye OpenAI, OpenRouter ya Gemini me se kam-se-kam ek API key Supabase Secrets me add karo."
+          ?"Sakhi ke liye Gemini ya OpenRouter API key Supabase Secrets me add karo."
           :(message||"Rathod AI could not reply right now."));
       }
     }
