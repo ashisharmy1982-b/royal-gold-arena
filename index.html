@@ -6945,12 +6945,13 @@
         return !!data?.is_active;
       }catch(err){console.warn("Rathod AI status check failed:",err);return false;}
     }
-    async function requestRathodAI(scope,targetId,messageId,body) {
+    function isRathodAIMention(text) {
+      return /(?:^|\\s)\\/\\/?@ai\\b/i.test(String(text||"").trim()) || /^\\/ai(?:\\s|$)/i.test(String(text||"").trim());
+    }
+    async function requestRathodAI(scope,targetId,messageId,body,replyToAI=false) {
       const text=String(body||"").trim();
-      const command=/(?:^|\s)@ai\b/i.test(text)||/^\/ai(?:\s|$)/i.test(text);
-      const active=scope==="group"?rgaGroupAiActive:rgaPrivateAiActive;
-      if(!command&&!active)return;
-      if(!supabaseClient?.functions?.invoke||!messageId)return;
+      const shouldCall=isRathodAIMention(text) || /^\\/\\/?@ai\\s+stop\\s*$/i.test(text) || /^\\/ai\\s+stop\\s*$/i.test(text) || !!replyToAI;
+      if(!shouldCall||!supabaseClient?.functions?.invoke||!messageId)return;
       const args={scope,message_id:messageId};
       if(scope==="group")args.group_id=targetId;else args.peer_id=targetId;
       try{
@@ -6960,8 +6961,8 @@
         await refreshRathodAIState(scope,targetId);
       }catch(err){
         const message=String(err?.message||"");
-        showToast(message.includes("OPENAI_API_KEY")||message.includes("AI_API_KEY_MISSING")
-          ?"Rathod AI needs an OpenAI API key in Supabase Secrets before it can reply."
+        showToast(message.includes("AI_PROVIDER_KEYS_MISSING")
+          ?"Rathod AI ke liye OpenAI, OpenRouter ya Gemini me se kam-se-kam ek API key Supabase Secrets me add karo."
           :(message||"Rathod AI could not reply right now."));
       }
     }
