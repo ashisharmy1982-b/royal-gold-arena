@@ -5832,6 +5832,8 @@
         if (dmChannel) { await supabaseClient.removeChannel(dmChannel); dmChannel = null; }
         if (dmGroupChannel) { await supabaseClient.removeChannel(dmGroupChannel); dmGroupChannel = null; }
         dmSelectedUser = null;
+        rgaGroupAiActive=false;
+        setRathodAIActive("group",false);
         document.getElementById("dm-theme-panel")?.classList.add("hidden");
         document.getElementById("dm-inbox-panel").classList.add("hidden");
         document.getElementById("dm-people-panel").classList.add("hidden");
@@ -5851,6 +5853,8 @@
         if (dmGroupChannel) { await supabaseClient.removeChannel(dmGroupChannel); dmGroupChannel=null; }
         dmGroupChannel = supabaseClient.channel("rga-group-" + groupId)
           .on("postgres_changes",{event:"*",schema:"public",table:"private_group_messages",filter:"group_id=eq."+groupId},()=>{void loadDmGroupMessages();void loadDmGroups();})
+          .on("postgres_changes",{event:"INSERT",schema:"public",table:"rga_ai_chat_messages",filter:"conversation_key=eq."+rgaChatAIConversationKey("group",groupId)},()=>{void loadDmGroupMessages();void loadDmGroups();})
+          .on("postgres_changes",{event:"*",schema:"public",table:"rga_chat_ai_sessions",filter:"conversation_key=eq."+rgaChatAIConversationKey("group",groupId)},()=>{void refreshRathodAIState("group",groupId);})
           .on("postgres_changes",{event:"*",schema:"public",table:"private_groups",filter:"id=eq."+groupId},payload=>{
             if(payload.new){dmActiveGroup={...dmActiveGroup,...payload.new};document.getElementById("dm-group-name").textContent=payload.new.name||dmActiveGroup.name;}
           })
@@ -5858,6 +5862,7 @@
             document.getElementById("dm-group-meta").textContent=g.members.length+" members • "+(g.role==="admin"?"Admin":"Member");
           }).catch(()=>closeDmGroupThread()))
           .subscribe();
+        await refreshRathodAIState("group",groupId);
         await loadDmGroupMessages();
       } catch(err) {
         showToast(err.message || "Could not open group.");
@@ -5877,12 +5882,26 @@
           .select("id,group_id,sender_id,body,message_type,attachment_path,attachment_name,attachment_mime,created_at")
           .eq("group_id",groupId).order("created_at",{ascending:true}).limit(200);
         if(error) throw error;
+        const aiConversationKey=rgaChatAIConversationKey("group",groupId);
+        const {data:aiRows,error:aiError}=await supabaseClient.from("rga_ai_chat_messages")
+          .select("id,body,created_at,message_kind").eq("conversation_key",aiConversationKey)
+          .order("created_at",{ascending:true}).limit(100);
+        if(aiError)throw aiError;
+        const renderMessages=[
+          ...(messages||[]).map(m=>({...m,isRathodAI:false})),
+          ...(aiRows||[]).map(m=>({...m,isRathodAI:true,message_type:"ai"}))
+        ].sort((a,b)=>new Date(a.created_at||0)-new Date(b.created_at||0));
+        if((aiRows||[]).length&&aiRows[aiRows.length-1].message_kind==="notice")setRathodAIActive("group",false);
         const ids=[...new Set((messages||[]).map(m=>m.sender_id))];
         const {data:people}=ids.length ? await supabaseClient.from("profiles").select("id,name,avatar").in("id",ids) : {data:[]};
         const names=new Map((people||[]).map(p=>[p.id,p.name||"Player"]));
         area.replaceChildren();
-        if(!messages?.length){const empty=document.createElement("div");empty.className="text-center text-xs text-zinc-500 py-8";empty.textContent="👋 Say hello to your group!";area.append(empty);return;}
-        for(const message of messages){
+        if(!renderMessages.length){const empty=document.createElement("div");empty.className="text-center text-xs text-zinc-500 py-8";empty.textContent="👋 Say hello to your group!";area.append(empty);return;}
+        for(const message of renderMessages){
+          if(message.isRathodAI){
+            area.append(makeRathodAIBubble(message.body,message.created_at,message.message_kind||"reply"));
+            continue;
+          }
           const mine=message.sender_id===profile.id;
           const wrap=document.createElement("div");wrap.className="flex "+(mine?"justify-end":"justify-start");
           const stack=document.createElement("div");stack.className="max-w-[88%] min-w-[90px]";
@@ -5917,10 +5936,11 @@
       if(!dmActiveGroup || !ensureOnlineAllowed()) return;
       const input=document.getElementById("dm-group-message-input");
       const body=(input?.value||"").trim(); if(!body) return;
-      const {error}=await supabaseClient.from("private_group_messages").insert({
+      const {data:savedMessage,error}=await supabaseClient.from("private_group_messages").insert({
         group_id:dmActiveGroup.id,sender_id:profile.id,body,message_type:"text"
-      });
+      }).select("id").single();
       if(error) return showToast(error.message||"Message could not be sent.");
+      void requestRathodAI("group",dmActiveGroup.id,savedMessage?.id,body);
       input.value="";
       void loadDmGroupMessages();
     }
@@ -5957,6 +5977,7 @@
     }
 
     async function closeDmGroupThread() {
+      setRathodAIActive("group",false);
       if(dmGroupChannel && supabaseClient){try{await supabaseClient.removeChannel(dmGroupChannel);}catch(_){}}
       dmGroupChannel=null;dmActiveGroup=null;
       document.getElementById("dm-group-thread-panel")?.classList.add("hidden");
