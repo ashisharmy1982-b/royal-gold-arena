@@ -6986,11 +6986,13 @@
       }catch(err){console.warn("Rathod AI status check failed:",err);return false;}
     }
     function isRathodAIMention(text) {
-      return /(?:^|\\s)\\/\\/?@ai\\b/i.test(String(text||"").trim()) || /^\\/ai(?:\\s|$)/i.test(String(text||"").trim());
+      const value=String(text||"").trim().toLowerCase();
+      return value.startsWith("//@ai") || value.startsWith("/@ai") || value.startsWith("@ai") || value.startsWith("/ai");
     }
     async function requestRathodAI(scope,targetId,messageId,body,replyToAI=false) {
-      const text=String(body||"").trim();
-      const shouldCall=isRathodAIMention(text) || /^\\/\\/?@ai\\s+stop\\s*$/i.test(text) || /^\\/ai\\s+stop\\s*$/i.test(text) || !!replyToAI;
+      const text=String(body||"").trim().toLowerCase();
+      const stopCommand=text==="//@ai stop"||text==="/@ai stop"||text==="@ai stop"||text==="/ai stop";
+      const shouldCall=isRathodAIMention(body) || stopCommand || !!replyToAI;
       if(!shouldCall||!supabaseClient?.functions?.invoke||!messageId)return;
       const args={scope,message_id:messageId};
       if(scope==="group")args.group_id=targetId;else args.peer_id=targetId;
