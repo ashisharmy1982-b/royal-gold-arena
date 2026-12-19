@@ -5895,11 +5895,6 @@
         if(hiddenAiError)throw hiddenAiError;
         const hiddenAiIds=new Set((hiddenAiRows||[]).map(row=>String(row.ai_message_id)));
         const visibleAiRows=(aiRows||[]).filter(row=>!hiddenAiIds.has(String(row.id)));
-        const {data:hiddenAiRows,error:hiddenAiError}=await supabaseClient.from("rga_ai_chat_message_hidden")
-          .select("ai_message_id").eq("user_id",profile.id);
-        if(hiddenAiError)throw hiddenAiError;
-        const hiddenAiIds=new Set((hiddenAiRows||[]).map(row=>String(row.ai_message_id)));
-        const visibleAiRows=(aiRows||[]).filter(row=>!hiddenAiIds.has(String(row.id)));
         const aiRowsById=new Map((aiRows||[]).map(row=>[String(row.id),row]));
         const missingGroupAiIds=[...new Set((messages||[]).map(m=>m.reply_to_ai_id).filter(Boolean).map(Number))]
           .filter(id=>!aiRowsById.has(String(id)));
