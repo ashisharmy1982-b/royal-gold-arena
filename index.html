@@ -6766,9 +6766,11 @@
       dmReplyTarget = message;
       const preview = document.getElementById("dm-reply-preview");
       const label = document.getElementById("dm-reply-text");
-      if (label) label.textContent = message.message_type === "sticker"
-        ? "Sticker"
-        : (message.body || message.attachment_name || "Media message").slice(0, 110);
+      if (label) label.textContent = message.isRathodAI
+        ? "RATHOD AI: " + (message.body || "Reply").slice(0, 95)
+        : (message.message_type === "sticker"
+          ? "Sticker"
+          : (message.body || message.attachment_name || "Media message").slice(0, 110));
       preview?.classList.remove("hidden");
       document.getElementById("dm-message-input")?.focus();
       closeDmMessageActions();
@@ -6993,7 +6995,7 @@
       const filter = "and(sender_id.eq." + profile.id + ",receiver_id.eq." + otherId + "),and(sender_id.eq." + otherId + ",receiver_id.eq." + profile.id + ")";
       try {
         const { data, error } = await supabaseClient.from("private_messages")
-          .select("id,sender_id,receiver_id,body,message_type,attachment_path,attachment_name,attachment_mime,attachment_size,reply_to_id,created_at")
+          .select("id,sender_id,receiver_id,body,message_type,attachment_path,attachment_name,attachment_mime,attachment_size,reply_to_id,reply_to_ai_id,created_at")
           .or(filter)
           .order("created_at", { ascending: false })
           .limit(100);
@@ -7042,9 +7044,19 @@
         }
         const aiConversationKey=rgaChatAIConversationKey("private",otherId);
         const {data:aiRows,error:aiError}=await supabaseClient.from("rga_ai_chat_messages")
-          .select("id,body,created_at,message_kind").eq("conversation_key",aiConversationKey)
+          .select("id,body,created_at,message_kind,provider").eq("conversation_key",aiConversationKey)
           .order("created_at",{ascending:true}).limit(100);
         if(aiError)throw aiError;
+        const aiReplyParents=new Set(messages.map(m=>m.reply_to_ai_id).filter(Boolean).map(Number));
+        const aiParentMap=new Map((aiRows||[]).map(row=>[String(row.id),row]));
+        const missingAiParentIds=[...aiReplyParents].filter(id=>!aiParentMap.has(String(id)));
+        if(missingAiParentIds.length){
+          const {data:missingAiParents,error:missingAiError}=await supabaseClient.from("rga_ai_chat_messages")
+            .select("id,body,created_at,message_kind,provider").in("id",missingAiParentIds).eq("conversation_key",aiConversationKey);
+          if(missingAiError)throw missingAiError;
+          (missingAiParents||[]).forEach(row=>aiParentMap.set(String(row.id),row));
+        }
+        aiParentMap.forEach((row,id)=>replyParents.set(id,{...row,message_type:"ai",isRathodAI:true}));
         if (requestId !== dmMessageLoadRequest || dmSelectedUser?.id !== otherId) return;
         const renderMessages=[
           ...messages.map(m=>({...m,isRathodAI:false})),
@@ -7062,7 +7074,7 @@
         }
         for (const m of renderMessages) {
           if(m.isRathodAI){
-            area.append(makeRathodAIBubble(m.body,m.created_at,m.message_kind||"reply"));
+            area.append(makeRathodAIBubble(m.body,m.created_at,m.message_kind||"reply","private",m.id,m.provider));
             continue;
           }
           const mine = m.sender_id === profile.id;
@@ -7079,13 +7091,14 @@
           stack.className = "max-w-[88%] min-w-[80px]";
           const bubble = document.createElement("div");
           bubble.className = "rounded-2xl px-3 py-2.5 shadow " + (mine ? "dm-message-own rounded-br-md" : "dm-message-peer rounded-bl-md");
-          if (m.reply_to_id) {
-            const parent = replyParents.get(String(m.reply_to_id));
+          if (m.reply_to_id || m.reply_to_ai_id) {
+            const isAIQuote=!!m.reply_to_ai_id;
+            const parent = replyParents.get(String(m.reply_to_ai_id || m.reply_to_id));
             const quote = document.createElement("div");
             quote.className = "border-l-2 border-amber-300/70 bg-black/25 rounded-r-lg px-2 py-1 mb-2";
             const quoteLabel = document.createElement("div");
             quoteLabel.className = "text-[9px] font-bold text-amber-300";
-            quoteLabel.textContent = "↩ REPLIED MESSAGE";
+            quoteLabel.textContent = isAIQuote ? "↩ REPLIED TO RATHOD AI" : "↩ REPLIED MESSAGE";
             const quoteBody = document.createElement("div");
             quoteBody.className = "text-[10px] text-zinc-300 truncate";
             quoteBody.textContent = parent ? (parent.body || parent.attachment_name || (parent.message_type === "sticker" ? "Sticker" : "Media message")) : "Original message";
@@ -7265,7 +7278,10 @@
       if (!dmSelectedUser || !ensureOnlineAllowed()) return;
       await assertDmPeerAllowed();
       const row = { sender_id: profile.id, receiver_id: dmSelectedUser.id, body: body || "", message_type: messageType };
-      if (dmReplyTarget?.id) row.reply_to_id = dmReplyTarget.id;
+      if (dmReplyTarget?.id) {
+        if (dmReplyTarget.isRathodAI) row.reply_to_ai_id = dmReplyTarget.id;
+        else row.reply_to_id = dmReplyTarget.id;
+      }
       let uploadedPath = null;
       if (file) {
         const used = await refreshDmStorageUsage();
@@ -7304,10 +7320,11 @@
       const input = document.getElementById("dm-message-input");
       const body = (input?.value || "").trim();
       if (!body) return;
+      const replyToAI=!!dmReplyTarget?.isRathodAI;
       dmSending = true;
       try {
         const savedMessage=await insertPrivateMessage(body, "text");
-        void requestRathodAI("private",dmSelectedUser.id,savedMessage?.id,body);
+        void requestRathodAI("private",dmSelectedUser.id,savedMessage?.id,body,replyToAI);
         input.value = "";
         resizeDmComposer(input);
         input.focus();
