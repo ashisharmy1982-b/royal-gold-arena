@@ -476,6 +476,8 @@
     }
     .dm-composer-input::-webkit-scrollbar{width:3px}
     .dm-composer-input::-webkit-scrollbar-thumb{background:rgba(245,200,76,.25);border-radius:99px}
+    /* Reduce visual load: disable decorative CSS motion throughout the app. */
+    *,*::before,*::after { animation:none !important; transition:none !important; scroll-behavior:auto !important; }
 </style>
 </head>
 <body class="flex flex-col h-full w-full">
@@ -502,9 +504,18 @@
         <span class="text-sm">🪙</span>
         <span id="hdr-coins" class="text-xs font-extrabold text-amber-300 tracking-wide">5,000</span>
       </div>
-      <button id="sound-btn" onclick="toggleSound()" class="w-9 h-9 rounded-full vip-pill flex items-center justify-center text-base active:scale-90 transition" title="Toggle Sound">🔊</button>
+      <button id="rga-notification-bell" type="button" onclick="toggleRgaNotificationPanel()" class="relative w-9 h-9 rounded-full vip-pill flex items-center justify-center text-base" title="Notifications" aria-label="Notifications">🔔<span id="rga-notification-count" class="hidden absolute -top-1 -right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-rose-600 text-white text-[9px] font-black items-center justify-center">0</span></button>
+      <button id="sound-btn" onclick="toggleSound()" class="w-9 h-9 rounded-full vip-pill flex items-center justify-center text-base" title="Toggle Sound">🔊</button>
     </div>
   </header>
+
+  <section id="rga-notification-panel" class="hidden fixed top-[66px] right-3 z-[90] w-[min(92vw,360px)] max-h-[68vh] rounded-2xl border border-amber-400/35 bg-[#090b10]/98 shadow-2xl overflow-hidden">
+    <div class="flex items-center justify-between gap-2 px-3 py-3 border-b border-amber-400/20">
+      <div><div class="text-xs font-extrabold tracking-wider text-amber-200">NOTIFICATIONS</div><div class="text-[9px] text-zinc-500">किसने मैसेज किया और कॉल की जानकारी</div></div>
+      <div class="flex items-center gap-2"><button type="button" onclick="markAllRgaNotificationsRead()" class="text-[10px] text-emerald-300 font-bold">Mark read</button><button type="button" onclick="toggleRgaNotificationPanel(false)" class="text-zinc-400 px-2">✕</button></div>
+    </div>
+    <div id="rga-notification-list" class="overflow-y-auto max-h-[calc(68vh-58px)] p-2 space-y-1"><div class="text-center text-xs text-zinc-500 py-6">अभी कोई notification नहीं है।</div></div>
+  </section>
 
   <!-- MAIN APP CONTAINER -->
   <main class="flex-1 relative overflow-hidden">
@@ -5537,6 +5548,23 @@
     let dmInboxChannel = null;
     let dmInboxRequest = 0;
     let dmMessageLoadRequest = 0;
+    const DM_MESSAGE_PAGE_SIZE = 30;
+    let dmMessageCacheUserId = null;
+    let dmLoadedPrivateRows = [];
+    let dmLoadedAIRows = [];
+    let dmOldestPrivateMessageAt = null;
+    let dmOldestAiMessageAt = null;
+    let dmHasOlderPrivateMessages = false;
+    let dmHasOlderAiMessages = false;
+    let dmLoadingOlderMessages = false;
+    let dmGroupCacheId = null;
+    let dmGroupLoadedRows = [];
+    let dmGroupLoadedAIRows = [];
+    let dmGroupOldestMessageAt = null;
+    let dmGroupOldestAiMessageAt = null;
+    let dmGroupHasOlderMessages = false;
+    let dmGroupHasOlderAiMessages = false;
+    let dmGroupLoadingOlderMessages = false;
     let dmTypingTimeout = null;
     let dmPeerIsOnline = false;
     let dmPeerBlocked = false;
@@ -5887,22 +5915,56 @@
       }
     }
 
-    async function loadDmGroupMessages() {
+    async function loadDmGroupMessages(loadOlder = false) {
       if(!dmActiveGroup || !supabaseClient) return;
       const area=document.getElementById("dm-group-messages"); if(!area) return;
+      const groupId=dmActiveGroup.id;
+      if(loadOlder && (dmGroupLoadingOlderMessages || (!dmGroupHasOlderMessages && !dmGroupHasOlderAiMessages))) return false;
+      if(area.dataset.dmPaginationBound!=="1"){
+        area.dataset.dmPaginationBound="1";
+        area.addEventListener("scroll",()=>{
+          if(area.scrollTop<=42&&!dmGroupLoadingOlderMessages&&(dmGroupHasOlderMessages||dmGroupHasOlderAiMessages)){
+            void loadDmGroupMessages(true);
+          }
+        },{passive:true});
+      }
+      if(dmGroupCacheId!==groupId){
+        dmGroupCacheId=groupId;dmGroupLoadedRows=[];dmGroupLoadedAIRows=[];
+        dmGroupOldestMessageAt=null;dmGroupOldestAiMessageAt=null;
+        dmGroupHasOlderMessages=false;dmGroupHasOlderAiMessages=false;
+      }
+      if(loadOlder)dmGroupLoadingOlderMessages=true;
       const keepCurrentScroll=area.scrollHeight-area.scrollTop-area.clientHeight>72;
       const previousScrollTop=area.scrollTop;
-      const groupId=dmActiveGroup.id;
+      const previousScrollHeight=area.scrollHeight;
       try {
-        const {data:messages,error}=await supabaseClient.from("private_group_messages")
+        let groupQuery=supabaseClient.from("private_group_messages")
           .select("id,group_id,sender_id,body,message_type,attachment_path,attachment_name,attachment_mime,reply_to_ai_id,created_at")
-          .eq("group_id",groupId).order("created_at",{ascending:true}).limit(200);
+          .eq("group_id",groupId).order("created_at",{ascending:false});
+        if(loadOlder&&dmGroupHasOlderMessages&&dmGroupOldestMessageAt)groupQuery=groupQuery.lt("created_at",dmGroupOldestMessageAt);
+        else if(loadOlder)groupQuery=groupQuery.limit(0);
+        const {data:groupPage,error}=await groupQuery.limit(DM_MESSAGE_PAGE_SIZE);
         if(error) throw error;
+        const groupPageRows=(groupPage||[]).slice().reverse();
+        if(loadOlder)dmGroupLoadedRows=[...groupPageRows,...dmGroupLoadedRows];
+        else dmGroupLoadedRows=groupPageRows;
+        dmGroupHasOlderMessages=groupPageRows.length===DM_MESSAGE_PAGE_SIZE;
+        dmGroupOldestMessageAt=dmGroupLoadedRows[0]?.created_at||null;
+        const messages=dmGroupLoadedRows;
         const aiConversationKey=rgaChatAIConversationKey("group",groupId);
-        const {data:aiRows,error:aiError}=await supabaseClient.from("rga_ai_chat_messages")
+        let groupAiQuery=supabaseClient.from("rga_ai_chat_messages")
           .select("id,body,created_at,message_kind,provider").eq("conversation_key",aiConversationKey)
-          .order("created_at",{ascending:true}).limit(100);
+          .order("created_at",{ascending:false});
+        if(loadOlder&&dmGroupHasOlderAiMessages&&dmGroupOldestAiMessageAt)groupAiQuery=groupAiQuery.lt("created_at",dmGroupOldestAiMessageAt);
+        else if(loadOlder)groupAiQuery=groupAiQuery.limit(0);
+        const {data:groupAiPage,error:aiError}=await groupAiQuery.limit(DM_MESSAGE_PAGE_SIZE);
         if(aiError)throw aiError;
+        const groupAiPageRows=(groupAiPage||[]).slice().reverse();
+        if(loadOlder)dmGroupLoadedAIRows=[...groupAiPageRows,...dmGroupLoadedAIRows];
+        else dmGroupLoadedAIRows=groupAiPageRows;
+        dmGroupHasOlderAiMessages=groupAiPageRows.length===DM_MESSAGE_PAGE_SIZE;
+        dmGroupOldestAiMessageAt=dmGroupLoadedAIRows[0]?.created_at||null;
+        const aiRows=dmGroupLoadedAIRows;
         const {data:hiddenAiRows,error:hiddenAiError}=await supabaseClient.from("rga_ai_chat_message_hidden")
           .select("ai_message_id").eq("user_id",profile.id);
         if(hiddenAiError)throw hiddenAiError;
@@ -5963,9 +6025,10 @@
           meta.textContent=formatDmListTime(message.created_at);
           bubble.append(meta);stack.append(bubble);wrap.append(stack);area.append(wrap);
         }
-        area.scrollTop=keepCurrentScroll?Math.min(previousScrollTop,Math.max(0,area.scrollHeight-area.clientHeight)):area.scrollHeight;
+        area.scrollTop=loadOlder?Math.max(0,previousScrollTop+area.scrollHeight-previousScrollHeight):(keepCurrentScroll?Math.min(previousScrollTop,Math.max(0,area.scrollHeight-area.clientHeight)):area.scrollHeight);
         return true;
       } catch(err) {area.textContent=err.message||"Could not load group messages.";return false;}
+      finally {if(loadOlder)dmGroupLoadingOlderMessages=false;}
     }
 
     async function sendDmGroupMessage(event) {
@@ -6087,6 +6150,99 @@
       if(error)showToast(error.message||"Could not save chat theme.");else showToast("Chat theme saved for this contact.");
     }
 
+    let rgaNotificationItems = [];
+    function rgaNotificationStorageKey() { return "rga-notifications:" + String(profile?.id || "guest"); }
+    function loadRgaNotifications() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(rgaNotificationStorageKey()) || "[]");
+        rgaNotificationItems = Array.isArray(saved) ? saved.slice(0, 40) : [];
+      } catch (_) { rgaNotificationItems = []; }
+      renderRgaNotifications();
+    }
+    function saveRgaNotifications() {
+      try { localStorage.setItem(rgaNotificationStorageKey(), JSON.stringify(rgaNotificationItems.slice(0, 40))); } catch (_) {}
+    }
+    function updateRgaNotificationBadge() {
+      const badge = document.getElementById("rga-notification-count");
+      if (!badge) return;
+      const unread = rgaNotificationItems.filter(item => !item.read).length;
+      badge.textContent = unread > 99 ? "99+" : String(unread);
+      badge.classList.toggle("hidden", unread === 0);
+      badge.classList.toggle("flex", unread > 0);
+    }
+    function renderRgaNotifications() {
+      const list = document.getElementById("rga-notification-list");
+      if (!list) { updateRgaNotificationBadge(); return; }
+      list.replaceChildren();
+      if (!rgaNotificationItems.length) {
+        const empty = document.createElement("div");
+        empty.className = "text-center text-xs text-zinc-500 py-6";
+        empty.textContent = "अभी कोई notification नहीं है।";
+        list.append(empty);
+        updateRgaNotificationBadge();
+        return;
+      }
+      rgaNotificationItems.slice(0, 30).forEach(item => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "w-full text-left rounded-xl px-3 py-2.5 border " + (item.read ? "border-white/5 bg-white/[.025]" : "border-amber-400/25 bg-amber-400/[.07]");
+        button.addEventListener("click", () => openRgaNotification(item.id));
+        const top = document.createElement("div");
+        top.className = "flex items-center justify-between gap-2";
+        const title = document.createElement("strong");
+        title.className = "text-[11px] text-amber-100 truncate";
+        title.textContent = (item.kind === "call" ? "📞 " : item.kind === "group" ? "👥 " : "💬 ") + (item.title || "New message");
+        const time = document.createElement("span");
+        time.className = "text-[8px] text-zinc-500 shrink-0";
+        time.textContent = item.createdAt ? new Date(item.createdAt).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}) : "";
+        top.append(title,time);
+        const body = document.createElement("div");
+        body.className = "text-[10px] text-zinc-300 mt-1 line-clamp-2";
+        body.textContent = item.body || "New activity";
+        button.append(top,body);
+        list.append(button);
+      });
+      updateRgaNotificationBadge();
+    }
+    function addRgaNotification(item) {
+      if (!item || !item.id) return;
+      if (rgaNotificationItems.some(existing => existing.id === item.id)) return;
+      rgaNotificationItems.unshift({...item, createdAt:item.createdAt || new Date().toISOString(), read:false});
+      rgaNotificationItems = rgaNotificationItems.slice(0, 40);
+      saveRgaNotifications();
+      renderRgaNotifications();
+    }
+    function toggleRgaNotificationPanel(force) {
+      const panel = document.getElementById("rga-notification-panel");
+      if (!panel) return;
+      const shouldOpen = typeof force === "boolean" ? force : panel.classList.contains("hidden");
+      panel.classList.toggle("hidden", !shouldOpen);
+      if (shouldOpen) renderRgaNotifications();
+    }
+    function markAllRgaNotificationsRead() {
+      rgaNotificationItems = rgaNotificationItems.map(item => ({...item, read:true}));
+      saveRgaNotifications();
+      renderRgaNotifications();
+    }
+    async function openRgaNotification(notificationId) {
+      const item = rgaNotificationItems.find(entry => entry.id === notificationId);
+      if (!item) return;
+      item.read = true;
+      saveRgaNotifications();
+      renderRgaNotifications();
+      toggleRgaNotificationPanel(false);
+      if (item.kind === "call") {
+        document.getElementById("dm-call-overlay")?.classList.remove("hidden");
+        return;
+      }
+      switchTab("chat");
+      if (item.kind === "group" && item.groupId) {
+        await openDmGroup(item.groupId);
+      } else if (item.peerId) {
+        await openPrivateChat(item.peerId);
+      }
+    }
+
     function updateRathodPingButton() {
       const button = document.getElementById("rathod-ping-enable-btn");
       if (!button) return;
@@ -6134,12 +6290,23 @@
 
     async function notifyRathodPrivateMessage(message) {
       if (!message || message.receiver_id !== profile.id || message.sender_id === profile.id) return;
-      if (!("Notification" in window) || Notification.permission !== "granted") return;
       const seen = window.__rathodPingSeen || (window.__rathodPingSeen = new Set());
       const messageKey = String(message.id || (message.sender_id + ":" + message.created_at));
       if (seen.has(messageKey)) return;
       seen.add(messageKey);
       if (seen.size > 100) seen.delete(seen.values().next().value);
+      let senderName = dmUsers.find(user => user.id === message.sender_id)?.name ||
+        dmConversations.find(user => user.id === message.sender_id)?.name;
+      if (!senderName) {
+        const { data } = await supabaseClient.from("profiles").select("name").eq("id", message.sender_id).maybeSingle();
+        senderName = data?.name || "A contact";
+      }
+      addRgaNotification({
+        id:"private:" + messageKey, kind:"private", peerId:message.sender_id,
+        title:senderName, body:message.body || (message.attachment_mime?.startsWith("image/") ? "📷 Photo" : "New private message"),
+        createdAt:message.created_at
+      });
+      if (!("Notification" in window) || Notification.permission !== "granted") return;
 
       const thread = document.getElementById("dm-thread-panel");
       const isViewingThisChat = currentTab === "chat" &&
@@ -6149,12 +6316,6 @@
       if (isViewingThisChat) return;
 
       try {
-        let senderName = dmUsers.find(user => user.id === message.sender_id)?.name ||
-          dmConversations.find(user => user.id === message.sender_id)?.name;
-        if (!senderName) {
-          const { data } = await supabaseClient.from("profiles").select("name").eq("id", message.sender_id).maybeSingle();
-          senderName = data?.name || "A contact";
-        }
         const title = "Rathod Ping • " + senderName;
         const options = {
           body: "You have a new private message.",
@@ -6172,9 +6333,38 @@
       }
     }
 
+    async function notifyRathodGroupMessage(message) {
+      if (!message || !message.group_id || message.sender_id === profile.id || !supabaseClient) return;
+      const seen = window.__rathodPingSeen || (window.__rathodPingSeen = new Set());
+      const messageKey = String(message.id || (message.group_id + ":" + message.sender_id + ":" + message.created_at));
+      if (seen.has("group:" + messageKey)) return;
+      seen.add("group:" + messageKey);
+      if (seen.size > 120) seen.delete(seen.values().next().value);
+      try {
+        const {data:member,error:memberError}=await supabaseClient.from("private_group_members")
+          .select("group_id").eq("group_id",message.group_id).eq("user_id",profile.id).maybeSingle();
+        if(memberError || !member) return;
+        const [groupResult,senderResult]=await Promise.all([
+          supabaseClient.from("private_groups").select("name").eq("id",message.group_id).maybeSingle(),
+          supabaseClient.from("profiles").select("name").eq("id",message.sender_id).maybeSingle()
+        ]);
+        const groupName=groupResult.data?.name||"Group chat";
+        const senderName=senderResult.data?.name||"A member";
+        const body=message.body||(message.attachment_mime?.startsWith("image/")?"📷 Photo":"New group message");
+        addRgaNotification({id:"group:"+messageKey,kind:"group",groupId:message.group_id,title:senderName+" • "+groupName,body,createdAt:message.created_at});
+        if(("Notification" in window)&&Notification.permission==="granted"&&document.visibilityState!=="visible"){
+          const title="Rathod Ping • "+senderName;
+          const options={body:groupName+": "+body,icon:"./icons/royal-arena.svg",badge:"./icons/royal-arena.svg",tag:"rathod-group-"+message.group_id,data:{url:new URL("./",window.location.href).href}};
+          const registration=await navigator.serviceWorker?.getRegistration();
+          if(registration)await registration.showNotification(title,options);else new Notification(title,options);
+        }
+      } catch(error) { console.warn("Group notification failed:",error); }
+    }
+
     function ensureDmInboxRealtime() {
       if (dmInboxChannel || !supabaseClient || !profile.id) return;
       updateRathodPingButton();
+      loadRgaNotifications();
       dmInboxChannel = supabaseClient.channel("rga-dm-inbox-" + profile.id)
         .on("postgres_changes", { event: "INSERT", schema: "public", table: "private_messages", filter: "receiver_id=eq." + profile.id }, (payload) => {
           notifyRathodPrivateMessage(payload.new);
@@ -6186,7 +6376,8 @@
         .on("postgres_changes", { event: "INSERT", schema: "public", table: "private_messages", filter: "sender_id=eq." + profile.id }, () => {
           if (currentTab === "chat") loadDmInbox();
         })
-        .on("postgres_changes", { event: "INSERT", schema: "public", table: "private_group_messages" }, () => {
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "private_group_messages" }, (payload) => {
+          void notifyRathodGroupMessage(payload.new);
           if (currentTab === "chat") loadDmGroups();
         })
         .on("postgres_changes", { event: "*", schema: "public", table: "private_group_members", filter: "user_id=eq." + profile.id }, () => {
@@ -6254,7 +6445,7 @@
           .select("id,sender_id,receiver_id,body,message_type,attachment_path,attachment_mime,created_at")
           .or("sender_id.eq." + profile.id + ",receiver_id.eq." + profile.id)
           .order("created_at", { ascending: false })
-          .limit(500);
+          .limit(200);
         if (error) throw error;
         if (requestId !== dmInboxRequest) return;
         const hiddenIds = await getDmHiddenMessageIds();
@@ -6666,10 +6857,22 @@
 
     async function openPrivateChat(userId) {
       if (!ensureOnlineAllowed()) return;
-      const user = dmUsers.find((u) => u.id === userId) || dmConversations.find((u) => u.id === userId);
+      let user = dmUsers.find((u) => u.id === userId) || dmConversations.find((u) => u.id === userId);
+      if (!user && supabaseClient) {
+        const { data, error } = await supabaseClient.from("profiles").select("id,name,avatar,pfp_url").eq("id", userId).maybeSingle();
+        if (!error && data) user = data;
+      }
       if (!user) { showToast("Contact profile not found. Refresh contacts."); return; }
       if (activeWatchRoom) await closeWatchPartyRoom(false);
       dmSelectedUser = user;
+      dmMessageCacheUserId = userId;
+      dmLoadedPrivateRows = [];
+      dmLoadedAIRows = [];
+      dmOldestPrivateMessageAt = null;
+      dmOldestAiMessageAt = null;
+      dmHasOlderPrivateMessages = false;
+      dmHasOlderAiMessages = false;
+      dmLoadingOlderMessages = false;
       syncSakhiLanguageControls();
       rgaPrivateAiActive=false;
       setRathodAIActive("private",false);
@@ -7090,24 +7293,54 @@
       bubble.append(textNode,meta);stack.append(label,bubble);wrap.append(avatar,stack);return wrap;
     }
 
-    async function loadDmMessages() {
+    async function loadDmMessages(loadOlder = false) {
       if (!dmSelectedUser || !supabaseClient) return;
       const area = document.getElementById("dm-messages");
       if (!area) return;
       const otherId = dmSelectedUser.id;
+      if (loadOlder && (dmLoadingOlderMessages || (!dmHasOlderPrivateMessages && !dmHasOlderAiMessages))) return false;
+      if (area.dataset.dmPaginationBound !== "1") {
+        area.dataset.dmPaginationBound = "1";
+        area.addEventListener("scroll", () => {
+          if (area.scrollTop <= 42 && !dmLoadingOlderMessages &&
+              (dmHasOlderPrivateMessages || dmHasOlderAiMessages)) {
+            void loadDmMessages(true);
+          }
+        }, { passive: true });
+      }
+      if (dmMessageCacheUserId !== otherId) {
+        dmMessageCacheUserId = otherId;
+        dmLoadedPrivateRows = [];
+        dmLoadedAIRows = [];
+        dmOldestPrivateMessageAt = null;
+        dmOldestAiMessageAt = null;
+        dmHasOlderPrivateMessages = false;
+        dmHasOlderAiMessages = false;
+      }
+      if (loadOlder) dmLoadingOlderMessages = true;
       const keepCurrentScroll=area.scrollHeight-area.scrollTop-area.clientHeight>72;
       const previousScrollTop=area.scrollTop;
+      const previousScrollHeight=area.scrollHeight;
       const requestId = ++dmMessageLoadRequest;
       const filter = "and(sender_id.eq." + profile.id + ",receiver_id.eq." + otherId + "),and(sender_id.eq." + otherId + ",receiver_id.eq." + profile.id + ")";
       try {
-        const { data, error } = await supabaseClient.from("private_messages")
+        let messageQuery = supabaseClient.from("private_messages")
           .select("id,sender_id,receiver_id,body,message_type,attachment_path,attachment_name,attachment_mime,attachment_size,reply_to_id,reply_to_ai_id,created_at")
-          .or(filter)
-          .order("created_at", { ascending: false })
-          .limit(100);
+          .or(filter).order("created_at", { ascending: false });
+        if (loadOlder && dmHasOlderPrivateMessages && dmOldestPrivateMessageAt) {
+          messageQuery = messageQuery.lt("created_at", dmOldestPrivateMessageAt);
+        } else if (loadOlder) {
+          messageQuery = messageQuery.limit(0);
+        }
+        const { data, error } = await messageQuery.limit(DM_MESSAGE_PAGE_SIZE);
         if (error) throw error;
         if (requestId !== dmMessageLoadRequest || dmSelectedUser?.id !== otherId) return;
-        const rawMessages = (data || []).slice().reverse();
+        const messagePage = (data || []).slice().reverse();
+        if (loadOlder) dmLoadedPrivateRows = [...messagePage, ...dmLoadedPrivateRows];
+        else dmLoadedPrivateRows = messagePage;
+        dmHasOlderPrivateMessages = messagePage.length === DM_MESSAGE_PAGE_SIZE;
+        dmOldestPrivateMessageAt = dmLoadedPrivateRows[0]?.created_at || null;
+        const rawMessages = dmLoadedPrivateRows;
         const hiddenResult = rawMessages.length
           ? await supabaseClient.from("private_message_hidden").select("message_id").eq("user_id", profile.id).in("message_id", rawMessages.map(m => m.id))
           : { data: [], error: null };
@@ -7149,10 +7382,19 @@
           if (!reactionResult.error) reactions = reactionResult.data || [];
         }
         const aiConversationKey=rgaChatAIConversationKey("private",otherId);
-        const {data:aiRows,error:aiError}=await supabaseClient.from("rga_ai_chat_messages")
+        let aiQuery=supabaseClient.from("rga_ai_chat_messages")
           .select("id,body,created_at,message_kind,provider").eq("conversation_key",aiConversationKey)
-          .order("created_at",{ascending:true}).limit(100);
+          .order("created_at",{ascending:false});
+        if(loadOlder && dmHasOlderAiMessages && dmOldestAiMessageAt) aiQuery=aiQuery.lt("created_at",dmOldestAiMessageAt);
+        else if(loadOlder) aiQuery=aiQuery.limit(0);
+        const {data:aiPage,error:aiError}=await aiQuery.limit(DM_MESSAGE_PAGE_SIZE);
         if(aiError)throw aiError;
+        const aiPageRows=(aiPage||[]).slice().reverse();
+        if(loadOlder) dmLoadedAIRows=[...aiPageRows,...dmLoadedAIRows];
+        else dmLoadedAIRows=aiPageRows;
+        dmHasOlderAiMessages=aiPageRows.length===DM_MESSAGE_PAGE_SIZE;
+        dmOldestAiMessageAt=dmLoadedAIRows[0]?.created_at||null;
+        const aiRows=dmLoadedAIRows;
         const {data:hiddenAiRows,error:hiddenAiError}=await supabaseClient.from("rga_ai_chat_message_hidden")
           .select("ai_message_id").eq("user_id",profile.id);
         if(hiddenAiError)throw hiddenAiError;
@@ -7339,14 +7581,18 @@
           }
           area.append(wrap);
         }
-        area.scrollTop = keepCurrentScroll
-          ? Math.min(previousScrollTop,Math.max(0,area.scrollHeight-area.clientHeight))
-          : area.scrollHeight;
+        area.scrollTop = loadOlder
+          ? Math.max(0, previousScrollTop + area.scrollHeight - previousScrollHeight)
+          : (keepCurrentScroll
+            ? Math.min(previousScrollTop,Math.max(0,area.scrollHeight-area.clientHeight))
+            : area.scrollHeight);
         await refreshDmStorageUsage();
         return true;
       } catch (err) {
         area.textContent = err.message || "Could not load messages.";
         return false;
+      } finally {
+        if (loadOlder) dmLoadingOlderMessages = false;
       }
     }
 
@@ -8014,6 +8260,42 @@
     let privateCall = null;
     let privateCallRingingTimeout = null;
     let privateCallDurationTimer = null;
+    let privateCallRingtoneTimer = null;
+    let privateCallAudioContext = null;
+
+    function playPrivateCallRingTone() {
+      try {
+        const AudioCtx=window.AudioContext||window.webkitAudioContext;
+        if(!AudioCtx)return;
+        if(!privateCallAudioContext)privateCallAudioContext=new AudioCtx();
+        const ctx=privateCallAudioContext;
+        if(ctx.state==="suspended")void ctx.resume().catch(()=>{});
+        const now=ctx.currentTime;
+        [0,0.58].forEach(offset=>{
+          const osc=ctx.createOscillator();
+          const gain=ctx.createGain();
+          osc.type="sine";osc.frequency.setValueAtTime(440,now+offset);
+          gain.gain.setValueAtTime(0.0001,now+offset);
+          gain.gain.linearRampToValueAtTime(0.14,now+offset+0.04);
+          gain.gain.setValueAtTime(0.14,now+offset+0.34);
+          gain.gain.exponentialRampToValueAtTime(0.0001,now+offset+0.42);
+          osc.connect(gain);gain.connect(ctx.destination);
+          osc.start(now+offset);osc.stop(now+offset+0.44);
+        });
+      } catch(error) { console.warn("Call ringtone unavailable:",error); }
+    }
+    document.addEventListener("pointerdown", () => {
+      if(privateCallAudioContext?.state==="suspended")void privateCallAudioContext.resume().catch(()=>{});
+    }, {passive:true});
+    function startPrivateCallRingtone() {
+      stopPrivateCallRingtone();
+      playPrivateCallRingTone();
+      privateCallRingtoneTimer=setInterval(playPrivateCallRingTone,2300);
+    }
+    function stopPrivateCallRingtone() {
+      if(privateCallRingtoneTimer)clearInterval(privateCallRingtoneTimer);
+      privateCallRingtoneTimer=null;
+    }
 
     function initPrivateCallInbox() {
       if (privateCallInboxChannel || !supabaseClient || !profile.id) return;
@@ -8185,6 +8467,7 @@
           callType: call.type,
           callerName: profile.name || "Arena Player"
         });
+        startPrivateCallRingtone();
         privateCallRingingTimeout = setTimeout(() => {
           if (privateCall === call && call.state === "calling") {
             hangupPrivateCall("No answer");
@@ -8238,11 +8521,27 @@
       };
       showPrivateCallOverlay(true);
       updatePrivateCallStatus("Incoming " + (privateCall.type === "video" ? "video" : "voice") + " call…");
+      startPrivateCallRingtone();
+      addRgaNotification({
+        id:"call:"+signal.call_id,kind:"call",callId:signal.call_id,peerId:signal.from_id,
+        title:peer.name||"Incoming call",
+        body:privateCall.type==="video"?"Incoming video call":"Incoming voice call",
+        createdAt:new Date().toISOString()
+      });
+      if(("Notification" in window)&&Notification.permission==="granted"){
+        try {
+          const registration=await navigator.serviceWorker?.getRegistration();
+          const options={body:privateCall.type==="video"?"Incoming video call":"Incoming voice call",icon:"./icons/royal-arena.svg",tag:"rga-call-"+signal.call_id,renotify:true,data:{url:new URL("./",window.location.href).href}};
+          if(registration)await registration.showNotification("Incoming call • "+(peer.name||"Arena Player"),options);
+          else new Notification("Incoming call • "+(peer.name||"Arena Player"),options);
+        } catch(_) {}
+      }
     }
 
     async function acceptIncomingPrivateCall() {
       const call = privateCall;
       if (!call || call.role !== "callee" || call.state !== "incoming") return;
+      stopPrivateCallRingtone();
       call.state = "accepting";
       document.getElementById("dm-call-incoming-actions").classList.add("hidden");
       document.getElementById("dm-call-active-actions").classList.remove("hidden");
@@ -8265,6 +8564,7 @@
 
     async function declineIncomingPrivateCall() {
       if (!privateCall || privateCall.role !== "callee") return;
+      stopPrivateCallRingtone();
       try { await insertPrivateCallSignal("decline", { reason: "declined" }); } catch (_) {}
       await finishPrivateCall(false);
     }
@@ -8338,6 +8638,7 @@
       if (!call || signal.call_id !== call.id || signal.from_id === profile.id) return;
       try {
         if (signal.kind === "accept" && call.role === "caller" && call.state === "calling") {
+          stopPrivateCallRingtone();
           if (privateCallRingingTimeout) clearTimeout(privateCallRingingTimeout);
           call.state = "connecting";
           updatePrivateCallStatus("Accepted • Connecting…");
@@ -8411,6 +8712,7 @@
     async function finishPrivateCall(notifyPeer = false) {
       const call = privateCall;
       if (!call) return;
+      stopPrivateCallRingtone();
       if (notifyPeer) {
         try { await insertPrivateCallSignal("hangup", { reason: "Call ended" }); } catch (_) {}
       }
