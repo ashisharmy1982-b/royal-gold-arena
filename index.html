@@ -512,7 +512,7 @@
   <section id="rga-notification-panel" class="hidden fixed top-[66px] right-3 z-[90] w-[min(92vw,360px)] max-h-[68vh] rounded-2xl border border-amber-400/35 bg-[#090b10]/98 shadow-2xl overflow-hidden">
     <div class="flex items-center justify-between gap-2 px-3 py-3 border-b border-amber-400/20">
       <div><div class="text-xs font-extrabold tracking-wider text-amber-200">NOTIFICATIONS</div><div class="text-[9px] text-zinc-500">किसने मैसेज किया और कॉल की जानकारी</div></div>
-      <div class="flex items-center gap-2"><button type="button" onclick="markAllRgaNotificationsRead()" class="text-[10px] text-emerald-300 font-bold">Mark read</button><button type="button" onclick="toggleRgaNotificationPanel(false)" class="text-zinc-400 px-2">✕</button></div>
+      <div class="flex items-center gap-2"><button type="button" onclick="enableRathodPing()" class="text-[10px] text-sky-300 font-bold">Enable alerts</button><button type="button" onclick="markAllRgaNotificationsRead()" class="text-[10px] text-emerald-300 font-bold">Mark read</button><button type="button" onclick="toggleRgaNotificationPanel(false)" class="text-zinc-400 px-2">✕</button></div>
     </div>
     <div id="rga-notification-list" class="overflow-y-auto max-h-[calc(68vh-58px)] p-2 space-y-1"><div class="text-center text-xs text-zinc-500 py-6">अभी कोई notification नहीं है।</div></div>
   </section>
@@ -1160,6 +1160,7 @@
             
             <button type="button" class="dm-clear-all-btn vip-pill w-8 h-8 rounded-full text-sm flex items-center justify-center border border-rose-400/25 text-rose-200" onclick="clearCurrentDmChat()" title="Clear this chat" aria-label="Clear this chat">🗑️</button>
             
+            <button type="button" id="rga-thread-notification-bell" onclick="toggleRgaNotificationPanel()" class="vip-pill w-8 h-8 rounded-full text-base relative" title="Notifications" aria-label="Notifications">🔔<span id="rga-thread-notification-count" class="hidden absolute -top-1 -right-1 min-w-[15px] h-[15px] px-1 rounded-full bg-rose-600 text-white text-[8px] font-black items-center justify-center">0</span></button>
             <button type="button" id="dm-audio-call-button" onclick="startPrivateCall('audio')" class="vip-pill w-9 h-9 rounded-full text-lg flex items-center justify-center" title="Voice call">📞</button>
             <button type="button" id="dm-video-call-button" onclick="startPrivateCall('video')" class="vip-pill w-9 h-9 rounded-full text-lg flex items-center justify-center" title="Video call">📹</button>
             <button onclick="closePrivateChat()" class="vip-pill px-3 py-2 rounded-lg text-[10px] font-bold text-amber-100">← Chats</button>
@@ -1222,6 +1223,7 @@
             <div class="min-w-0"><div id="dm-group-name" class="text-sm font-bold text-amber-100 truncate">Group</div><div id="dm-group-meta" class="text-[10px] text-emerald-300 truncate">Group conversation</div></div>
           </div>
           <div class="flex items-center gap-1 shrink-0">
+            <button type="button" onclick="toggleRgaNotificationPanel()" class="vip-pill w-8 h-8 rounded-full text-base relative" title="Notifications" aria-label="Notifications">🔔<span id="rga-group-notification-count" class="hidden absolute -top-1 -right-1 min-w-[15px] h-[15px] px-1 rounded-full bg-rose-600 text-white text-[8px] font-black items-center justify-center">0</span></button>
             <button id="dm-group-add-btn" type="button" onclick="openDmGroupAddMembers()" class="vip-pill w-9 h-9 rounded-full text-base" title="Add members">＋</button>
             <button id="dm-group-edit-btn" type="button" onclick="editDmGroup()" class="vip-pill w-9 h-9 rounded-full text-base" title="Edit group">✎</button>
             <button type="button" onclick="leaveDmGroup()" class="vip-pill px-2.5 py-2 rounded-lg text-[10px] font-bold text-amber-100" title="Leave group">Leave</button>
@@ -2533,6 +2535,7 @@
         cloudReady = true;
         restoreRgaPendingGoogleTab(user);
         initPrivateCallInbox();
+        ensureDmInboxRealtime();
         if (currentTab === "live-video") setTimeout(() => arenaLiveInit().catch(err => console.warn("Arena Live init:", err)), 0);
         if (document.getElementById("profile-modal") && !document.getElementById("profile-modal").classList.contains("hidden")) refreshRgaAuthStatus();
         if (currentTab === "chat") loadDmInbox();
@@ -5938,13 +5941,16 @@
       const previousScrollTop=area.scrollTop;
       const previousScrollHeight=area.scrollHeight;
       try {
-        let groupQuery=supabaseClient.from("private_group_messages")
-          .select("id,group_id,sender_id,body,message_type,attachment_path,attachment_name,attachment_mime,reply_to_ai_id,created_at")
-          .eq("group_id",groupId).order("created_at",{ascending:false});
-        if(loadOlder&&dmGroupHasOlderMessages&&dmGroupOldestMessageAt)groupQuery=groupQuery.lt("created_at",dmGroupOldestMessageAt);
-        else if(loadOlder)groupQuery=groupQuery.limit(0);
-        const {data:groupPage,error}=await groupQuery.limit(DM_MESSAGE_PAGE_SIZE);
-        if(error) throw error;
+        let groupPage=[];
+        if(!loadOlder||dmGroupHasOlderMessages){
+          let groupQuery=supabaseClient.from("private_group_messages")
+            .select("id,group_id,sender_id,body,message_type,attachment_path,attachment_name,attachment_mime,reply_to_ai_id,created_at")
+            .eq("group_id",groupId).order("created_at",{ascending:false});
+          if(loadOlder&&dmGroupOldestMessageAt)groupQuery=groupQuery.lt("created_at",dmGroupOldestMessageAt);
+          const groupResult=await groupQuery.limit(DM_MESSAGE_PAGE_SIZE);
+          if(groupResult.error)throw groupResult.error;
+          groupPage=groupResult.data||[];
+        }
         const groupPageRows=(groupPage||[]).slice().reverse();
         if(loadOlder)dmGroupLoadedRows=[...groupPageRows,...dmGroupLoadedRows];
         else dmGroupLoadedRows=groupPageRows;
@@ -5952,13 +5958,16 @@
         dmGroupOldestMessageAt=dmGroupLoadedRows[0]?.created_at||null;
         const messages=dmGroupLoadedRows;
         const aiConversationKey=rgaChatAIConversationKey("group",groupId);
-        let groupAiQuery=supabaseClient.from("rga_ai_chat_messages")
-          .select("id,body,created_at,message_kind,provider").eq("conversation_key",aiConversationKey)
-          .order("created_at",{ascending:false});
-        if(loadOlder&&dmGroupHasOlderAiMessages&&dmGroupOldestAiMessageAt)groupAiQuery=groupAiQuery.lt("created_at",dmGroupOldestAiMessageAt);
-        else if(loadOlder)groupAiQuery=groupAiQuery.limit(0);
-        const {data:groupAiPage,error:aiError}=await groupAiQuery.limit(DM_MESSAGE_PAGE_SIZE);
-        if(aiError)throw aiError;
+        let groupAiPage=[];
+        if(!loadOlder||dmGroupHasOlderAiMessages){
+          let groupAiQuery=supabaseClient.from("rga_ai_chat_messages")
+            .select("id,body,created_at,message_kind,provider").eq("conversation_key",aiConversationKey)
+            .order("created_at",{ascending:false});
+          if(loadOlder&&dmGroupOldestAiMessageAt)groupAiQuery=groupAiQuery.lt("created_at",dmGroupOldestAiMessageAt);
+          const groupAiResult=await groupAiQuery.limit(DM_MESSAGE_PAGE_SIZE);
+          if(groupAiResult.error)throw groupAiResult.error;
+          groupAiPage=groupAiResult.data||[];
+        }
         const groupAiPageRows=(groupAiPage||[]).slice().reverse();
         if(loadOlder)dmGroupLoadedAIRows=[...groupAiPageRows,...dmGroupLoadedAIRows];
         else dmGroupLoadedAIRows=groupAiPageRows;
@@ -6163,12 +6172,14 @@
       try { localStorage.setItem(rgaNotificationStorageKey(), JSON.stringify(rgaNotificationItems.slice(0, 40))); } catch (_) {}
     }
     function updateRgaNotificationBadge() {
-      const badge = document.getElementById("rga-notification-count");
-      if (!badge) return;
       const unread = rgaNotificationItems.filter(item => !item.read).length;
-      badge.textContent = unread > 99 ? "99+" : String(unread);
-      badge.classList.toggle("hidden", unread === 0);
-      badge.classList.toggle("flex", unread > 0);
+      ["rga-notification-count","rga-thread-notification-count","rga-group-notification-count"].forEach(id=>{
+        const badge=document.getElementById(id);
+        if(!badge)return;
+        badge.textContent=unread>99?"99+":String(unread);
+        badge.classList.toggle("hidden",unread===0);
+        badge.classList.toggle("flex",unread>0);
+      });
     }
     function renderRgaNotifications() {
       const list = document.getElementById("rga-notification-list");
@@ -7324,16 +7335,16 @@
       const requestId = ++dmMessageLoadRequest;
       const filter = "and(sender_id.eq." + profile.id + ",receiver_id.eq." + otherId + "),and(sender_id.eq." + otherId + ",receiver_id.eq." + profile.id + ")";
       try {
-        let messageQuery = supabaseClient.from("private_messages")
-          .select("id,sender_id,receiver_id,body,message_type,attachment_path,attachment_name,attachment_mime,attachment_size,reply_to_id,reply_to_ai_id,created_at")
-          .or(filter).order("created_at", { ascending: false });
-        if (loadOlder && dmHasOlderPrivateMessages && dmOldestPrivateMessageAt) {
-          messageQuery = messageQuery.lt("created_at", dmOldestPrivateMessageAt);
-        } else if (loadOlder) {
-          messageQuery = messageQuery.limit(0);
+        let data = [];
+        if (!loadOlder || dmHasOlderPrivateMessages) {
+          let messageQuery = supabaseClient.from("private_messages")
+            .select("id,sender_id,receiver_id,body,message_type,attachment_path,attachment_name,attachment_mime,attachment_size,reply_to_id,reply_to_ai_id,created_at")
+            .or(filter).order("created_at", { ascending: false });
+          if (loadOlder && dmOldestPrivateMessageAt) messageQuery = messageQuery.lt("created_at", dmOldestPrivateMessageAt);
+          const result = await messageQuery.limit(DM_MESSAGE_PAGE_SIZE);
+          if (result.error) throw result.error;
+          data = result.data || [];
         }
-        const { data, error } = await messageQuery.limit(DM_MESSAGE_PAGE_SIZE);
-        if (error) throw error;
         if (requestId !== dmMessageLoadRequest || dmSelectedUser?.id !== otherId) return;
         const messagePage = (data || []).slice().reverse();
         if (loadOlder) dmLoadedPrivateRows = [...messagePage, ...dmLoadedPrivateRows];
@@ -7382,13 +7393,16 @@
           if (!reactionResult.error) reactions = reactionResult.data || [];
         }
         const aiConversationKey=rgaChatAIConversationKey("private",otherId);
-        let aiQuery=supabaseClient.from("rga_ai_chat_messages")
-          .select("id,body,created_at,message_kind,provider").eq("conversation_key",aiConversationKey)
-          .order("created_at",{ascending:false});
-        if(loadOlder && dmHasOlderAiMessages && dmOldestAiMessageAt) aiQuery=aiQuery.lt("created_at",dmOldestAiMessageAt);
-        else if(loadOlder) aiQuery=aiQuery.limit(0);
-        const {data:aiPage,error:aiError}=await aiQuery.limit(DM_MESSAGE_PAGE_SIZE);
-        if(aiError)throw aiError;
+        let aiPage=[];
+        if(!loadOlder || dmHasOlderAiMessages){
+          let aiQuery=supabaseClient.from("rga_ai_chat_messages")
+            .select("id,body,created_at,message_kind,provider").eq("conversation_key",aiConversationKey)
+            .order("created_at",{ascending:false});
+          if(loadOlder && dmOldestAiMessageAt)aiQuery=aiQuery.lt("created_at",dmOldestAiMessageAt);
+          const aiResult=await aiQuery.limit(DM_MESSAGE_PAGE_SIZE);
+          if(aiResult.error)throw aiResult.error;
+          aiPage=aiResult.data||[];
+        }
         const aiPageRows=(aiPage||[]).slice().reverse();
         if(loadOlder) dmLoadedAIRows=[...aiPageRows,...dmLoadedAIRows];
         else dmLoadedAIRows=aiPageRows;
