@@ -6224,7 +6224,7 @@
     function addRgaNotification(item) {
       if (!item || !item.id) return;
       if (rgaNotificationItems.some(existing => existing.id === item.id)) return;
-      rgaNotificationItems.unshift({...item, createdAt:item.createdAt || new Date().toISOString(), read:false});
+      rgaNotificationItems.unshift({...item, createdAt:item.createdAt || new Date().toISOString(), read:!!item.read});
       rgaNotificationItems = rgaNotificationItems.slice(0, 40);
       saveRgaNotifications();
       renderRgaNotifications();
@@ -6318,18 +6318,17 @@
         const { data } = await supabaseClient.from("profiles").select("name").eq("id", message.sender_id).maybeSingle();
         senderName = data?.name || "A contact";
       }
-      addRgaNotification({
-        id:"private:" + messageKey, kind:"private", peerId:message.sender_id,
-        title:senderName, body:message.body || (message.attachment_mime?.startsWith("image/") ? "📷 Photo" : "New private message"),
-        createdAt:message.created_at
-      });
-      if (!("Notification" in window) || Notification.permission !== "granted") return;
-
       const thread = document.getElementById("dm-thread-panel");
       const isViewingThisChat = currentTab === "chat" &&
         document.visibilityState === "visible" &&
         dmSelectedUser?.id === message.sender_id &&
         thread && !thread.classList.contains("hidden");
+      addRgaNotification({
+        id:"private:" + messageKey, kind:"private", peerId:message.sender_id,
+        title:senderName, body:message.body || (message.attachment_mime?.startsWith("image/") ? "📷 Photo" : "New private message"),
+        createdAt:message.created_at, read:!!isViewingThisChat
+      });
+      if (!("Notification" in window) || Notification.permission !== "granted") return;
       if (isViewingThisChat) return;
 
       try {
@@ -6368,8 +6367,10 @@
         const groupName=groupResult.data?.name||"Group chat";
         const senderName=senderResult.data?.name||"A member";
         const body=message.body||(message.attachment_mime?.startsWith("image/")?"📷 Photo":"New group message");
-        addRgaNotification({id:"group:"+messageKey,kind:"group",groupId:message.group_id,title:senderName+" • "+groupName,body,createdAt:message.created_at});
-        if(("Notification" in window)&&Notification.permission==="granted"&&document.visibilityState!=="visible"){
+        const groupThread=document.getElementById("dm-group-thread-panel");
+        const isViewingGroup=currentTab==="chat"&&document.visibilityState==="visible"&&dmActiveGroup?.id===message.group_id&&groupThread&&!groupThread.classList.contains("hidden");
+        addRgaNotification({id:"group:"+messageKey,kind:"group",groupId:message.group_id,title:senderName+" • "+groupName,body,createdAt:message.created_at,read:!!isViewingGroup});
+        if(("Notification" in window)&&Notification.permission==="granted"&&!isViewingGroup&&document.visibilityState!=="visible"){
           const title="Rathod Ping • "+senderName;
           const options={body:groupName+": "+body,icon:"./icons/royal-arena.svg",badge:"./icons/royal-arena.svg",tag:"rathod-group-"+message.group_id,data:{url:new URL("./",window.location.href).href}};
           const registration=await navigator.serviceWorker?.getRegistration();
