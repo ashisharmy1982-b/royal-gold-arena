@@ -5560,6 +5560,7 @@
     let dmHasOlderPrivateMessages = false;
     let dmHasOlderAiMessages = false;
     let dmLoadingOlderMessages = false;
+    let dmVisibleMessageCount = DM_MESSAGE_PAGE_SIZE;
     let dmGroupCacheId = null;
     let dmGroupLoadedRows = [];
     let dmGroupLoadedAIRows = [];
@@ -5568,6 +5569,7 @@
     let dmGroupHasOlderMessages = false;
     let dmGroupHasOlderAiMessages = false;
     let dmGroupLoadingOlderMessages = false;
+    let dmGroupVisibleMessageCount = DM_MESSAGE_PAGE_SIZE;
     let dmTypingTimeout = null;
     let dmPeerIsOnline = false;
     let dmPeerBlocked = false;
@@ -5935,6 +5937,7 @@
         dmGroupCacheId=groupId;dmGroupLoadedRows=[];dmGroupLoadedAIRows=[];
         dmGroupOldestMessageAt=null;dmGroupOldestAiMessageAt=null;
         dmGroupHasOlderMessages=false;dmGroupHasOlderAiMessages=false;
+        dmGroupVisibleMessageCount=DM_MESSAGE_PAGE_SIZE;
       }
       if(loadOlder)dmGroupLoadingOlderMessages=true;
       const keepCurrentScroll=area.scrollHeight-area.scrollTop-area.clientHeight>72;
@@ -5988,10 +5991,13 @@
           if(olderAiError)throw olderAiError;
           (olderAiRows||[]).forEach(row=>aiRowsById.set(String(row.id),row));
         }
-        const renderMessages=[
+        const allRenderMessages=[
           ...(messages||[]).map(m=>({...m,isRathodAI:false})),
           ...visibleAiRows.map(m=>({...m,isRathodAI:true,message_type:"ai"}))
         ].sort((a,b)=>new Date(a.created_at||0)-new Date(b.created_at||0));
+        if(loadOlder)dmGroupVisibleMessageCount+=DM_MESSAGE_PAGE_SIZE;
+        else dmGroupVisibleMessageCount=DM_MESSAGE_PAGE_SIZE;
+        const renderMessages=allRenderMessages.slice(-dmGroupVisibleMessageCount);
         if((aiRows||[]).length&&aiRows[aiRows.length-1].message_kind==="notice")setRathodAIActive("group",false);
         const ids=[...new Set((messages||[]).map(m=>m.sender_id))];
         const {data:people}=ids.length ? await supabaseClient.from("profiles").select("id,name,avatar").in("id",ids) : {data:[]};
@@ -7327,6 +7333,7 @@
         dmOldestAiMessageAt = null;
         dmHasOlderPrivateMessages = false;
         dmHasOlderAiMessages = false;
+        dmVisibleMessageCount = DM_MESSAGE_PAGE_SIZE;
       }
       if (loadOlder) dmLoadingOlderMessages = true;
       const keepCurrentScroll=area.scrollHeight-area.scrollTop-area.clientHeight>72;
@@ -7425,10 +7432,13 @@
         }
         aiParentMap.forEach((row,id)=>replyParents.set(id,{...row,message_type:"ai",isRathodAI:true}));
         if (requestId !== dmMessageLoadRequest || dmSelectedUser?.id !== otherId) return;
-        const renderMessages=[
+        const allRenderMessages=[
           ...messages.map(m=>({...m,isRathodAI:false})),
           ...visibleAiRows.map(m=>({...m,isRathodAI:true,message_type:"ai"}))
         ].sort((a,b)=>new Date(a.created_at||0)-new Date(b.created_at||0));
+        if(loadOlder)dmVisibleMessageCount+=DM_MESSAGE_PAGE_SIZE;
+        else dmVisibleMessageCount=DM_MESSAGE_PAGE_SIZE;
+        const renderMessages=allRenderMessages.slice(-dmVisibleMessageCount);
         if((aiRows||[]).length&&aiRows[aiRows.length-1].message_kind==="notice")setRathodAIActive("private",false);
         area.replaceChildren();
         if (!renderMessages.length) {
@@ -8277,6 +8287,14 @@
     let privateCallRingtoneTimer = null;
     let privateCallAudioContext = null;
 
+    function primePrivateCallAudio() {
+      try {
+        const AudioCtx=window.AudioContext||window.webkitAudioContext;
+        if(!AudioCtx)return;
+        if(!privateCallAudioContext)privateCallAudioContext=new AudioCtx();
+        if(privateCallAudioContext.state==="suspended")void privateCallAudioContext.resume().catch(()=>{});
+      } catch(_) {}
+    }
     function playPrivateCallRingTone() {
       try {
         const AudioCtx=window.AudioContext||window.webkitAudioContext;
@@ -8298,9 +8316,7 @@
         });
       } catch(error) { console.warn("Call ringtone unavailable:",error); }
     }
-    document.addEventListener("pointerdown", () => {
-      if(privateCallAudioContext?.state==="suspended")void privateCallAudioContext.resume().catch(()=>{});
-    }, {passive:true});
+    document.addEventListener("pointerdown", primePrivateCallAudio, {passive:true});
     function startPrivateCallRingtone() {
       stopPrivateCallRingtone();
       playPrivateCallRingTone();
@@ -8442,6 +8458,7 @@
 
     async function startPrivateCall(type) {
       if (!ensureOnlineAllowed()) return;
+      primePrivateCallAudio();
       if (!dmSelectedUser) {
         showToast("Private Chat mein pehle kisi contact ko open karo.");
         return;
