@@ -478,6 +478,377 @@
     .dm-composer-input::-webkit-scrollbar-thumb{background:rgba(245,200,76,.25);border-radius:99px}
     /* Reduce visual load: disable decorative CSS motion throughout the app. */
     *,*::before,*::after { animation:none !important; transition:none !important; scroll-behavior:auto !important; }
+
+    /* =========================================================
+       RATHOD HUB VIP REFRESH — PUBLIC CHAT, VIDEO CALL, BROWSER
+       Visual-only overrides; existing actions and realtime logic
+       remain attached to their original elements.
+       ========================================================= */
+
+    /* Home-only notification bell */
+    #rga-notification-bell:not(.hidden) {
+      width: 40px;
+      height: 40px;
+      border-radius: 14px;
+      color: #fff3c4;
+      border: 1px solid rgba(255,220,128,.62);
+      background: linear-gradient(145deg,rgba(245,200,76,.28),rgba(112,72,15,.42));
+      box-shadow: 0 5px 16px rgba(0,0,0,.32),inset 0 1px rgba(255,255,255,.2),0 0 16px rgba(245,200,76,.12);
+    }
+    #rga-notification-panel {
+      border-color: rgba(255,214,112,.5);
+      background: linear-gradient(155deg,rgba(25,22,18,.99),rgba(6,9,15,.99) 68%);
+      box-shadow: 0 24px 70px rgba(0,0,0,.72),inset 0 1px rgba(255,255,255,.08);
+    }
+
+    /* Public live chat — premium glass room */
+    #tab-public-chat {
+      background:
+        radial-gradient(ellipse at 10% 0%,rgba(20,184,166,.13),transparent 42%),
+        radial-gradient(ellipse at 100% 18%,rgba(245,200,76,.12),transparent 38%),
+        linear-gradient(180deg,#090d14 0%,#08090d 100%);
+    }
+    #tab-public-chat > .dm-chat-surface:first-child {
+      position: relative;
+      overflow: hidden;
+      padding: 17px 16px;
+      border-radius: 23px;
+      border: 1px solid rgba(245,200,76,.42);
+      background:
+        radial-gradient(circle at 88% 15%,rgba(20,184,166,.2),transparent 30%),
+        linear-gradient(125deg,rgba(36,30,18,.98),rgba(12,18,25,.98) 56%,rgba(8,11,17,.98));
+      box-shadow: 0 16px 34px rgba(0,0,0,.38),inset 0 1px rgba(255,255,255,.09);
+    }
+    #tab-public-chat > .dm-chat-surface:first-child:after {
+      content: "RATHOD LIVE • COMMUNITY";
+      display: block;
+      margin-top: 12px;
+      width: fit-content;
+      padding: 5px 9px;
+      border: 1px solid rgba(45,212,191,.3);
+      border-radius: 99px;
+      color: #83e7d6;
+      background: rgba(13,148,136,.1);
+      font: 800 8px/1.2 'Plus Jakarta Sans',sans-serif;
+      letter-spacing: .17em;
+    }
+    #public-chat-status {
+      padding: 6px 9px;
+      border-radius: 99px;
+      border: 1px solid rgba(52,211,153,.28);
+      background: rgba(16,185,129,.1);
+      font-weight: 800;
+      letter-spacing: .08em;
+      white-space: nowrap;
+    }
+    #tab-public-chat #public-chat-name-wrap {
+      padding: 12px;
+      border-radius: 15px;
+      border: 1px solid rgba(245,200,76,.2);
+      background: rgba(0,0,0,.28);
+    }
+    #public-chat-name,
+    #public-chat-input {
+      color: #fff8e8 !important;
+      border: 1px solid rgba(245,200,76,.34) !important;
+      background: linear-gradient(145deg,rgba(8,13,20,.98),rgba(20,24,31,.96)) !important;
+      box-shadow: inset 0 1px 3px rgba(0,0,0,.45);
+    }
+    #public-chat-messages {
+      min-height: 48vh;
+      max-height: 62vh;
+      border-radius: 22px;
+      border: 1px solid rgba(45,212,191,.22);
+      background:
+        radial-gradient(circle at 50% 0%,rgba(20,184,166,.07),transparent 42%),
+        linear-gradient(180deg,rgba(15,22,31,.97),rgba(5,8,14,.98));
+      box-shadow: inset 0 1px rgba(255,255,255,.045),0 14px 30px rgba(0,0,0,.32);
+      scrollbar-color: rgba(45,212,191,.4) transparent;
+    }
+    #public-chat-messages [data-message-id] {
+      padding: 11px 13px !important;
+      border: 1px solid rgba(245,200,76,.16) !important;
+      border-radius: 15px !important;
+      background: linear-gradient(145deg,rgba(31,35,39,.88),rgba(12,16,23,.94)) !important;
+      box-shadow: 0 5px 14px rgba(0,0,0,.18),inset 0 1px rgba(255,255,255,.04);
+    }
+    #public-chat-messages [data-message-id] > div:first-child {
+      padding-bottom: 5px;
+      border-bottom: 1px solid rgba(255,255,255,.055);
+    }
+    #public-chat-messages [data-message-id] p {
+      padding-top: 5px;
+      line-height: 1.55;
+    }
+    #tab-public-chat form {
+      padding: 7px;
+      gap: 8px;
+      border: 1px solid rgba(245,200,76,.26);
+      border-radius: 18px;
+      background: rgba(13,17,24,.96);
+      box-shadow: 0 10px 25px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.05);
+    }
+    #tab-public-chat form button {
+      min-width: 76px;
+      border-radius: 13px;
+      color: #171106;
+      background: linear-gradient(135deg,#fff0b2,#e9b83f 58%,#a86f13);
+      box-shadow: 0 5px 14px rgba(198,143,30,.22),inset 0 1px rgba(255,255,255,.45);
+    }
+
+    /* Video call lobby */
+    #tab-video {
+      background:
+        radial-gradient(ellipse at 50% 0%,rgba(245,200,76,.12),transparent 42%),
+        linear-gradient(180deg,#090b11,#050609 82%);
+    }
+    #vc-lobby-view {
+      scrollbar-color: rgba(245,200,76,.38) transparent;
+    }
+    #vc-lobby-view > .vip-card:first-child {
+      position: relative;
+      overflow: hidden;
+      padding: 17px;
+      border-radius: 24px;
+      border: 1px solid rgba(245,200,76,.4);
+      background:
+        radial-gradient(circle at 90% 8%,rgba(56,189,248,.15),transparent 31%),
+        radial-gradient(circle at 8% 95%,rgba(245,158,11,.12),transparent 35%),
+        linear-gradient(145deg,#211b12,#11151d 58%,#080b11);
+      box-shadow: 0 18px 42px rgba(0,0,0,.43),inset 0 1px rgba(255,255,255,.1);
+    }
+    #vc-mode-eyebrow { color:#e8c66d; letter-spacing:.2em; }
+    #vc-mode-pill {
+      border-radius: 99px;
+      box-shadow: inset 0 1px rgba(255,255,255,.12);
+    }
+    #vc-turn-status {
+      padding: 8px 10px;
+      border-radius: 11px;
+      border: 1px solid rgba(148,163,184,.15);
+      background: rgba(0,0,0,.22);
+    }
+    #vc-lobby-view > .vip-card:first-child > div.relative {
+      min-height: 190px;
+      border: 1px solid rgba(245,200,76,.32);
+      border-radius: 20px;
+      box-shadow: 0 12px 28px rgba(0,0,0,.4),inset 0 1px rgba(255,255,255,.06);
+    }
+    #vc-preview-video { object-fit: cover; }
+    #vc-preview-placeholder {
+      background:
+        radial-gradient(circle at 50% 35%,rgba(245,200,76,.14),transparent 42%),
+        linear-gradient(145deg,rgba(14,18,26,.94),rgba(4,6,10,.97));
+    }
+    #vc-room-title,
+    #vc-join-code {
+      min-height: 46px;
+      border: 1px solid rgba(245,200,76,.32) !important;
+      border-radius: 14px !important;
+      background: rgba(5,8,14,.88) !important;
+      box-shadow: inset 0 1px 4px rgba(0,0,0,.42);
+    }
+    #vc-lobby-view > .vip-card:first-child button {
+      min-height: 43px;
+      border-radius: 13px;
+    }
+    #vc-lobby-view > .vip-card:last-child {
+      padding: 15px;
+      border-radius: 21px;
+      border: 1px solid rgba(56,189,248,.22);
+      background: linear-gradient(145deg,rgba(12,22,31,.98),rgba(8,11,17,.98));
+      box-shadow: 0 13px 30px rgba(0,0,0,.3),inset 0 1px rgba(255,255,255,.045);
+    }
+    #vc-public-rooms-list > * {
+      padding: 11px 12px;
+      border-radius: 14px;
+      border: 1px solid rgba(245,200,76,.17);
+      background: linear-gradient(120deg,rgba(245,200,76,.07),rgba(15,23,42,.6));
+    }
+
+    /* Active video call stage and controls */
+    #vc-active-view:not(.hidden) {
+      background:
+        radial-gradient(ellipse at 50% 0%,rgba(245,200,76,.1),transparent 40%),
+        #05070b;
+    }
+    #vc-active-view > div:first-child {
+      padding: 12px 14px;
+      border-bottom: 1px solid rgba(245,200,76,.3);
+      background: linear-gradient(100deg,rgba(25,22,17,.98),rgba(9,14,21,.98) 65%,rgba(16,26,32,.98));
+      box-shadow: 0 6px 18px rgba(0,0,0,.24);
+    }
+    #vc-active-title {
+      font-family: 'Cinzel',serif;
+      font-size: 13px;
+      letter-spacing: .04em;
+    }
+    #vc-peer-count {
+      border-radius: 99px;
+      padding: 6px 10px;
+      box-shadow: inset 0 1px rgba(255,255,255,.1);
+    }
+    #vc-grid {
+      padding: 12px;
+      gap: 12px;
+      align-content: center;
+      background:
+        radial-gradient(circle at 50% 50%,rgba(23,34,46,.28),transparent 70%);
+    }
+    #vc-grid > div {
+      min-width: 0;
+      min-height: 140px;
+      border: 1px solid rgba(245,200,76,.36) !important;
+      border-radius: 22px !important;
+      background: linear-gradient(145deg,#171c24,#06080d) !important;
+      box-shadow: 0 12px 30px rgba(0,0,0,.42),inset 0 1px rgba(255,255,255,.07);
+    }
+    #vc-grid video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      background: #05070b;
+    }
+    #vc-grid > div > div.absolute.bottom-2 {
+      border: 1px solid rgba(245,200,76,.22);
+      border-radius: 99px;
+      background: rgba(3,6,10,.76);
+      backdrop-filter: blur(12px);
+    }
+    #vc-active-view > div:last-of-type {
+      padding: 12px 12px 64px;
+      border-top: 1px solid rgba(245,200,76,.26);
+      background: linear-gradient(100deg,rgba(21,18,14,.98),rgba(7,11,17,.98));
+      box-shadow: 0 -10px 28px rgba(0,0,0,.28);
+    }
+    #vc-active-view #btn-vc-mic,
+    #vc-active-view #btn-vc-cam,
+    #vc-active-view #btn-vc-flip,
+    #vc-active-view #btn-vc-spk,
+    #vc-active-view #btn-vc-chat {
+      width: 46px;
+      height: 46px;
+      border-radius: 15px;
+      border: 1px solid rgba(245,200,76,.28);
+      background: linear-gradient(145deg,#252b34,#11161e);
+      box-shadow: 0 5px 13px rgba(0,0,0,.3),inset 0 1px rgba(255,255,255,.08);
+    }
+    #vc-active-view button[onclick="leaveVideoCall()"] {
+      width: 52px;
+      height: 46px;
+      border-radius: 15px;
+      background: linear-gradient(145deg,#fb7185,#be123c);
+      box-shadow: 0 6px 16px rgba(190,18,60,.28),inset 0 1px rgba(255,255,255,.22);
+    }
+    #vc-chat-drawer {
+      border-color: rgba(245,200,76,.38) !important;
+      background: linear-gradient(160deg,rgba(21,20,19,.985),rgba(5,9,15,.985)) !important;
+      backdrop-filter: blur(22px);
+    }
+    #vc-chat-drawer > div:first-child {
+      padding: 13px 15px;
+      border-bottom: 1px solid rgba(245,200,76,.2);
+      background: rgba(245,200,76,.045);
+    }
+    #vc-chat-messages {
+      background: radial-gradient(circle at 50% 0%,rgba(45,212,191,.07),transparent 55%);
+    }
+
+    /* Shared browser — premium control room */
+    #tab-shared-browser {
+      background:
+        radial-gradient(ellipse at 95% 0%,rgba(20,184,166,.14),transparent 38%),
+        radial-gradient(ellipse at 0% 30%,rgba(245,200,76,.1),transparent 38%),
+        linear-gradient(180deg,#090d13,#05070b 85%);
+    }
+    #tab-shared-browser > .vip-card:first-child {
+      position: relative;
+      overflow: hidden;
+      padding: 17px;
+      border-radius: 23px;
+      border: 1px solid rgba(245,200,76,.42);
+      background:
+        radial-gradient(circle at 88% 10%,rgba(20,184,166,.18),transparent 30%),
+        linear-gradient(130deg,#211b12,#101823 65%,#090c12);
+      box-shadow: 0 17px 38px rgba(0,0,0,.42),inset 0 1px rgba(255,255,255,.1);
+    }
+    #tab-shared-browser > .vip-card:first-child h2 {
+      letter-spacing: .045em;
+      text-shadow: 0 4px 18px rgba(245,200,76,.12);
+    }
+    #tab-shared-browser > .vip-card:not(:first-child) {
+      padding: 15px;
+      border-radius: 20px;
+      border: 1px solid rgba(245,200,76,.24);
+      background: linear-gradient(145deg,rgba(24,27,32,.97),rgba(8,12,18,.98));
+      box-shadow: 0 13px 30px rgba(0,0,0,.34),inset 0 1px rgba(255,255,255,.06);
+    }
+    #tab-shared-browser #sb-admin-panel {
+      border-color: rgba(245,200,76,.38);
+      background:
+        radial-gradient(circle at 95% 0%,rgba(245,200,76,.11),transparent 35%),
+        linear-gradient(145deg,#211b12,#0b1119);
+    }
+    #tab-shared-browser #sb-student-panel {
+      border-color: rgba(56,189,248,.28);
+      background:
+        radial-gradient(circle at 95% 0%,rgba(56,189,248,.12),transparent 35%),
+        linear-gradient(145deg,#101f2c,#090d14);
+    }
+    #tab-shared-browser input {
+      min-height: 45px;
+      border-radius: 13px;
+      border: 1px solid rgba(56,189,248,.28);
+      background: rgba(4,8,14,.92);
+      box-shadow: inset 0 1px 3px rgba(0,0,0,.42);
+    }
+    #tab-shared-browser button.gold-btn {
+      border-radius: 13px;
+      box-shadow: 0 6px 15px rgba(190,139,35,.22),inset 0 1px rgba(255,255,255,.36);
+    }
+    #tab-shared-browser #sb-admin-preview,
+    #tab-shared-browser #sb-student-video {
+      border: 1px solid rgba(45,212,191,.35);
+      border-radius: 18px;
+      background: #020509;
+      box-shadow: 0 12px 28px rgba(0,0,0,.4);
+    }
+    #tab-shared-browser #sb-viewer-panel {
+      border-color: rgba(239,68,68,.34);
+      background: linear-gradient(145deg,rgba(36,15,20,.98),rgba(8,10,16,.98));
+    }
+    #tab-shared-browser #sb-chat-panel {
+      border-color: rgba(45,212,191,.3);
+      background: linear-gradient(145deg,rgba(11,28,31,.98),rgba(7,12,18,.98));
+    }
+    #sb-chat-list {
+      border-color: rgba(45,212,191,.2) !important;
+      border-radius: 13px !important;
+      background: rgba(2,8,13,.72) !important;
+    }
+    #sb-chat-panel input {
+      min-height: 40px;
+      border-color: rgba(45,212,191,.22);
+    }
+
+    /* Call and browser chat panels share the refreshed premium surfaces. */
+    #vc-chat-messages,
+    #sb-chat-list { scrollbar-width: thin; scrollbar-color: rgba(45,212,191,.35) transparent; }
+    @media (max-width: 640px) {
+      #tab-public-chat { padding: 10px 10px 76px !important; }
+      #public-chat-messages { min-height: 46vh; max-height: 58vh; }
+      #vc-lobby-view { padding: 12px 11px 76px !important; gap: 12px !important; }
+      #vc-lobby-view > .vip-card:first-child { padding: 13px; }
+      #vc-active-view > div:last-of-type { gap: 5px; }
+      #vc-active-view #btn-vc-mic,
+      #vc-active-view #btn-vc-cam,
+      #vc-active-view #btn-vc-flip,
+      #vc-active-view #btn-vc-spk,
+      #vc-active-view #btn-vc-chat { width: 42px; height: 42px; border-radius: 13px; }
+      #vc-active-view button[onclick="leaveVideoCall()"] { width: 46px; height: 42px; }
+      #tab-shared-browser { padding: 12px 11px 76px !important; }
+    }
+
 </style>
 </head>
 <body class="flex flex-col h-full w-full">
@@ -2085,6 +2456,10 @@
       SFX.click();
       currentTab = tab;
       document.getElementById("app-global-header")?.classList.remove("hidden");
+      // Keep the notification bell on the home/lobby screen only.
+      const homeBell = document.getElementById("rga-notification-bell");
+      if (homeBell) homeBell.classList.toggle("hidden", tab !== "lobby");
+      if (tab !== "lobby") document.getElementById("rga-notification-panel")?.classList.add("hidden");
       ["lobby", "live-video", "shared-browser", "chess", "video", "ludo", "xo", "chat", "public-chat", "nitro", "stats"].forEach((t) => {
         const section = document.getElementById("tab-" + t);
         const nav = document.getElementById("nav-" + t);
