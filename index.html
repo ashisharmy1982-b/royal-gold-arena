@@ -1820,7 +1820,7 @@
             
             <button type="button" class="dm-clear-all-btn vip-pill w-8 h-8 rounded-full text-sm flex items-center justify-center border border-rose-400/25 text-rose-200" onclick="clearCurrentDmChat()" title="Clear this chat" aria-label="Clear this chat">🗑️</button>
             
-            <button type="button" id="rga-thread-notification-bell" onclick="toggleRgaNotificationPanel()" class="vip-pill w-8 h-8 rounded-full text-base relative" title="Notifications" aria-label="Notifications">🔔<span id="rga-thread-notification-count" class="hidden absolute -top-1 -right-1 min-w-[15px] h-[15px] px-1 rounded-full bg-rose-600 text-white text-[8px] font-black items-center justify-center">0</span></button>
+            
             <button type="button" id="dm-audio-call-button" onclick="startPrivateCall('audio')" class="vip-pill w-9 h-9 rounded-full text-lg flex items-center justify-center" title="Voice call">📞</button>
             <button type="button" id="dm-video-call-button" onclick="startPrivateCall('video')" class="vip-pill w-9 h-9 rounded-full text-lg flex items-center justify-center" title="Video call">📹</button>
             <button onclick="closePrivateChat()" class="vip-pill px-3 py-2 rounded-lg text-[10px] font-bold text-amber-100">← Chats</button>
@@ -1883,7 +1883,7 @@
             <div class="min-w-0"><div id="dm-group-name" class="text-sm font-bold text-amber-100 truncate">Group</div><div id="dm-group-meta" class="text-[10px] text-emerald-300 truncate">Group conversation</div></div>
           </div>
           <div class="flex items-center gap-1 shrink-0">
-            <button type="button" onclick="toggleRgaNotificationPanel()" class="vip-pill w-8 h-8 rounded-full text-base relative" title="Notifications" aria-label="Notifications">🔔<span id="rga-group-notification-count" class="hidden absolute -top-1 -right-1 min-w-[15px] h-[15px] px-1 rounded-full bg-rose-600 text-white text-[8px] font-black items-center justify-center">0</span></button>
+            
             <button id="dm-group-add-btn" type="button" onclick="openDmGroupAddMembers()" class="vip-pill w-9 h-9 rounded-full text-base" title="Add members">＋</button>
             <button id="dm-group-edit-btn" type="button" onclick="editDmGroup()" class="vip-pill w-9 h-9 rounded-full text-base" title="Edit group">✎</button>
             <button type="button" onclick="leaveDmGroup()" class="vip-pill px-2.5 py-2 rounded-lg text-[10px] font-bold text-amber-100" title="Leave group">Leave</button>
