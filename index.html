@@ -2458,6 +2458,18 @@
         const { data, error } = await supabaseClient.from("app_config").select("*").eq("id", 1).maybeSingle();
         if (error) throw error;
         appConfig = data || {};
+        const nextRingtoneUrl = appConfig.global_call_ringtone_url && rgaSafeUrl(appConfig.global_call_ringtone_url) !== "#" ? rgaSafeUrl(appConfig.global_call_ringtone_url) : "";
+        rgaGlobalCallRingtoneUrl = nextRingtoneUrl;
+        if (privateCallCustomRingtoneAudio && privateCallRingtoneActive && privateCallCustomRingtoneAudio.src !== nextRingtoneUrl) {
+          privateCallCustomRingtoneAudio.pause();
+          privateCallCustomRingtoneAudio = null;
+          if (nextRingtoneUrl) playPrivateCallRingTone();
+        }
+        if (!rgaCallRingtoneConfigChannel) {
+          rgaCallRingtoneConfigChannel = supabaseClient.channel("rga-global-call-ringtone-config")
+            .on("postgres_changes", {event:"UPDATE",schema:"public",table:"app_config",filter:"id=eq.1"}, () => { void loadAppConfig(); })
+            .subscribe();
+        }
         const banner = document.getElementById("rga-banner");
         if (appConfig.ads_enabled && (appConfig.banner_title || appConfig.banner_text)) {
           document.getElementById("rga-banner-title").textContent = appConfig.banner_title || "Special Offer";
@@ -8951,6 +8963,10 @@
     let privateCallDurationTimer = null;
     let privateCallRingtoneTimer = null;
     let privateCallAudioContext = null;
+    let privateCallCustomRingtoneAudio = null;
+    let privateCallRingtoneActive = false;
+    let rgaGlobalCallRingtoneUrl = "";
+    let rgaCallRingtoneConfigChannel = null;
 
     function primePrivateCallAudio() {
       try {
@@ -8961,6 +8977,24 @@
       } catch(_) {}
     }
     function playPrivateCallRingTone() {
+      if (rgaGlobalCallRingtoneUrl) {
+        try {
+          if (!privateCallCustomRingtoneAudio) {
+            privateCallCustomRingtoneAudio = new Audio();
+            privateCallCustomRingtoneAudio.preload = "auto";
+            privateCallCustomRingtoneAudio.addEventListener("ended", () => {
+              if (privateCallRingtoneActive) setTimeout(playPrivateCallRingTone, 450);
+            });
+          }
+          if (privateCallCustomRingtoneAudio.src !== rgaGlobalCallRingtoneUrl) {
+            privateCallCustomRingtoneAudio.src = rgaGlobalCallRingtoneUrl;
+          }
+          privateCallCustomRingtoneAudio.currentTime = 0;
+          const playPromise = privateCallCustomRingtoneAudio.play();
+          if (playPromise?.catch) playPromise.catch(error => console.warn("Custom call ringtone could not autoplay:", error));
+          return;
+        } catch (error) { console.warn("Custom call ringtone unavailable; using built-in tone.", error); }
+      }
       try {
         const AudioCtx=window.AudioContext||window.webkitAudioContext;
         if(!AudioCtx)return;
@@ -8984,12 +9018,21 @@
     document.addEventListener("pointerdown", primePrivateCallAudio, {passive:true});
     function startPrivateCallRingtone() {
       stopPrivateCallRingtone();
-      playPrivateCallRingTone();
-      privateCallRingtoneTimer=setInterval(playPrivateCallRingTone,2300);
+      privateCallRingtoneActive = true;
+      if (rgaGlobalCallRingtoneUrl) playPrivateCallRingTone();
+      else {
+        playPrivateCallRingTone();
+        privateCallRingtoneTimer=setInterval(playPrivateCallRingTone,2300);
+      }
     }
     function stopPrivateCallRingtone() {
+      privateCallRingtoneActive = false;
       if(privateCallRingtoneTimer)clearInterval(privateCallRingtoneTimer);
       privateCallRingtoneTimer=null;
+      if (privateCallCustomRingtoneAudio) {
+        privateCallCustomRingtoneAudio.pause();
+        try { privateCallCustomRingtoneAudio.currentTime = 0; } catch (_) {}
+      }
     }
 
     function initPrivateCallInbox() {
