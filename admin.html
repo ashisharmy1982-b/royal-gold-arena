@@ -84,6 +84,18 @@
       </div>
 
       <section class="panel p-5 space-y-4">
+        <div><h3 class="royal text-base text-amber-100 font-bold">Global Incoming Call Ringtone</h3><p class="text-[11px] text-zinc-500 mt-1">Ek hi ringtone sabhi users ke incoming private voice/video calls par chalegi. Sirf Admin ise badal sakta hai.</p></div>
+        <div class="rounded-xl border border-amber-300/15 bg-black/25 p-3 space-y-2">
+          <div class="text-[10px] font-bold tracking-widest text-amber-200">CURRENT DEFAULT RINGTONE</div>
+          <audio id="global-ringtone-preview" class="w-full" controls preload="none"></audio>
+          <p id="global-ringtone-status" class="text-[10px] text-zinc-500">Built-in ringtone is active.</p>
+        </div>
+        <div><label class="text-[11px] text-amber-100 font-bold">Choose ringtone audio (MP3, M4A, OGG, WAV • max 5 MB)</label><input id="global-ringtone-file" class="field mt-1" type="file" accept="audio/mpeg,audio/mp3,audio/mp4,audio/aac,audio/ogg,audio/wav,audio/x-wav,audio/webm,audio/flac" /></div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2"><button id="save-global-ringtone-btn" class="btn btn-gold w-full">Upload & Set For Everyone</button><button id="reset-global-ringtone-btn" class="btn btn-soft w-full">Use Built-in Default</button></div>
+        <p class="text-[10px] text-zinc-500">Nayi ringtone save hote hi sabhi connected users ke app mein update ho jayegi. Browser ko sound chalane ke liye pehle user interaction ki permission chahiye hoti hai.</p>
+      </section>
+
+      <section class="panel p-5 space-y-4">
         <div><h3 class="royal text-base text-amber-100 font-bold">Video Call TURN Relay</h3><p class="text-[11px] text-zinc-500 mt-1">Metered credential settings. Use the credential API key from Metered, never its Secret Key.</p></div>
         <div><label class="text-[11px] text-amber-100 font-bold">Metered app name</label><input id="turn-app-name" class="field mt-1" maxlength="100" autocomplete="off" placeholder="your-app-name (without .metered.live)" /></div>
         <div><label class="text-[11px] text-amber-100 font-bold">TURN credential API key</label><input id="turn-api-key" class="field mt-1" type="password" maxlength="300" autocomplete="off" placeholder="Paste credential API key from Metered" /></div>
@@ -270,6 +282,10 @@
     $("turn-app-name").value = data.turn_app_name || "";
     $("turn-api-key").value = data.turn_api_key || "";
     $("turn-region").value = data.turn_region || "india";
+    const ringtoneUrl = safeUrl(data.global_call_ringtone_url || "");
+    const preview = $("global-ringtone-preview");
+    if (ringtoneUrl) { preview.src = ringtoneUrl; $("global-ringtone-status").textContent = "Custom ringtone active for all users."; }
+    else { preview.removeAttribute("src"); preview.load(); $("global-ringtone-status").textContent = "Built-in default ringtone is active."; }
   }
   async function refreshAll() {
     try {
@@ -368,6 +384,67 @@
     } catch (err) { status(err.message || "Could not save settings", true); }
     finally { btn.disabled = false; }
   }
+  async function saveGlobalCallRingtone() {
+    const file = $("global-ringtone-file").files?.[0];
+    if (!file) { status("Pehle ringtone audio file choose karein.", true); return; }
+    if (!String(file.type || "").startsWith("audio/") || file.size > 5 * 1024 * 1024) {
+      status("Audio file select karein. Maximum size 5 MB hai.", true); return;
+    }
+    const btn = $("save-global-ringtone-btn"); btn.disabled = true;
+    let uploadedPath = "";
+    try {
+      const extByType = {"audio/mpeg":"mp3","audio/mp3":"mp3","audio/mp4":"m4a","audio/aac":"aac","audio/ogg":"ogg","audio/wav":"wav","audio/x-wav":"wav","audio/webm":"webm","audio/flac":"flac"};
+      const ext = extByType[file.type] || (file.name.split(".").pop() || "mp3").toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,5) || "mp3";
+      uploadedPath = "global/call-ringtone-" + Date.now() + "." + ext;
+      status("Uploading new global ringtone...");
+      const { error: uploadError } = await client.storage.from("rga-call-ringtone").upload(uploadedPath, file, {contentType:file.type || "audio/mpeg", upsert:false, cacheControl:"60"});
+      if (uploadError) throw uploadError;
+      const { data: publicData } = client.storage.from("rga-call-ringtone").getPublicUrl(uploadedPath);
+      const newUrl = publicData?.publicUrl;
+      if (!newUrl) throw new Error("Could not create ringtone URL.");
+      const oldUrl = currentConfig?.global_call_ringtone_url || "";
+      const { error: updateError } = await client.from("app_config").update({global_call_ringtone_url:newUrl,updated_at:new Date().toISOString()}).eq("id",1);
+      if (updateError) throw updateError;
+      if (oldUrl) {
+        try {
+          const marker = "/storage/v1/object/public/rga-call-ringtone/";
+          const oldIndex = oldUrl.indexOf(marker);
+          if (oldIndex >= 0) {
+            const oldPath = decodeURIComponent(oldUrl.slice(oldIndex + marker.length).split("?")[0]);
+            if (oldPath && oldPath !== uploadedPath) await client.storage.from("rga-call-ringtone").remove([oldPath]);
+          }
+        } catch (_) {}
+      }
+      $("global-ringtone-file").value = "";
+      status("Global ringtone updated. All users will now hear this ringtone on incoming calls.");
+      await loadConfig();
+    } catch (err) {
+      if (uploadedPath) { try { await client.storage.from("rga-call-ringtone").remove([uploadedPath]); } catch (_) {} }
+      status(err.message || "Could not update global ringtone.", true);
+    } finally { btn.disabled = false; }
+  }
+  async function resetGlobalCallRingtone() {
+    const btn = $("reset-global-ringtone-btn"); btn.disabled = true;
+    try {
+      const oldUrl = currentConfig?.global_call_ringtone_url || "";
+      const { error } = await client.from("app_config").update({global_call_ringtone_url:null,updated_at:new Date().toISOString()}).eq("id",1);
+      if (error) throw error;
+      if (oldUrl) {
+        try {
+          const marker = "/storage/v1/object/public/rga-call-ringtone/";
+          const oldIndex = oldUrl.indexOf(marker);
+          if (oldIndex >= 0) {
+            const oldPath = decodeURIComponent(oldUrl.slice(oldIndex + marker.length).split("?")[0]);
+            if (oldPath) await client.storage.from("rga-call-ringtone").remove([oldPath]);
+          }
+        } catch (_) {}
+      }
+      status("Built-in default ringtone restored for everyone.");
+      await loadConfig();
+    } catch (err) { status(err.message || "Could not reset ringtone.", true); }
+    finally { btn.disabled = false; }
+  }
+
   function renderRoomList(targetId, rows, table) {
     const target = $(targetId); target.replaceChildren();
     if (!rows.length) { target.textContent = "No active rooms."; return; }
@@ -416,6 +493,8 @@
     $("user-search").addEventListener("keydown",e=>{if(e.key==="Enter")searchUsers();});
     $("save-config-btn").addEventListener("click",()=>saveConfig("ads"));
     $("save-turn-btn").addEventListener("click",()=>saveConfig("turn"));
+    $("save-global-ringtone-btn").addEventListener("click",saveGlobalCallRingtone);
+    $("reset-global-ringtone-btn").addEventListener("click",resetGlobalCallRingtone);
     $("save-update-btn").addEventListener("click",()=>saveConfig("update"));
     $("load-rooms-btn").addEventListener("click",loadRooms);
     const {data,error}=await client.auth.getSession();
