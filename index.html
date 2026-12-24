@@ -1870,7 +1870,7 @@
           <input id="dm-camera-input" type="file" accept="image/*" capture="environment" class="hidden" onchange="handleDmAttachment(event)" />
           <button type="button" onclick="document.getElementById('dm-file-input').click()" class="vip-pill w-9 h-10 rounded-xl text-lg shrink-0" title="Photo / Video / File">＋</button>
           <input id="dm-file-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,application/pdf" class="hidden" onchange="handleDmAttachment(event)" />
-          <textarea id="dm-message-input" rows="1" maxlength="2000" autocomplete="off" oninput="handleDmComposerInput(event)" onkeydown="handleDmComposerKeydown(event)" placeholder="Type your message..." class="dm-composer-input flex-1 min-w-0 bg-black/55 border border-amber-400/35 rounded-xl px-3 py-2.5 text-xs text-white outline-none focus:border-amber-300"></textarea>
+          <textarea id="dm-message-input" rows="1" maxlength="2000" autocomplete="off" oninput="handleDmComposerInput(event)" onkeydown="handleDmComposerKeydown(event)" placeholder="Message... (photo/voice ke liye //@AI se puchho)" class="dm-composer-input flex-1 min-w-0 bg-black/55 border border-amber-400/35 rounded-xl px-3 py-2.5 text-xs text-white outline-none focus:border-amber-300"></textarea>
           <button type="button" id="dm-voice-btn" onclick="toggleDmRecording()" class="vip-pill w-9 h-10 rounded-xl text-lg shrink-0" title="Voice note">🎙️</button>
           <button type="submit" class="gold-btn px-3 py-2.5 rounded-xl text-xs font-bold shrink-0">Send</button>
         </form>
@@ -1907,7 +1907,7 @@
           <input id="dm-group-camera-input" type="file" accept="image/*" capture="environment" class="hidden" onchange="handleDmGroupImage(event)" />
           <button type="button" onclick="document.getElementById('dm-group-file-input').click()" class="vip-pill w-9 h-10 rounded-xl text-lg shrink-0" title="Choose image">＋</button>
           <input id="dm-group-file-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif" class="hidden" onchange="handleDmGroupImage(event)" />
-          <input id="dm-group-message-input" type="text" maxlength="4000" autocomplete="off" placeholder="Message the group..." class="flex-1 min-w-0 bg-black/55 border border-amber-400/35 rounded-xl px-3 py-2.5 text-xs text-white outline-none focus:border-amber-300" />
+          <input id="dm-group-message-input" type="text" maxlength="4000" autocomplete="off" placeholder="Message... (photo ke liye //@AI se puchho)" class="flex-1 min-w-0 bg-black/55 border border-amber-400/35 rounded-xl px-3 py-2.5 text-xs text-white outline-none focus:border-amber-300" />
           <button type="submit" class="gold-btn px-3 py-2.5 rounded-xl text-xs font-bold shrink-0">Send</button>
         </form>
         <div class="text-[9px] text-amber-200/55 text-center shrink-0">Arena Groups • Private members • Manual chat updates</div>
