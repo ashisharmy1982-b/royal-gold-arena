@@ -1237,6 +1237,60 @@
       .rga-call-peer-name { margin-top:15px; font-size:22px; }
       .rga-call-type { margin-top:15px; }
     }
+
+    /* Final call-controls overrides: keep the call tray aligned like a modern messenger. */
+    .rga-call-active-actions:not(.hidden) {
+      display:grid !important;
+      grid-template-columns:repeat(3,minmax(0,1fr));
+      justify-items:center;
+      align-items:start;
+      gap:18px 12px;
+      width:100%;
+      max-width:340px;
+      margin:0 auto;
+      padding:14px 0 18px;
+    }
+    .rga-call-control {
+      display:flex;
+      width:76px;
+      min-width:0;
+      flex-direction:column;
+      align-items:center;
+      justify-content:center;
+      gap:7px;
+      border:0;
+      background:transparent;
+      color:#f2ead5;
+      touch-action:manipulation;
+    }
+    .rga-call-control > span {
+      display:grid;
+      place-items:center;
+      width:58px;
+      height:58px;
+      border:1px solid rgba(221,225,230,.13);
+      border-radius:50%;
+      background:linear-gradient(145deg,#293039,#171b20);
+      color:#f5f7fa;
+      box-shadow:0 8px 23px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.07);
+      font-size:22px;
+    }
+    .rga-call-control small { color:#e4e8e5; font-size:10px; font-weight:650; letter-spacing:.01em; }
+    .rga-call-control.active > span { background:linear-gradient(145deg,#725b26,#3b301b); border-color:rgba(244,202,101,.55); color:#ffedb8; }
+    .rga-call-control:disabled { opacity:.35; filter:saturate(.4); }
+    .rga-call-control.rga-call-end { margin:0; }
+    .rga-call-control.rga-call-end > span {
+      width:60px; height:60px; border-radius:50%; transform:rotate(135deg);
+      background:linear-gradient(145deg,#ff6474,#d71939 76%); border:0;
+      box-shadow:0 10px 28px rgba(215,25,57,.28);
+    }
+    .rga-call-control.rga-call-end small { color:#ffadb6; }
+    #dm-call-status { color:#aeb6b1; font-size:13px; font-weight:550; }
+    .rga-call-privacy-note,.rga-call-footer { display:none !important; }
+    @media (max-width:640px) {
+      .rga-call-active-actions:not(.hidden) { gap:18px 10px; max-width:320px; padding-bottom:24px; }
+      .rga-call-control { width:72px; }
+    }
 </style>
 </head>
 <body class="flex flex-col h-full w-full">
