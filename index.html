@@ -1140,7 +1140,73 @@
 
     @keyframes rgaCallPulse { 0%,100% { box-shadow:0 0 0 0 rgba(212,175,55,.25),0 0 28px rgba(212,175,55,.16); transform:scale(1); } 50% { box-shadow:0 0 0 16px rgba(212,175,55,0),0 0 44px rgba(212,175,55,.28); transform:scale(1.035); } }
     .rga-call-ringing { animation:rgaCallPulse 1.8s ease-in-out infinite; }
-    .rga-call-avatar { box-shadow:0 0 0 5px rgba(212,175,55,.07),0 0 38px rgba(212,175,55,.22); }
+.rga-call-avatar { box-shadow:0 0 0 5px rgba(212,175,55,.07),0 0 38px rgba(212,175,55,.22); }
+    /* Native-dialer inspired Royal VIP private-call screen. */
+    #dm-call-overlay { padding:0 !important; background:radial-gradient(ellipse at 50% 12%,rgba(36,94,77,.18),transparent 34%),radial-gradient(ellipse at 50% 80%,rgba(171,125,25,.13),transparent 42%),rgba(3,4,6,.97) !important; }
+    .rga-call-panel { position:relative; isolation:isolate; overflow:hidden; display:flex; flex-direction:column; justify-content:space-between; width:min(100%,520px); height:min(900px,100dvh); min-height:600px; padding:clamp(22px,5vh,42px) clamp(22px,6vw,36px) 24px; color:#f8f3df; background:radial-gradient(ellipse at 50% 36%,rgba(194,151,49,.12),transparent 46%),linear-gradient(160deg,#15150f 0%,#0b0d0d 47%,#08090b 100%); border:1px solid rgba(228,190,89,.26); box-shadow:0 28px 100px rgba(0,0,0,.75),inset 0 1px 0 rgba(255,239,180,.07); }
+    .rga-call-panel:before { content:""; position:absolute; inset:10px; border:1px solid rgba(230,193,101,.08); border-radius:27px; pointer-events:none; z-index:-1; }
+    .rga-call-topbar,.rga-call-brand,.rga-call-secure { display:flex; align-items:center; }
+    .rga-call-topbar { justify-content:space-between; gap:12px; }
+    .rga-call-brand { gap:10px; }
+    .rga-call-brand-mark { display:grid; place-items:center; width:38px; height:38px; border-radius:13px; font-family:Georgia,serif; font-size:23px; font-weight:900; color:#171006; background:linear-gradient(145deg,#fff0b2,#d5a437 65%,#8f6417); box-shadow:0 5px 18px rgba(199,154,50,.22); }
+    .rga-call-brand b,.rga-call-brand small { display:block; }
+    .rga-call-brand b { font-size:10px; letter-spacing:.19em; color:#f4d98b; }
+    .rga-call-brand small { margin-top:3px; font-size:8px; letter-spacing:.16em; color:#84928b; }
+    .rga-call-secure { gap:7px; padding:8px 11px; border:1px solid rgba(76,201,147,.19); border-radius:99px; background:rgba(31,112,81,.1); color:#8be1b8; font-size:9px; font-weight:800; letter-spacing:.12em; }
+    .rga-call-secure span { font-size:8px; color:#53d59c; text-shadow:0 0 9px #39ba83; }
+    .rga-call-center { display:flex; flex:1; min-height:0; flex-direction:column; justify-content:center; align-items:center; text-align:center; padding:26px 0 20px; }
+    .rga-call-audio-stage { display:flex; flex-direction:column; align-items:center; justify-content:center; }
+    .rga-call-avatar-halo { width:174px; height:174px; display:grid; place-items:center; border-radius:50%; border:1px solid rgba(225,184,77,.28); background:radial-gradient(circle,rgba(211,167,63,.17),rgba(211,167,63,.025) 62%,transparent 68%); box-shadow:0 0 0 10px rgba(211,167,63,.025),0 0 65px rgba(211,167,63,.09); }
+    #dm-call-peer-avatar { width:132px; height:132px; border-radius:50%; border:2px solid rgba(238,201,108,.78); background:radial-gradient(circle at 30% 20%,#302817,#0b0c0d 72%); font-size:58px; }
+    .rga-call-peer-name { margin-top:27px; max-width:100%; overflow-wrap:anywhere; color:#fff3d3; font-size:clamp(24px,6vw,31px); line-height:1.15; font-weight:850; letter-spacing:-.04em; }
+    .rga-call-type { margin-top:27px; color:#8de0b8; font-size:10px; font-weight:900; letter-spacing:.24em; text-transform:uppercase; }
+    .rga-call-status { margin-top:9px; min-height:20px; color:#c2c6c0; font-size:13px; font-weight:500; }
+    .rga-call-privacy-note { margin-top:17px; color:#747e78; font-size:9px; letter-spacing:.06em; }
+    .rga-call-privacy-note span { color:#cba84e; padding:0 5px; }
+    .rga-call-video-stage { position:relative; width:100%; max-height:48vh; aspect-ratio:4/5; overflow:hidden; border:1px solid rgba(226,190,92,.35); border-radius:24px; background:#050607; box-shadow:0 16px 42px rgba(0,0,0,.45); }
+    #dm-call-remote-video { width:100%; height:100%; object-fit:cover; }
+    #dm-call-local-video { position:absolute; right:12px; bottom:12px; width:88px; height:118px; object-fit:cover; border:1px solid rgba(255,224,139,.68); border-radius:15px; background:#101114; box-shadow:0 5px 20px rgba(0,0,0,.5); }
+    .rga-call-video-name { position:absolute; left:12px; bottom:13px; max-width:65%; padding:7px 11px; border:1px solid rgba(255,255,255,.12); border-radius:99px; color:#fff; background:rgba(0,0,0,.55); backdrop-filter:blur(12px); font-size:10px; font-weight:700; }
+    #dm-call-incoming-actions:not(.hidden) { display:grid; grid-template-columns:1fr 1fr; align-items:center; gap:clamp(18px,8vw,46px); padding:15px 8px 22px; }
+    .rga-call-answer-choice { display:flex; min-width:0; flex-direction:column; align-items:center; justify-content:center; gap:7px; border:0; background:transparent; color:#e8eee9; touch-action:manipulation; }
+    .rga-call-choice-icon { display:grid; place-items:center; width:76px; height:76px; border-radius:50%; color:#fff; font-size:31px; font-weight:900; box-shadow:0 10px 32px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.24); transition:transform .15s ease,filter .15s ease; }
+    .rga-call-answer-choice:active .rga-call-choice-icon { transform:scale(.92); filter:brightness(1.18); }
+    .rga-call-decline .rga-call-choice-icon { background:linear-gradient(145deg,#ff6676,#d71435 72%); }
+    .rga-call-accept .rga-call-choice-icon { background:linear-gradient(145deg,#55e6a0,#07894e 72%); }
+    .rga-call-answer-choice b { font-size:10px; letter-spacing:.15em; }
+    .rga-call-answer-choice small { color:#7d8981; font-size:9px; }
+    .rga-call-active-actions:not(.hidden) { display:flex; align-items:flex-start; justify-content:center; gap:clamp(10px,3vw,20px); padding:14px 0 20px; }
+    .rga-call-control { display:flex; width:62px; min-width:0; flex-direction:column; align-items:center; justify-content:center; gap:8px; color:#f2ead5; border:0; background:transparent; touch-action:manipulation; }
+    .rga-call-control > span { display:grid; place-items:center; width:52px; height:52px; border:1px solid rgba(222,190,102,.22); border-radius:50%; background:linear-gradient(145deg,rgba(83,70,39,.55),rgba(21,22,21,.92)); box-shadow:0 7px 20px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.06); font-size:21px; }
+    .rga-call-control small { color:#aab1a9; font-size:9px; font-weight:700; }
+    .rga-call-control:disabled { opacity:.38; filter:saturate(.4); }
+    .rga-call-control.rga-call-end { margin-left:8px; }
+    .rga-call-control.rga-call-end > span { width:62px; height:62px; border:0; border-radius:23px; background:linear-gradient(145deg,#ff6574,#d71939 74%); color:white; font-size:26px; transform:rotate(135deg); box-shadow:0 9px 26px rgba(205,25,55,.28); }
+    .rga-call-control.rga-call-end small { color:#ff9aa5; }
+    .rga-call-footer { display:flex; align-items:center; justify-content:center; gap:10px; color:#68736d; font-size:7px; font-weight:800; letter-spacing:.16em; text-align:center; }
+    .rga-call-footer-line { width:24px; height:1px; background:linear-gradient(90deg,transparent,rgba(207,170,77,.5)); }
+    .rga-call-footer-line:last-child { transform:scaleX(-1); }
+    #dm-call-overlay[data-call-state="incoming"] .rga-call-avatar-halo { animation:rgaCallPulse 1.8s ease-in-out infinite; }
+    #dm-call-overlay[data-call-state="calling"] .rga-call-avatar-halo { animation:rgaCallPulse 2.3s ease-in-out infinite; }
+    @media (max-width:640px) {
+      #dm-call-overlay { align-items:stretch !important; }
+      .rga-call-panel { width:100%; height:100dvh; max-height:none; min-height:0; padding:calc(env(safe-area-inset-top,0px) + 24px) 22px calc(env(safe-area-inset-bottom,0px) + 20px); border:0; border-radius:0; }
+      .rga-call-panel:before { inset:10px; border-radius:22px; }
+      .rga-call-center { padding:18px 0 12px; }
+      .rga-call-avatar-halo { width:158px; height:158px; }
+      #dm-call-peer-avatar { width:120px; height:120px; font-size:52px; }
+      #dm-call-incoming-actions:not(.hidden) { padding-bottom:26px; }
+      .rga-call-choice-icon { width:72px; height:72px; }
+      .rga-call-video-stage { aspect-ratio:4/5; max-height:46vh; }
+    }
+    @media (max-height:680px) {
+      .rga-call-panel { min-height:0; padding-top:16px; padding-bottom:14px; }
+      .rga-call-center { padding:8px 0; }
+      .rga-call-avatar-halo { width:132px; height:132px; }
+      #dm-call-peer-avatar { width:104px; height:104px; font-size:45px; }
+      .rga-call-peer-name { margin-top:15px; font-size:22px; }
+      .rga-call-type { margin-top:15px; }
+    }
 </style>
 </head>
 <body class="flex flex-col h-full w-full">
@@ -2050,38 +2116,54 @@
   </nav>
 
   <!-- ONE-TO-ONE PRIVATE VOICE / VIDEO CALL -->
-  <div id="dm-call-overlay" class="hidden fixed inset-0 z-[120] bg-[#050507]/95 backdrop-blur-xl p-4 flex items-center justify-center">
-    <div class="relative overflow-hidden rounded-[2rem] border border-amber-300/30 bg-[radial-gradient(ellipse_at_top,rgba(105,78,20,.24),transparent_58%),linear-gradient(160deg,#17140e,#08080b_65%)] shadow-[0_25px_90px_rgba(0,0,0,.8)] p-5 sm:p-7 w-full max-w-md min-h-[min(650px,88dvh)] flex flex-col justify-between">
-      <div class="flex items-center justify-between gap-2">
-        <div>
-          <div id="dm-call-type" class="text-[10px] tracking-[.2em] text-emerald-300 font-extrabold">VOICE CALL</div>
-          <div id="dm-call-status" class="text-[11px] text-zinc-400 mt-1" aria-live="polite">Calling…</div>
+  <div id="dm-call-overlay" class="hidden fixed inset-0 z-[120] flex items-center justify-center bg-black/95 backdrop-blur-xl">
+    <div class="rga-call-panel">
+      <div class="rga-call-topbar">
+        <div class="rga-call-brand">
+          <span class="rga-call-brand-mark">R</span>
+          <span><b>RATHOD HUB</b><small>ROYAL PRIVATE CALL</small></span>
         </div>
-        <span class="text-[10px] text-emerald-300">🔒 PRIVATE</span>
+        <span class="rga-call-secure"><span>●</span> PRIVATE</span>
       </div>
-      <div class="text-center space-y-2">
-        <div id="dm-call-audio-stage" class="py-5">
-          <div id="dm-call-peer-avatar" class="rga-call-avatar w-32 h-32 mx-auto rounded-full border-2 border-amber-300/80 bg-zinc-900 flex items-center justify-center text-6xl overflow-hidden">👑</div>
-          <div id="dm-call-peer-name" class="text-2xl font-black tracking-tight text-amber-50 mt-6">Player</div>
+
+      <div class="rga-call-center">
+        <div id="dm-call-audio-stage" class="rga-call-audio-stage">
+          <div class="rga-call-avatar-halo">
+            <div id="dm-call-peer-avatar" class="rga-call-avatar flex items-center justify-center overflow-hidden">👑</div>
+          </div>
+          <div id="dm-call-peer-name" class="rga-call-peer-name">Player</div>
         </div>
-        <div id="dm-call-video-stage" class="hidden relative rounded-2xl overflow-hidden bg-black border border-amber-400/20 aspect-video">
-          <video id="dm-call-remote-video" autoplay playsinline muted class="w-full h-full object-cover"></video>
-          <video id="dm-call-local-video" autoplay playsinline muted class="absolute right-2 bottom-2 w-24 sm:w-28 aspect-[3/4] object-cover rounded-xl border border-amber-300/60 bg-zinc-900"></video>
-          <div id="dm-call-video-peer-name" class="absolute left-2 bottom-2 rounded-full bg-black/60 px-2 py-1 text-[10px] text-white"></div>
+
+        <div id="dm-call-video-stage" class="hidden rga-call-video-stage">
+          <video id="dm-call-remote-video" autoplay playsinline muted></video>
+          <video id="dm-call-local-video" autoplay playsinline muted></video>
+          <div id="dm-call-video-peer-name" class="rga-call-video-name"></div>
         </div>
+
+        <div id="dm-call-type" class="rga-call-type">VOICE CALL</div>
+        <div id="dm-call-status" class="rga-call-status" aria-live="polite">Calling…</div>
+        <div class="rga-call-privacy-note">End-to-end private connection <span>•</span> Rathod Hub</div>
       </div>
+
       <audio id="dm-call-remote-audio" autoplay playsinline class="hidden"></audio>
-      <div id="dm-call-incoming-actions" class="hidden grid grid-cols-2 gap-4 pt-3">
-        <button type="button" onclick="declineIncomingPrivateCall()" class="rounded-2xl border border-rose-300/25 bg-rose-600/15 text-rose-100 py-4 text-sm font-black shadow-lg active:scale-95 transition"><span class="block text-3xl mb-1">📵</span>REJECT</button>
-        <button type="button" onclick="acceptIncomingPrivateCall()" class="rounded-2xl border border-emerald-300/30 bg-emerald-500/20 text-emerald-100 py-4 text-sm font-black shadow-lg active:scale-95 transition"><span class="block text-3xl mb-1">📞</span>ANSWER</button>
+
+      <div id="dm-call-incoming-actions" class="hidden rga-call-incoming-actions">
+        <button type="button" onclick="declineIncomingPrivateCall()" class="rga-call-answer-choice rga-call-decline">
+          <span class="rga-call-choice-icon">✕</span><b>DECLINE</b><small>Reject call</small>
+        </button>
+        <button type="button" onclick="acceptIncomingPrivateCall()" class="rga-call-answer-choice rga-call-accept">
+          <span class="rga-call-choice-icon">☎</span><b>ANSWER</b><small>Accept call</small>
+        </button>
       </div>
-      <div id="dm-call-active-actions" class="hidden flex items-center justify-center gap-3">
-        <button id="dm-call-mic-btn" type="button" onclick="togglePrivateCallMic()" class="vip-pill w-12 h-12 rounded-full text-xl" title="Mute microphone">🎙️</button>
-        <button id="dm-call-speaker-btn" type="button" onclick="enablePrivateCallAudio()" class="vip-pill w-12 h-12 rounded-full text-xl" title="Enable speaker">🔊</button>
-        <button id="dm-call-camera-btn" type="button" onclick="togglePrivateCallCamera()" class="hidden vip-pill w-12 h-12 rounded-full text-xl" title="Camera on/off">📹</button>
-        <button type="button" onclick="hangupPrivateCall()" class="w-14 h-12 rounded-full bg-rose-600 text-white text-xl font-bold shadow-lg">📞</button>
+
+      <div id="dm-call-active-actions" class="hidden rga-call-active-actions">
+        <button id="dm-call-mic-btn" type="button" onclick="togglePrivateCallMic()" class="rga-call-control" title="Mute microphone"><span>🎙️</span><small>Mute</small></button>
+        <button id="dm-call-speaker-btn" type="button" onclick="enablePrivateCallAudio()" class="rga-call-control" title="Enable speaker"><span>🔊</span><small>Speaker</small></button>
+        <button id="dm-call-camera-btn" type="button" onclick="togglePrivateCallCamera()" class="hidden rga-call-control" title="Camera on/off"><span>📹</span><small>Camera</small></button>
+        <button type="button" onclick="hangupPrivateCall()" class="rga-call-control rga-call-end" title="End call"><span>☎</span><small>End</small></button>
       </div>
-      <div class="text-center text-[10px] text-zinc-500">RATHOD HUB • ROYAL ARENA CALLING</div>
+
+      <div class="rga-call-footer"><span class="rga-call-footer-line"></span><span>ROYAL ARENA • CONNECTED WITH PRIVACY</span><span class="rga-call-footer-line"></span></div>
     </div>
   </div>
 
@@ -9094,15 +9176,38 @@
       const videoStage = document.getElementById("dm-call-video-stage");
       const audioStage = document.getElementById("dm-call-audio-stage");
       const cameraButton = document.getElementById("dm-call-camera-btn");
+      const micButton = document.getElementById("dm-call-mic-btn");
+      const overlay = document.getElementById("dm-call-overlay");
       const isVideo = !!call && call.type === "video" && call.state !== "incoming";
       videoStage?.classList.toggle("hidden", !isVideo);
       audioStage?.classList.toggle("hidden", isVideo);
       cameraButton?.classList.toggle("hidden", !call || call.type !== "video" || call.state === "incoming");
-      if (call) {
-        document.getElementById("dm-call-peer-name").textContent = call.peer?.name || "Arena Player";
-        document.getElementById("dm-call-video-peer-name").textContent = call.peer?.name || "Arena Player";
-        document.getElementById("dm-call-type").textContent = call.type === "video" ? "VIDEO CALL" : "VOICE CALL";
+      if (!call) return;
+      if (overlay) {
+        overlay.dataset.callState = call.state || "active";
+        overlay.dataset.callType = call.type || "audio";
       }
+      document.getElementById("dm-call-peer-name").textContent = call.peer?.name || "Arena Player";
+      document.getElementById("dm-call-video-peer-name").textContent = call.peer?.name || "Arena Player";
+      const typeLabel = document.getElementById("dm-call-type");
+      if (typeLabel) {
+        if (call.state === "incoming") typeLabel.textContent = call.type === "video" ? "INCOMING VIDEO CALL" : "INCOMING VOICE CALL";
+        else if (call.state === "calling") typeLabel.textContent = "OUTGOING " + (call.type === "video" ? "VIDEO CALL" : "VOICE CALL");
+        else if (call.state === "preparing" || call.state === "accepting" || call.state === "connecting") typeLabel.textContent = "SECURE CONNECTION";
+        else typeLabel.textContent = call.type === "video" ? "VIDEO CALL" : "VOICE CALL";
+      }
+      if (micButton) {
+        micButton.disabled = !(call.localStream?.getAudioTracks().length);
+        micButton.querySelector("span").textContent = call.micOn ? "🎙️" : "🔇";
+        micButton.querySelector("small").textContent = micButton.disabled ? "No Mic" : (call.micOn ? "Mute" : "Unmute");
+      }
+      if (cameraButton) {
+        cameraButton.disabled = !(call.localStream?.getVideoTracks().length);
+        cameraButton.querySelector("span").textContent = call.cameraOn ? "📹" : "🚫";
+        cameraButton.querySelector("small").textContent = cameraButton.disabled ? "No Camera" : (call.cameraOn ? "Camera" : "Unmute");
+      }
+      const localVideo = document.getElementById("dm-call-local-video");
+      localVideo?.classList.toggle("hidden", !call.cameraOn);
     }
 
     function showPrivateCallOverlay(incoming) {
@@ -9111,18 +9216,11 @@
       document.getElementById("dm-call-peer-name").textContent = call.peer?.name || "Arena Player";
       document.getElementById("dm-call-video-peer-name").textContent = call.peer?.name || "Arena Player";
       document.getElementById("dm-call-peer-avatar").textContent = call.peer?.avatar || "👑";
-      document.getElementById("dm-call-type").textContent = incoming ? (call.type === "video" ? "INCOMING VIDEO CALL" : "INCOMING VOICE CALL") : (call.state === "calling" ? "SECURE CALLING" : (call.type === "video" ? "VIDEO CALL" : "VOICE CALL"));
       document.getElementById("dm-call-incoming-actions").classList.toggle("hidden", !incoming);
       document.getElementById("dm-call-active-actions").classList.toggle("hidden", !!incoming);
-      document.getElementById("dm-call-mic-btn").textContent = "🎙️";
-      document.getElementById("dm-call-camera-btn").textContent = call.cameraOn ? "📹" : "🚫";
       document.getElementById("dm-call-peer-avatar").classList.toggle("rga-call-ringing", call.state === "calling" || incoming);
       document.getElementById("dm-call-overlay").classList.remove("hidden");
       setPrivateCallStage();
-      if (call.type === "video" && call.state !== "incoming") {
-        document.getElementById("dm-call-video-stage").classList.remove("hidden");
-        document.getElementById("dm-call-audio-stage").classList.add("hidden");
-      }
     }
 
     async function insertPrivateCallSignal(kind, payload = {}) {
