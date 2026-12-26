@@ -9309,12 +9309,14 @@
         switchButton.querySelector("small").textContent = "Switch";
       }
       if (screenButton) {
+        const canCaptureScreen = !!navigator.mediaDevices?.getDisplayMedia;
+        const connectionReady = !!call.pc && call.pc.connectionState === "connected";
         screenButton.classList.toggle("hidden", !videoCall);
-        screenButton.disabled = !navigator.mediaDevices?.getDisplayMedia || !call.pc;
+        screenButton.disabled = !connectionReady;
         screenButton.classList.toggle("active", !!call.screenSharing);
         screenButton.querySelector("span").textContent = call.screenSharing ? "■" : "▣";
-        screenButton.querySelector("small").textContent = call.screenSharing ? "Stop share" : "Share";
-        screenButton.title = navigator.mediaDevices?.getDisplayMedia ? "Share screen" : "Screen share not supported on this device";
+        screenButton.querySelector("small").textContent = call.screenSharing ? "Stop share" : (canCaptureScreen ? "Share" : "Unavailable");
+        screenButton.title = canCaptureScreen ? "Share your screen" : "Screen sharing is not supported by this browser/app";
       }
       const localVideo = document.getElementById("dm-call-local-video");
       localVideo?.classList.toggle("hidden", !call.cameraOn && !call.screenSharing);
@@ -9399,6 +9401,8 @@
       call.localStream = stream;
       call.micOn = stream.getAudioTracks().length > 0;
       call.cameraOn = call.type === "video" && stream.getVideoTracks().length > 0;
+      const initialVideoTrack = stream.getVideoTracks()[0];
+      call.cameraFacing = initialVideoTrack?.getSettings?.().facingMode || "user";
       call.listenOnly = !call.micOn && !call.cameraOn;
       const localVideo = document.getElementById("dm-call-local-video");
       if (call.type === "video" && localVideo) {
@@ -9603,6 +9607,7 @@
         if (pc.connectionState === "connected") startPrivateCallDuration(call);
         else if (pc.connectionState === "failed") updatePrivateCallStatus("Network connection failed • TURN relay may be needed");
         else if (pc.connectionState === "disconnected") updatePrivateCallStatus("Connection interrupted…");
+        setPrivateCallStage();
       };
       pc.oniceconnectionstatechange = () => {
         if (privateCall !== call) return;
@@ -9716,42 +9721,103 @@
     async function switchPrivateCallCamera() {
       const call = privateCall;
       if (!call || call.type !== "video" || !call.localStream?.getVideoTracks().length || call.screenSharing) return;
-      if (!navigator.mediaDevices?.getUserMedia) return showToast("Camera switch is not available here.");
+      if (!navigator.mediaDevices?.getUserMedia) {
+        showToast("Camera switching is not available on this device.");
+        return;
+      }
+
+      const oldTrack = call.localStream.getVideoTracks()[0];
+      const oldSettings = oldTrack.getSettings?.() || {};
+      const oldFacing = oldSettings.facingMode || call.cameraFacing || "user";
+      const nextFacing = oldFacing === "environment" ? "user" : "environment";
+      const oldEnabled = oldTrack.enabled;
+      const videoSender = call.pc?.getSenders?.().find(sender => sender.track?.kind === "video")
+        || call.pc?.getTransceivers?.().find(item => item.receiver?.track?.kind === "video")?.sender;
+
+      // First try switching the current camera track in place. This avoids
+      // opening a second camera while Android is still holding the first one.
       try {
-        const oldTrack = call.localStream.getVideoTracks()[0];
-        const oldSettings = oldTrack.getSettings ? oldTrack.getSettings() : {};
-        const devices = (await navigator.mediaDevices.enumerateDevices?.() || []).filter(device => device.kind === "videoinput");
-        const cameraDevices = devices.filter(device => device.deviceId && device.deviceId !== oldSettings.deviceId);
-        let nextStream;
-        if (cameraDevices.length) {
-          nextStream = await navigator.mediaDevices.getUserMedia({
-            audio: false,
-            video: { deviceId: { exact: cameraDevices[0].deviceId }, width: { ideal: 640 }, height: { ideal: 480 } }
-          });
-        } else {
-          const nextFacing = oldSettings.facingMode === "environment" ? "user" : "environment";
-          nextStream = await navigator.mediaDevices.getUserMedia({
-            audio: false,
-            video: { facingMode: { ideal: nextFacing }, width: { ideal: 640 }, height: { ideal: 480 } }
-          });
+        if (typeof oldTrack.applyConstraints === "function") {
+          await oldTrack.applyConstraints({ facingMode: { exact: nextFacing } });
+          const actualFacing = oldTrack.getSettings?.().facingMode || nextFacing;
+          call.cameraFacing = actualFacing;
+          call.cameraOn = oldEnabled;
+          const preview = document.getElementById("dm-call-local-video");
+          if (preview) {
+            preview.srcObject = call.localStream;
+            preview.play().catch(() => {});
+          }
+          setPrivateCallStage();
+          showToast(actualFacing === nextFacing ? "Camera switched." : "Camera switched.");
+          return;
         }
-        const newTrack = nextStream.getVideoTracks()[0];
-        if (!newTrack) throw new Error("Camera not found.");
-        newTrack.enabled = call.cameraOn;
-        const transceiver = call.pc?.getTransceivers().find(item => item.receiver?.track?.kind === "video");
-        if (transceiver?.sender) await transceiver.sender.replaceTrack(newTrack);
-        call.localStream.removeTrack(oldTrack);
-        call.localStream.addTrack(newTrack);
+      } catch (constraintError) {
+        console.info("In-place camera flip unavailable; reopening camera:", constraintError?.message || constraintError);
+      }
+
+      // Some Android camera providers only switch facing mode after the old
+      // camera is released. Keep a rollback path so a failed flip does not
+      // permanently leave the call without video.
+      try {
         oldTrack.stop();
-        const localVideo = document.getElementById("dm-call-local-video");
-        if (localVideo) {
-          localVideo.srcObject = call.localStream;
-          localVideo.play().catch(() => {});
+        call.localStream.removeTrack(oldTrack);
+
+        let nextStream = null;
+        let lastError = null;
+        for (const videoConstraint of [
+          { facingMode: { exact: nextFacing }, width: { ideal: 640 }, height: { ideal: 480 } },
+          { facingMode: { ideal: nextFacing }, width: { ideal: 640 }, height: { ideal: 480 } }
+        ]) {
+          try {
+            nextStream = await navigator.mediaDevices.getUserMedia({ audio: false, video: videoConstraint });
+            if (nextStream.getVideoTracks().length) break;
+            nextStream.getTracks().forEach(track => track.stop());
+            nextStream = null;
+          } catch (error) {
+            lastError = error;
+          }
+        }
+
+        let newTrack = nextStream?.getVideoTracks()[0] || null;
+        if (!newTrack) {
+          // Restore the previous camera if the requested facing direction is unavailable.
+          try {
+            nextStream = await navigator.mediaDevices.getUserMedia({
+              audio: false,
+              video: { facingMode: { ideal: oldFacing }, width: { ideal: 640 }, height: { ideal: 480 } }
+            });
+            newTrack = nextStream.getVideoTracks()[0] || null;
+          } catch (restoreError) {
+            console.warn("Could not restore previous camera:", restoreError);
+          }
+          if (!newTrack) throw lastError || new Error("No camera is available.");
+          newTrack.enabled = oldEnabled;
+          if (videoSender) await videoSender.replaceTrack(newTrack);
+          call.localStream.addTrack(newTrack);
+          call.cameraFacing = newTrack.getSettings?.().facingMode || oldFacing;
+          call.cameraOn = oldEnabled;
+          setPrivateCallStage();
+          throw new Error("That camera is unavailable; the previous camera was restored.");
+        }
+
+        newTrack.enabled = oldEnabled;
+        if (videoSender) await videoSender.replaceTrack(newTrack);
+        call.localStream.addTrack(newTrack);
+        call.cameraFacing = newTrack.getSettings?.().facingMode || nextFacing;
+        call.cameraOn = oldEnabled;
+
+        const preview = document.getElementById("dm-call-local-video");
+        if (preview) {
+          preview.srcObject = call.localStream;
+          preview.classList.toggle("hidden", !call.cameraOn);
+          preview.play().catch(() => {});
         }
         setPrivateCallStage();
+        showToast("Camera switched.");
       } catch (error) {
         console.warn("Private call camera switch failed:", error);
-        showToast("Camera could not be switched. Please try again.");
+        setPrivateCallStage();
+        showToast(error?.message || "Camera could not be switched. Please check camera permission.");
       }
     }
 
@@ -9763,17 +9829,29 @@
         return;
       }
       if (!navigator.mediaDevices?.getDisplayMedia) {
-        showToast("Screen sharing is not available on this device.");
+        const ua = navigator.userAgent || "";
+        const isMobile = /Android|iPhone|iPad|iPod/i.test(ua);
+        showToast(isMobile
+          ? "इस Android/iPhone browser या app में Screen Share सपोर्ट नहीं है। PC/Laptop Chrome से शेयर करें।"
+          : "इस browser में Screen Share उपलब्ध नहीं है।");
         return;
       }
+      if (call.pc.connectionState !== "connected") {
+        showToast("Screen Share शुरू करने से पहले call connect होने दें।");
+        return;
+      }
+
       try {
+        // getDisplayMedia must be called directly from this button gesture.
         const stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
         const screenTrack = stream.getVideoTracks()[0];
-        if (!screenTrack) throw new Error("Screen source not available.");
-        const transceiver = call.pc.getTransceivers().find(item => item.receiver?.track?.kind === "video");
-        if (!transceiver?.sender) throw new Error("Video sharing is not available in this call.");
-        transceiver.direction = "sendrecv";
-        await transceiver.sender.replaceTrack(screenTrack);
+        if (!screenTrack) throw new Error("Screen source was not selected.");
+
+        const videoSender = call.pc.getSenders().find(sender => sender.track?.kind === "video")
+          || call.pc.getTransceivers().find(item => item.receiver?.track?.kind === "video")?.sender;
+        if (!videoSender) throw new Error("The video channel is not ready for screen sharing.");
+
+        await videoSender.replaceTrack(screenTrack);
         call.screenStream = stream;
         call.screenSharing = true;
         call.cameraBeforeScreenShare = !!call.cameraOn;
@@ -9781,6 +9859,7 @@
         screenTrack.onended = () => {
           if (privateCall === call && call.screenSharing) stopPrivateCallScreenShare(call);
         };
+
         const localVideo = document.getElementById("dm-call-local-video");
         if (localVideo) {
           localVideo.srcObject = stream;
@@ -9791,7 +9870,9 @@
         showToast("Screen sharing started.");
       } catch (error) {
         console.warn("Private call screen sharing failed:", error);
-        showToast("Screen sharing could not start. Please try again.");
+        if (error?.name === "NotAllowedError") showToast("Screen Share की अनुमति नहीं मिली या आपने इसे Cancel किया।");
+        else if (error?.name === "NotSupportedError") showToast("यह browser Screen Share सपोर्ट नहीं करता।");
+        else showToast(error?.message || "Screen sharing could not start. Please try again.");
       }
     }
 
@@ -9805,8 +9886,9 @@
       call.cameraOn = !!call.cameraBeforeScreenShare && !!cameraTrack;
       call.cameraBeforeScreenShare = false;
       if (cameraTrack) cameraTrack.enabled = call.cameraOn;
-      const transceiver = call.pc?.getTransceivers().find(item => item.receiver?.track?.kind === "video");
-      try { if (transceiver?.sender) await transceiver.sender.replaceTrack(cameraTrack && call.cameraOn ? cameraTrack : null); }
+      const videoSender = call.pc?.getSenders?.().find(sender => sender.track?.kind === "video")
+        || call.pc?.getTransceivers?.().find(item => item.receiver?.track?.kind === "video")?.sender;
+      try { if (videoSender) await videoSender.replaceTrack(cameraTrack && call.cameraOn ? cameraTrack : null); }
       catch (error) { console.warn("Could not restore camera after screen share:", error); }
       const localVideo = document.getElementById("dm-call-local-video");
       if (localVideo) {
