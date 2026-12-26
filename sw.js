@@ -1,4 +1,4 @@
-const SW_VERSION = "rga-pwa-v38";
+const SW_VERSION = "rga-pwa-v39";
 const APP_CACHE = SW_VERSION + "-app";
 const RUNTIME_CACHE = SW_VERSION + "-runtime";
 const baseUrl = new URL("./", self.location.href);
