@@ -1141,6 +1141,36 @@
     @keyframes rgaCallPulse { 0%,100% { box-shadow:0 0 0 0 rgba(212,175,55,.25),0 0 28px rgba(212,175,55,.16); transform:scale(1); } 50% { box-shadow:0 0 0 16px rgba(212,175,55,0),0 0 44px rgba(212,175,55,.28); transform:scale(1.035); } }
     .rga-call-ringing { animation:rgaCallPulse 1.8s ease-in-out infinite; }
 .rga-call-avatar { box-shadow:0 0 0 5px rgba(212,175,55,.07),0 0 38px rgba(212,175,55,.22); }
+    /* WhatsApp-inspired compact in-call action tray. */
+    .rga-call-active-actions:not(.hidden) {
+      display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); justify-items:center;
+      align-items:start; gap:18px 12px; width:100%; max-width:340px; margin:0 auto;
+      padding:14px 0 18px;
+    }
+    .rga-call-control { width:76px; gap:7px; }
+    .rga-call-control > span {
+      width:58px; height:58px; border-radius:50%;
+      border:1px solid rgba(221,225,230,.13);
+      background:linear-gradient(145deg,#293039,#171b20);
+      color:#f5f7fa; box-shadow:0 8px 23px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.07);
+      font-size:22px;
+    }
+    .rga-call-control small { color:#e4e8e5; font-size:10px; font-weight:650; letter-spacing:.01em; }
+    .rga-call-control.active > span { background:linear-gradient(145deg,#725b26,#3b301b); border-color:rgba(244,202,101,.55); color:#ffedb8; }
+    .rga-call-control:disabled { opacity:.35; }
+    .rga-call-control.rga-call-end { margin:0; }
+    .rga-call-control.rga-call-end > span {
+      width:60px; height:60px; border-radius:50%; transform:rotate(135deg);
+      background:linear-gradient(145deg,#ff6474,#d71939 76%); border:0;
+      box-shadow:0 10px 28px rgba(215,25,57,.28);
+    }
+    .rga-call-control.rga-call-end small { color:#ffadb6; }
+    #dm-call-status { color:#aeb6b1; font-size:13px; font-weight:550; }
+    .rga-call-privacy-note,.rga-call-footer { display:none !important; }
+    @media (max-width:640px) {
+      .rga-call-active-actions:not(.hidden) { gap:18px 10px; max-width:320px; padding-bottom:24px; }
+      .rga-call-control { width:72px; }
+    }
     /* Native-dialer inspired Royal VIP private-call screen. */
     #dm-call-overlay { padding:0 !important; background:radial-gradient(ellipse at 50% 12%,rgba(36,94,77,.18),transparent 34%),radial-gradient(ellipse at 50% 80%,rgba(171,125,25,.13),transparent 42%),rgba(3,4,6,.97) !important; }
     .rga-call-panel { position:relative; isolation:isolate; overflow:hidden; display:flex; flex-direction:column; justify-content:space-between; width:min(100%,520px); height:min(900px,100dvh); min-height:600px; padding:clamp(22px,5vh,42px) clamp(22px,6vw,36px) 24px; color:#f8f3df; background:radial-gradient(ellipse at 50% 36%,rgba(194,151,49,.12),transparent 46%),linear-gradient(160deg,#15150f 0%,#0b0d0d 47%,#08090b 100%); border:1px solid rgba(228,190,89,.26); box-shadow:0 28px 100px rgba(0,0,0,.75),inset 0 1px 0 rgba(255,239,180,.07); }
@@ -2142,7 +2172,6 @@
 
         <div id="dm-call-type" class="rga-call-type">VOICE CALL</div>
         <div id="dm-call-status" class="rga-call-status" aria-live="polite">Calling…</div>
-        <div class="rga-call-privacy-note">End-to-end private connection <span>•</span> Rathod Hub</div>
       </div>
 
       <audio id="dm-call-remote-audio" autoplay playsinline class="hidden"></audio>
@@ -2158,12 +2187,12 @@
 
       <div id="dm-call-active-actions" class="hidden rga-call-active-actions">
         <button id="dm-call-mic-btn" type="button" onclick="togglePrivateCallMic()" class="rga-call-control" title="Mute microphone"><span>🎙️</span><small>Mute</small></button>
-        <button id="dm-call-speaker-btn" type="button" onclick="enablePrivateCallAudio()" class="rga-call-control" title="Enable speaker"><span>🔊</span><small>Speaker</small></button>
+        <button id="dm-call-speaker-btn" type="button" onclick="enablePrivateCallAudio()" class="rga-call-control" title="Toggle speaker"><span>🔊</span><small>Speaker</small></button>
         <button id="dm-call-camera-btn" type="button" onclick="togglePrivateCallCamera()" class="hidden rga-call-control" title="Camera on/off"><span>📹</span><small>Camera</small></button>
-        <button type="button" onclick="hangupPrivateCall()" class="rga-call-control rga-call-end" title="End call"><span>☎</span><small>End</small></button>
+        <button id="dm-call-switch-camera-btn" type="button" onclick="switchPrivateCallCamera()" class="hidden rga-call-control" title="Switch camera"><span>🔄</span><small>Flip</small></button>
+        <button id="dm-call-screen-btn" type="button" onclick="togglePrivateCallScreenShare()" class="hidden rga-call-control" title="Share screen"><span>▣</span><small>Share</small></button>
+        <button id="dm-call-end-btn" type="button" onclick="hangupPrivateCall()" class="rga-call-control rga-call-end" title="End call"><span>☎</span><small>End</small></button>
       </div>
-
-      <div class="rga-call-footer"><span class="rga-call-footer-line"></span><span>ROYAL ARENA • CONNECTED WITH PRIVACY</span><span class="rga-call-footer-line"></span></div>
     </div>
   </div>
 
@@ -9175,13 +9204,10 @@
       const call = privateCall;
       const videoStage = document.getElementById("dm-call-video-stage");
       const audioStage = document.getElementById("dm-call-audio-stage");
-      const cameraButton = document.getElementById("dm-call-camera-btn");
-      const micButton = document.getElementById("dm-call-mic-btn");
       const overlay = document.getElementById("dm-call-overlay");
       const isVideo = !!call && call.type === "video" && call.state !== "incoming";
       videoStage?.classList.toggle("hidden", !isVideo);
       audioStage?.classList.toggle("hidden", isVideo);
-      cameraButton?.classList.toggle("hidden", !call || call.type !== "video" || call.state === "incoming");
       if (!call) return;
       if (overlay) {
         overlay.dataset.callState = call.state || "active";
@@ -9192,22 +9218,51 @@
       const typeLabel = document.getElementById("dm-call-type");
       if (typeLabel) {
         if (call.state === "incoming") typeLabel.textContent = call.type === "video" ? "INCOMING VIDEO CALL" : "INCOMING VOICE CALL";
-        else if (call.state === "calling") typeLabel.textContent = "OUTGOING " + (call.type === "video" ? "VIDEO CALL" : "VOICE CALL");
-        else if (call.state === "preparing" || call.state === "accepting" || call.state === "connecting") typeLabel.textContent = "SECURE CONNECTION";
+        else if (call.state === "calling") typeLabel.textContent = "CALLING";
+        else if (call.state === "preparing" || call.state === "accepting" || call.state === "connecting") typeLabel.textContent = "CONNECTING";
         else typeLabel.textContent = call.type === "video" ? "VIDEO CALL" : "VOICE CALL";
       }
+      const micButton = document.getElementById("dm-call-mic-btn");
+      const speakerButton = document.getElementById("dm-call-speaker-btn");
+      const cameraButton = document.getElementById("dm-call-camera-btn");
+      const switchButton = document.getElementById("dm-call-switch-camera-btn");
+      const screenButton = document.getElementById("dm-call-screen-btn");
+      const hasMic = !!call.localStream?.getAudioTracks().length;
+      const hasCamera = !!call.localStream?.getVideoTracks().length;
+      const videoCall = call.type === "video" && call.state !== "incoming";
       if (micButton) {
-        micButton.disabled = !(call.localStream?.getAudioTracks().length);
+        micButton.disabled = !hasMic;
+        micButton.classList.toggle("active", !call.micOn && hasMic);
         micButton.querySelector("span").textContent = call.micOn ? "🎙️" : "🔇";
-        micButton.querySelector("small").textContent = micButton.disabled ? "No Mic" : (call.micOn ? "Mute" : "Unmute");
+        micButton.querySelector("small").textContent = !hasMic ? "No mic" : (call.micOn ? "Mute" : "Unmute");
+      }
+      if (speakerButton) {
+        speakerButton.classList.toggle("active", !!call.speakerOn);
+        speakerButton.querySelector("span").textContent = call.speakerOn ? "🔊" : "🔈";
+        speakerButton.querySelector("small").textContent = call.speakerOn ? "Speaker on" : "Speaker";
       }
       if (cameraButton) {
-        cameraButton.disabled = !(call.localStream?.getVideoTracks().length);
+        cameraButton.classList.toggle("hidden", !videoCall);
+        cameraButton.disabled = !hasCamera || !!call.screenSharing;
+        cameraButton.classList.toggle("active", !call.cameraOn && hasCamera);
         cameraButton.querySelector("span").textContent = call.cameraOn ? "📹" : "🚫";
-        cameraButton.querySelector("small").textContent = cameraButton.disabled ? "No Camera" : (call.cameraOn ? "Camera" : "Unmute");
+        cameraButton.querySelector("small").textContent = !hasCamera ? "No camera" : (call.cameraOn ? "Camera" : "Cam off");
+      }
+      if (switchButton) {
+        switchButton.classList.toggle("hidden", !videoCall);
+        switchButton.disabled = !hasCamera || !navigator.mediaDevices?.getUserMedia || !!call.screenSharing;
+        switchButton.querySelector("small").textContent = "Flip";
+      }
+      if (screenButton) {
+        screenButton.classList.toggle("hidden", !videoCall);
+        screenButton.disabled = !navigator.mediaDevices?.getDisplayMedia || !call.pc;
+        screenButton.classList.toggle("active", !!call.screenSharing);
+        screenButton.querySelector("span").textContent = call.screenSharing ? "■" : "▣";
+        screenButton.querySelector("small").textContent = call.screenSharing ? "Stop share" : "Share";
+        screenButton.title = navigator.mediaDevices?.getDisplayMedia ? "Share screen" : "Screen share not supported on this device";
       }
       const localVideo = document.getElementById("dm-call-local-video");
-      localVideo?.classList.toggle("hidden", !call.cameraOn);
+      localVideo?.classList.toggle("hidden", !call.cameraOn && !call.screenSharing);
     }
 
     function showPrivateCallOverlay(incoming) {
@@ -9295,21 +9350,11 @@
         localVideo.srcObject = stream;
         if (call.cameraOn) localVideo.play().catch(() => {});
       }
-      const micButton = document.getElementById("dm-call-mic-btn");
-      const cameraButton = document.getElementById("dm-call-camera-btn");
-      if (micButton) {
-        micButton.textContent = call.micOn ? "🎙️" : "🔇";
-        micButton.disabled = !call.micOn;
-        micButton.title = call.micOn ? "Mute microphone" : "No microphone detected — listening only";
-      }
-      if (cameraButton) {
-        cameraButton.textContent = call.cameraOn ? "📹" : "🚫";
-        cameraButton.disabled = !call.cameraOn;
-        cameraButton.title = call.cameraOn ? "Turn camera off" : "No camera detected — viewing only";
-      }
-      if (call.listenOnly) updatePrivateCallStatus("Listen-only mode • your mic/camera are unavailable");
-      else if (!call.micOn && call.type === "video") updatePrivateCallStatus("Camera available • microphone unavailable");
-      else if (!call.cameraOn && call.type === "video") updatePrivateCallStatus("Microphone available • camera unavailable");
+      call.speakerOn = call.speakerOn === true;
+      if (call.listenOnly) updatePrivateCallStatus("Listen-only mode");
+      else if (!call.micOn && call.type === "video") updatePrivateCallStatus("Mic unavailable");
+      else if (!call.cameraOn && call.type === "video") updatePrivateCallStatus("Camera unavailable");
+      setPrivateCallStage();
       return stream;
     }
 
@@ -9339,7 +9384,9 @@
         pc: null,
         pendingIce: [],
         micOn: false,
-        cameraOn: false
+        cameraOn: false,
+        speakerOn: false,
+        screenSharing: false
       };
       privateCall = call;
       showPrivateCallOverlay(false);
@@ -9406,6 +9453,8 @@
         pendingIce: [],
         micOn: false,
         cameraOn: false,
+        speakerOn: false,
+        screenSharing: false,
         listenOnly: false
       };
       showPrivateCallOverlay(true);
@@ -9469,7 +9518,7 @@
       // Explicit recvonly transceivers are required when this device has no
       // capture device; otherwise WebRTC may negotiate no incoming media.
       if (!localKinds.has("audio")) pc.addTransceiver("audio", { direction: "recvonly" });
-      if (call.type === "video" && !localKinds.has("video")) pc.addTransceiver("video", { direction: "recvonly" });
+      if (call.type === "video" && !localKinds.has("video")) pc.addTransceiver("video", { direction: "sendrecv" });
       pc.ontrack = (event) => {
         if (privateCall !== call) return;
         const stream = event.streams?.[0] || call.remoteStream || new MediaStream();
@@ -9478,7 +9527,8 @@
         const audio = document.getElementById("dm-call-remote-audio");
         audio.srcObject = stream;
         audio.muted = false;
-        audio.play().catch(() => updatePrivateCallStatus("Connected • tap 🔊 to enable speaker audio"));
+        audio.play().then(() => { call.speakerOn = true; setPrivateCallStage(); })
+          .catch(() => { call.speakerOn = false; updatePrivateCallStatus("Tap Speaker to hear"); setPrivateCallStage(); });
         if (call.type === "video") {
           const remoteVideo = document.getElementById("dm-call-remote-video");
           remoteVideo.srcObject = stream;
@@ -9571,30 +9621,139 @@
     }
 
     function togglePrivateCallMic() {
-      if (!privateCall?.localStream || !privateCall.localStream.getAudioTracks().length) return;
-      privateCall.micOn = !privateCall.micOn;
-      privateCall.localStream.getAudioTracks().forEach(track => { track.enabled = privateCall.micOn; });
-      document.getElementById("dm-call-mic-btn").textContent = privateCall.micOn ? "🎙️" : "🔇";
+      const call = privateCall;
+      if (!call?.localStream || !call.localStream.getAudioTracks().length) return;
+      call.micOn = !call.micOn;
+      call.localStream.getAudioTracks().forEach(track => { track.enabled = call.micOn; });
+      setPrivateCallStage();
     }
 
     async function enablePrivateCallAudio() {
+      const call = privateCall;
       const audio = document.getElementById("dm-call-remote-audio");
-      if (!audio || !privateCall) return;
-      audio.muted = false;
-      try {
-        await audio.play();
-        updatePrivateCallStatus(privateCall.connectedAt ? "Speaker enabled • call in progress" : "Speaker enabled • connecting…");
-      } catch (_) {
-        updatePrivateCallStatus("Browser audio is blocked • check site sound permissions");
-        showToast("Browser ne call audio block kiya. Site sound permission Allow karo.");
+      if (!audio || !call) return;
+      const turnOn = !call.speakerOn;
+      audio.muted = !turnOn;
+      if (turnOn) {
+        try {
+          await audio.play();
+          call.speakerOn = true;
+        } catch (_) {
+          call.speakerOn = false;
+          audio.muted = true;
+          showToast("आवाज़ चालू नहीं हुई। Speaker दोबारा दबाएँ।");
+        }
+      } else {
+        call.speakerOn = false;
       }
+      setPrivateCallStage();
     }
 
     function togglePrivateCallCamera() {
-      if (!privateCall?.localStream || privateCall.type !== "video" || !privateCall.localStream.getVideoTracks().length) return;
-      privateCall.cameraOn = !privateCall.cameraOn;
-      privateCall.localStream.getVideoTracks().forEach(track => { track.enabled = privateCall.cameraOn; });
-      document.getElementById("dm-call-camera-btn").textContent = privateCall.cameraOn ? "📹" : "🚫";
+      const call = privateCall;
+      if (!call?.localStream || call.type !== "video" || !call.localStream.getVideoTracks().length || call.screenSharing) return;
+      call.cameraOn = !call.cameraOn;
+      call.localStream.getVideoTracks().forEach(track => { track.enabled = call.cameraOn; });
+      setPrivateCallStage();
+    }
+
+    async function switchPrivateCallCamera() {
+      const call = privateCall;
+      if (!call || call.type !== "video" || !call.localStream?.getVideoTracks().length || call.screenSharing) return;
+      if (!navigator.mediaDevices?.getUserMedia) return showToast("Camera switch is not available here.");
+      try {
+        const oldTrack = call.localStream.getVideoTracks()[0];
+        const oldSettings = oldTrack.getSettings ? oldTrack.getSettings() : {};
+        const devices = (await navigator.mediaDevices.enumerateDevices?.() || []).filter(device => device.kind === "videoinput");
+        const cameraDevices = devices.filter(device => device.deviceId && device.deviceId !== oldSettings.deviceId);
+        let nextStream;
+        if (cameraDevices.length) {
+          nextStream = await navigator.mediaDevices.getUserMedia({
+            audio: false,
+            video: { deviceId: { exact: cameraDevices[0].deviceId }, width: { ideal: 640 }, height: { ideal: 480 } }
+          });
+        } else {
+          const nextFacing = oldSettings.facingMode === "environment" ? "user" : "environment";
+          nextStream = await navigator.mediaDevices.getUserMedia({
+            audio: false,
+            video: { facingMode: { ideal: nextFacing }, width: { ideal: 640 }, height: { ideal: 480 } }
+          });
+        }
+        const newTrack = nextStream.getVideoTracks()[0];
+        if (!newTrack) throw new Error("Camera not found.");
+        newTrack.enabled = call.cameraOn;
+        const transceiver = call.pc?.getTransceivers().find(item => item.receiver?.track?.kind === "video");
+        if (transceiver?.sender) await transceiver.sender.replaceTrack(newTrack);
+        call.localStream.removeTrack(oldTrack);
+        call.localStream.addTrack(newTrack);
+        oldTrack.stop();
+        const localVideo = document.getElementById("dm-call-local-video");
+        if (localVideo) {
+          localVideo.srcObject = call.localStream;
+          localVideo.play().catch(() => {});
+        }
+        setPrivateCallStage();
+      } catch (error) {
+        console.warn("Private call camera switch failed:", error);
+        showToast(error?.message || "Camera could not be switched.");
+      }
+    }
+
+    async function togglePrivateCallScreenShare() {
+      const call = privateCall;
+      if (!call || call.type !== "video" || !call.pc) return;
+      if (call.screenSharing) {
+        await stopPrivateCallScreenShare(call);
+        return;
+      }
+      if (!navigator.mediaDevices?.getDisplayMedia) {
+        showToast("Screen sharing is not supported on this device/browser.");
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+        const screenTrack = stream.getVideoTracks()[0];
+        if (!screenTrack) throw new Error("Screen source not available.");
+        const transceiver = call.pc.getTransceivers().find(item => item.receiver?.track?.kind === "video");
+        if (!transceiver?.sender) throw new Error("Video sharing is not available in this call.");
+        transceiver.direction = "sendrecv";
+        await transceiver.sender.replaceTrack(screenTrack);
+        call.screenStream = stream;
+        call.screenSharing = true;
+        screenTrack.onended = () => {
+          if (privateCall === call && call.screenSharing) stopPrivateCallScreenShare(call);
+        };
+        const localVideo = document.getElementById("dm-call-local-video");
+        if (localVideo) {
+          localVideo.srcObject = stream;
+          localVideo.classList.remove("hidden");
+          localVideo.play().catch(() => {});
+        }
+        setPrivateCallStage();
+        showToast("Screen sharing started.");
+      } catch (error) {
+        console.warn("Private call screen sharing failed:", error);
+        showToast(error?.message || "Screen sharing could not start.");
+      }
+    }
+
+    async function stopPrivateCallScreenShare(call = privateCall) {
+      if (!call?.screenSharing) return;
+      const screenStream = call.screenStream;
+      call.screenSharing = false;
+      call.screenStream = null;
+      screenStream?.getTracks().forEach(track => { track.onended = null; track.stop(); });
+      const cameraTrack = call.localStream?.getVideoTracks()[0] || null;
+      const transceiver = call.pc?.getTransceivers().find(item => item.receiver?.track?.kind === "video");
+      try { if (transceiver?.sender) await transceiver.sender.replaceTrack(cameraTrack && call.cameraOn ? cameraTrack : null); }
+      catch (error) { console.warn("Could not restore camera after screen share:", error); }
+      const localVideo = document.getElementById("dm-call-local-video");
+      if (localVideo) {
+        localVideo.srcObject = cameraTrack && call.cameraOn ? call.localStream : null;
+        localVideo.classList.toggle("hidden", !(cameraTrack && call.cameraOn));
+        if (cameraTrack && call.cameraOn) localVideo.play().catch(() => {});
+      }
+      setPrivateCallStage();
     }
 
     async function hangupPrivateCall(reason = "Call ended") {
@@ -9615,6 +9774,7 @@
       privateCallRingingTimeout = null;
       if (privateCallDurationTimer) clearInterval(privateCallDurationTimer);
       privateCallDurationTimer = null;
+      if (call.screenStream) { call.screenStream.getTracks().forEach(track => { track.onended = null; track.stop(); }); call.screenStream = null; call.screenSharing = false; }
       if (call.pc) { try { call.pc.close(); } catch (_) {} }
       if (call.localStream) call.localStream.getTracks().forEach(track => track.stop());
       const remoteAudio = document.getElementById("dm-call-remote-audio");
