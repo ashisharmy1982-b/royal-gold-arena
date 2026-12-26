@@ -1164,6 +1164,7 @@
       background:linear-gradient(145deg,#ff6474,#d71939 76%); border:0;
       box-shadow:0 10px 28px rgba(215,25,57,.28);
     }
+    .rga-call-control.rga-call-end > span { border-radius:50% !important; transform:rotate(135deg) !important; }
     .rga-call-control.rga-call-end small { color:#ffadb6; }
     #dm-call-status { color:#aeb6b1; font-size:13px; font-weight:550; }
     .rga-call-privacy-note,.rga-call-footer { display:none !important; }
@@ -9573,6 +9574,7 @@
       // capture device; otherwise WebRTC may negotiate no incoming media.
       if (!localKinds.has("audio")) pc.addTransceiver("audio", { direction: "recvonly" });
       if (call.type === "video" && !localKinds.has("video")) pc.addTransceiver("video", { direction: "sendrecv" });
+      setPrivateCallStage();
       pc.ontrack = (event) => {
         if (privateCall !== call) return;
         const stream = event.streams?.[0] || call.remoteStream || new MediaStream();
@@ -9774,6 +9776,8 @@
         await transceiver.sender.replaceTrack(screenTrack);
         call.screenStream = stream;
         call.screenSharing = true;
+        call.cameraBeforeScreenShare = !!call.cameraOn;
+        call.localStream?.getVideoTracks().forEach(track => { track.enabled = false; });
         screenTrack.onended = () => {
           if (privateCall === call && call.screenSharing) stopPrivateCallScreenShare(call);
         };
@@ -9798,6 +9802,9 @@
       call.screenStream = null;
       screenStream?.getTracks().forEach(track => { track.onended = null; track.stop(); });
       const cameraTrack = call.localStream?.getVideoTracks()[0] || null;
+      call.cameraOn = !!call.cameraBeforeScreenShare && !!cameraTrack;
+      call.cameraBeforeScreenShare = false;
+      if (cameraTrack) cameraTrack.enabled = call.cameraOn;
       const transceiver = call.pc?.getTransceivers().find(item => item.receiver?.track?.kind === "video");
       try { if (transceiver?.sender) await transceiver.sender.replaceTrack(cameraTrack && call.cameraOn ? cameraTrack : null); }
       catch (error) { console.warn("Could not restore camera after screen share:", error); }
