@@ -9337,6 +9337,7 @@
     function startPrivateCallSwipe(event) {
       if (!event?.currentTarget || event.isPrimary === false) return;
       event.currentTarget.dataset.callSwipeStartY = String(event.clientY);
+      try { event.currentTarget.setPointerCapture(event.pointerId); } catch (_) {}
     }
 
     function endPrivateCallSwipe(event) {
