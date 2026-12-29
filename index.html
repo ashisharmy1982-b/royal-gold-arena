@@ -10489,6 +10489,14 @@
       }
     }
 
+    document.addEventListener("keydown", event => {
+      if ((event.ctrlKey || event.metaKey) && String(event.key || "").toLowerCase() === "k" && currentTab === "ai") {
+        event.preventDefault();
+        startNewPersonalAIChat();
+      }
+      if (event.key === "Escape" && currentTab === "ai") closePersonalAISidebar();
+    });
+
     async function loadPersonalAIHistory() {
       const container = document.getElementById("personal-ai-messages");
       if (!container || !supabaseClient) return;
