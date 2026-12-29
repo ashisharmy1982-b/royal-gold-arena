@@ -1817,43 +1817,74 @@
     </section>
 
     <!-- ==================== PERSONAL RATHOD AI CHAT ==================== -->
-    <section id="tab-ai" class="hidden h-full min-h-0 flex flex-col relative bg-[#080a0e]">
-      <header class="shrink-0 flex items-center justify-between gap-3 px-3 sm:px-5 py-3 border-b border-amber-400/15 bg-[#0b0d12]/95">
-        <div class="flex items-center gap-2.5 min-w-0">
-          <button type="button" onclick="switchTab('lobby')" class="vip-pill w-9 h-9 rounded-full flex items-center justify-center text-amber-100 shrink-0" title="Back to Arena">←</button>
-          <div class="w-10 h-10 rounded-xl flex items-center justify-center text-xl font-black text-[#201708] bg-gradient-to-br from-[#fff0b2] via-[#d5a437] to-[#8f6417] shadow-lg shrink-0">R</div>
-          <div class="min-w-0">
-            <div class="font-royal text-sm sm:text-base font-black gold-text tracking-wide">RATHOD AI</div>
-            <div class="text-[9px] sm:text-[10px] text-zinc-400 tracking-wider">PERSONAL CHAT · SAME SAKHI AI</div>
+    <section id="tab-ai" class="hidden h-full min-h-0 flex relative bg-[#080a0e]">
+      <aside id="personal-ai-sidebar" class="rga-ai-sidebar" aria-label="AI chat history">
+        <div class="rga-ai-sidebar-brand">
+          <div class="rga-ai-sidebar-logo">R</div>
+          <div class="min-w-0"><b>RATHOD AI</b><small>PERSONAL WORKSPACE</small></div>
+          <button type="button" onclick="switchTab('lobby')" class="rga-ai-sidebar-home" title="Back to Arena" aria-label="Back to Arena">⌂</button>
+        </div>
+        <button type="button" onclick="startNewPersonalAIChat()" class="rga-ai-new-chat">
+          <span>＋</span><b>New chat</b><kbd>Ctrl K</kbd>
+        </button>
+        <div class="rga-ai-history-label">YOUR CHATS</div>
+        <div id="personal-ai-chat-list" class="rga-ai-chat-list">
+          <div class="rga-ai-sidebar-loading">Loading conversations…</div>
+        </div>
+        <div class="rga-ai-sidebar-footer">
+          <div class="rga-ai-sidebar-avatar" id="personal-ai-user-avatar">U</div>
+          <div class="min-w-0 flex-1"><b id="personal-ai-user-name">Your account</b><small>Private AI history</small></div>
+          <span class="rga-ai-private-dot" title="Private account history">●</span>
+        </div>
+      </aside>
+
+      <button id="personal-ai-sidebar-backdrop" type="button" class="rga-ai-sidebar-backdrop hidden" onclick="togglePersonalAISidebar(false)" aria-label="Close chat history"></button>
+
+      <div class="rga-ai-main">
+        <header class="rga-ai-main-header">
+          <div class="flex items-center gap-2 min-w-0">
+            <button type="button" onclick="togglePersonalAISidebar()" class="rga-ai-menu-btn" title="Chat history" aria-label="Chat history">
+              <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+            </button>
+            <div class="min-w-0">
+              <div id="personal-ai-current-title" class="rga-ai-current-title">New chat</div>
+              <div class="rga-ai-current-subtitle">Sakhi · Your personal AI</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="rga-ai-model-pill"><span></span> RATHOD AI</span>
+            <button type="button" onclick="startNewPersonalAIChat()" class="rga-ai-header-new" title="New chat">＋ <span>New</span></button>
+          </div>
+        </header>
+
+        <div id="personal-ai-messages" class="rga-ai-messages">
+          <div class="rga-ai-welcome">
+            <div class="rga-ai-welcome-mark">✦</div>
+            <h2>What can I help with?</h2>
+            <p>Ask anything. Your chats stay private to your account.</p>
+            <div class="rga-ai-suggestions">
+              <button type="button" onclick="usePersonalAISuggestion('Explain a difficult topic to me step by step.')" class="rga-ai-suggestion"><b>Explain a topic</b><small>Clear, step-by-step answers</small></button>
+              <button type="button" onclick="usePersonalAISuggestion('Help me understand this question and show the reasoning.')" class="rga-ai-suggestion"><b>Understand a question</b><small>Work through a problem</small></button>
+              <button type="button" onclick="usePersonalAISuggestion('Help me write something creative and engaging.')" class="rga-ai-suggestion"><b>Write something</b><small>Ideas, captions and drafts</small></button>
+              <button type="button" onclick="usePersonalAISuggestion('I want to talk. Start a friendly conversation with me.')" class="rga-ai-suggestion"><b>Just talk</b><small>A friendly conversation</small></button>
+            </div>
           </div>
         </div>
-        <span class="shrink-0 px-2.5 py-1 rounded-full border border-emerald-400/25 bg-emerald-500/10 text-[9px] font-bold tracking-widest text-emerald-200">● PRIVATE</span>
-      </header>
 
-      <div id="personal-ai-messages" class="flex-1 min-h-0 overflow-y-auto px-3 sm:px-5 py-5 sm:py-7">
-        <div class="rga-ai-welcome max-w-3xl mx-auto text-center py-8 sm:py-14">
-          <div class="rga-ai-welcome-mark">✦</div>
-          <h2 class="font-royal text-xl sm:text-2xl font-black gold-text mt-4">Ask Rathod AI</h2>
-          <p class="text-xs sm:text-sm text-zinc-400 mt-2">Your personal conversation with the same Sakhi AI from Private Chat.</p>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-7 text-left">
-            <button type="button" onclick="usePersonalAISuggestion('Explain a difficult topic to me step by step.')" class="rga-ai-suggestion"><b>Explain a topic</b><small>Clear, step-by-step answers</small></button>
-            <button type="button" onclick="usePersonalAISuggestion('Help me understand this question and show the reasoning.')" class="rga-ai-suggestion"><b>Understand a question</b><small>Work through a problem together</small></button>
-            <button type="button" onclick="usePersonalAISuggestion('Help me write something creative and engaging.')" class="rga-ai-suggestion"><b>Write something</b><small>Ideas, captions and drafts</small></button>
-            <button type="button" onclick="usePersonalAISuggestion('I want to talk. Start a friendly conversation with me.')" class="rga-ai-suggestion"><b>Just talk</b><small>A friendly conversation, anytime</small></button>
-          </div>
+        <div class="rga-ai-composer-wrap">
+          <div id="personal-ai-attachment-preview" class="rga-ai-attachment-preview hidden"></div>
+          <form id="personal-ai-form" onsubmit="sendPersonalAIMessage(event)" class="rga-ai-form">
+            <div class="rga-ai-composer">
+              <input id="personal-ai-camera-input" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" class="hidden" onchange="setPersonalAIImage(event)" />
+              <button type="button" onclick="document.getElementById('personal-ai-camera-input').click()" class="rga-ai-camera-btn" title="Add photo or use camera" aria-label="Add photo or use camera">
+                <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h-4l-1.6 2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3.4L14 4Z"/><circle cx="12" cy="12.5" r="3.4"/></svg>
+              </button>
+              <textarea id="personal-ai-input" rows="1" maxlength="4000" placeholder="Message Rathod AI…" oninput="resizePersonalAIInput(this)" onkeydown="handlePersonalAIKeydown(event)" class="rga-ai-textarea"></textarea>
+              <button id="personal-ai-send" type="submit" class="rga-ai-send" title="Send message" aria-label="Send message">↑</button>
+            </div>
+            <div class="rga-ai-disclaimer">Sakhi may make mistakes. Check important information.</div>
+          </form>
         </div>
-      </div>
-
-      <div class="shrink-0 px-3 sm:px-5 pt-2 pb-[max(14px,env(safe-area-inset-bottom))] border-t border-amber-400/10 bg-[#090b10]">
-        <form id="personal-ai-form" onsubmit="sendPersonalAIMessage(event)" class="max-w-3xl mx-auto">
-          <div class="rga-ai-composer">
-            <textarea id="personal-ai-input" rows="1" maxlength="4000" placeholder="Message Rathod AI…" onkeydown="handlePersonalAIKeydown(event)" class="rga-ai-textarea"></textarea>
-            <button id="personal-ai-send" type="submit" class="rga-ai-send" title="Send message" aria-label="Send message">↑</button>
-          </div>
-          <div class="flex items-center justify-between gap-2 px-1 mt-2 text-[9px] text-zinc-500">
-            <span>Your conversation is private to your account.</span><span>Enter to send · Shift + Enter for new line</span>
-          </div>
-        </form>
       </div>
     </section>
 
