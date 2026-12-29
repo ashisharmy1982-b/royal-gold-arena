@@ -10376,14 +10376,15 @@
       const heading = document.createElement("h2");
       heading.textContent = "What can I help with?";
       const description = document.createElement("p");
-      description.textContent = "Ask anything. Your chats stay private to your account.";
+      description.textContent = "Ask anything, including mature adult topics. Your chats stay private to your account.";
       const suggestions = document.createElement("div");
       suggestions.className = "rga-ai-suggestions";
       const items = [
         ["Explain a topic", "Clear, step-by-step answers", "Explain a difficult topic to me step by step."],
         ["Understand a question", "Work through a problem", "Help me understand this question and show the reasoning."],
         ["Write something", "Ideas, captions and drafts", "Help me write something creative and engaging."],
-        ["Just talk", "A friendly conversation", "I want to talk. Start a friendly conversation with me."]
+        ["Just talk", "A friendly conversation", "I want to talk. Start a friendly conversation with me."],
+        ["Adult relationships", "Mature, respectful conversations", "Let's talk openly about adult relationships, intimacy, consent and sexual wellbeing."]
       ];
       for (const [title, detail, prompt] of items) {
         const button = document.createElement("button");
