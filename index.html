@@ -1180,6 +1180,7 @@
     .rga-call-topbar { justify-content:space-between; gap:12px; }
     /* ChatGPT-style Rathod AI workspace */
     .rga-ai-sidebar { width:264px; flex:0 0 264px; display:flex; flex-direction:column; min-height:0; padding:14px 11px 10px; background:#0d1016; border-right:1px solid rgba(255,255,255,.075); }
+    #tab-ai.rga-ai-sidebar-hidden .rga-ai-sidebar { display:none; }
     .rga-ai-sidebar-brand { display:flex; align-items:center; gap:10px; padding:2px 5px 17px; }
     .rga-ai-sidebar-logo { display:grid; place-items:center; width:34px; height:34px; flex:0 0 34px; border-radius:11px; color:#201708; font-family:Georgia,serif; font-weight:900; font-size:20px; background:linear-gradient(145deg,#fff0b2,#d5a437 65%,#8f6417); }
     .rga-ai-sidebar-brand b,.rga-ai-sidebar-brand small,.rga-ai-sidebar-footer b,.rga-ai-sidebar-footer small { display:block; }
@@ -2375,7 +2376,7 @@
   </div>
 
   <!-- BOTTOM NAVIGATION BAR -->
-  <nav class="fixed bottom-0 inset-x-0 z-30 h-14 px-2 bg-[#0a0a0e]/95 border-t border-amber-400/20 backdrop-blur-md grid grid-cols-5 gap-1 items-center">
+  <nav id="app-bottom-nav" class="fixed bottom-0 inset-x-0 z-30 h-14 px-2 bg-[#0a0a0e]/95 border-t border-amber-400/20 backdrop-blur-md grid grid-cols-5 gap-1 items-center">
     <button id="nav-lobby" onclick="switchTab('lobby')" class="nav-active h-10 rounded-xl flex flex-col items-center justify-center text-zinc-400 transition">
       <span class="text-base leading-none">🏛️</span>
       <span class="text-[10px] font-bold mt-0.5">Lobby</span>
@@ -3133,7 +3134,8 @@
       }
       SFX.click();
       currentTab = tab;
-      document.getElementById("app-global-header")?.classList.remove("hidden");
+      document.getElementById("app-global-header")?.classList.toggle("hidden", tab === "ai");
+      document.getElementById("app-bottom-nav")?.classList.toggle("hidden", tab === "ai");
       // Keep the notification bell on the home/lobby screen only.
       const homeBell = document.getElementById("rga-notification-bell");
       if (homeBell) homeBell.classList.toggle("hidden", tab !== "lobby");
@@ -10432,17 +10434,16 @@
     function togglePersonalAISidebar(forceOpen) {
       const sidebar = document.getElementById("personal-ai-sidebar");
       const backdrop = document.getElementById("personal-ai-sidebar-backdrop");
+      const tab = document.getElementById("tab-ai");
       const isMobile = window.matchMedia && window.matchMedia("(max-width: 760px)").matches;
       if (isMobile) {
         const shouldOpen = typeof forceOpen === "boolean" ? forceOpen : !sidebar?.classList.contains("open");
         sidebar?.classList.toggle("open", shouldOpen);
         backdrop?.classList.toggle("hidden", !shouldOpen);
       } else {
-        document.getElementById("tab-ai")?.classList.toggle("rga-ai-sidebar-hidden", forceOpen === false || (typeof forceOpen !== "boolean" && !sidebar?.classList.contains("hidden")));
-        const isHidden = document.getElementById("tab-ai")?.classList.contains("rga-ai-sidebar-hidden");
-        if (forceOpen === true) document.getElementById("tab-ai")?.classList.remove("rga-ai-sidebar-hidden");
-        if (forceOpen === false) document.getElementById("tab-ai")?.classList.add("rga-ai-sidebar-hidden");
-        if (typeof forceOpen !== "boolean") document.getElementById("tab-ai")?.classList.toggle("rga-ai-sidebar-hidden", !isHidden);
+        const currentlyHidden = !!tab?.classList.contains("rga-ai-sidebar-hidden");
+        const shouldHide = typeof forceOpen === "boolean" ? !forceOpen : !currentlyHidden;
+        tab?.classList.toggle("rga-ai-sidebar-hidden", shouldHide);
       }
     }
 
