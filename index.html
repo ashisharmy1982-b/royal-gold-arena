@@ -1884,6 +1884,20 @@
 
     <!-- ==================== PERSONAL RATHOD AI CHAT ==================== -->
     <section id="tab-ai" class="hidden h-full min-h-0 flex relative bg-[#080a0e]">
+      <div id="personal-ai-age-gate" class="hidden absolute inset-0 z-[120] flex items-center justify-center bg-[#07090f]/95 backdrop-blur-md p-5">
+        <div class="w-full max-w-md rounded-3xl border border-amber-300/25 bg-[#11141b] p-6 shadow-2xl">
+          <div class="text-[10px] font-bold tracking-[0.24em] text-amber-300">18+ ACCESS REQUIRED</div>
+          <h2 class="mt-3 text-2xl font-bold text-white">Adult conversation mode</h2>
+          <p class="mt-3 text-sm leading-6 text-zinc-300">RATHOD AI can discuss adult relationships, romance, intimacy, consent and sexual health in a direct, respectful, non-judgmental way. This area is only for people aged 18 or older.</p>
+          <label class="mt-5 flex items-start gap-3 rounded-xl border border-amber-300/20 bg-black/25 p-3 text-sm text-zinc-200">
+            <input id="personal-ai-age-confirmation" type="checkbox" class="mt-1 accent-amber-400">
+            <span>I confirm that I am 18 years of age or older and will use this area only for myself as an adult.</span>
+          </label>
+          <button id="personal-ai-age-continue" type="button" onclick="confirmPersonalAIAdultAccess()" class="mt-4 w-full rounded-xl bg-gradient-to-r from-amber-300 to-yellow-500 px-4 py-3 text-sm font-black text-zinc-950">Continue to RATHOD AI</button>
+          <button type="button" onclick="switchTab('lobby')" class="mt-2 w-full rounded-xl border border-white/10 px-4 py-2.5 text-sm font-semibold text-zinc-300">Go back</button>
+          <p class="mt-4 text-[10px] leading-4 text-zinc-500">This is an age self-confirmation, not identity verification. Under-18 users must leave this area. AI provider safety rules still apply; graphic sexual content is not guaranteed.</p>
+        </div>
+      </div>
       <aside id="personal-ai-sidebar" class="rga-ai-sidebar" aria-label="AI chat history">
         <div class="rga-ai-sidebar-brand">
           <div class="rga-ai-sidebar-logo">R</div>
@@ -10292,6 +10306,8 @@
     let personalAIActiveConversationId = null;
     let personalAIConversationMessages = [];
     let personalAIImageAttachment = null;
+    let personalAIAdultAccessConfirmed = false;
+    let personalAIAdultAccessChecked = false;
 
     function formatPersonalAITime(value) {
       if (!value) return "";
@@ -10471,6 +10487,7 @@
 
     async function startNewPersonalAIChat() {
       if (!ensureOnlineAllowed()) return;
+      if (!personalAIAdultAccessConfirmed) { showPersonalAIAdultGate(); return; }
       if (!hasRgaGoogleIdentity() || !currentAuthUser?.id) {
         showGoogleGate("ai");
         return;
@@ -10497,6 +10514,57 @@
       if (event.key === "Escape" && currentTab === "ai") closePersonalAISidebar();
     });
 
+
+    function showPersonalAIAdultGate() {
+      document.getElementById("personal-ai-age-gate")?.classList.remove("hidden");
+    }
+
+    function hidePersonalAIAdultGate() {
+      document.getElementById("personal-ai-age-gate")?.classList.add("hidden");
+    }
+
+    async function checkPersonalAIAdultAccess() {
+      personalAIAdultAccessChecked = false;
+      personalAIAdultAccessConfirmed = false;
+      if (!currentAuthUser?.id || !supabaseClient) return false;
+      const { data, error } = await supabaseClient.from("rga_personal_ai_adult_access")
+        .select("user_id").eq("user_id", currentAuthUser.id).maybeSingle();
+      if (error) throw error;
+      personalAIAdultAccessConfirmed = !!data;
+      personalAIAdultAccessChecked = true;
+      if (personalAIAdultAccessConfirmed) hidePersonalAIAdultGate();
+      else showPersonalAIAdultGate();
+      return personalAIAdultAccessConfirmed;
+    }
+
+    async function confirmPersonalAIAdultAccess() {
+      const checkbox = document.getElementById("personal-ai-age-confirmation");
+      const button = document.getElementById("personal-ai-age-continue");
+      if (!checkbox?.checked) {
+        showToast("Continue karne se pehle confirm karo ki aap 18+ ho.");
+        return;
+      }
+      if (!currentAuthUser?.id || !supabaseClient) {
+        showGoogleGate("ai");
+        return;
+      }
+      if (button) { button.disabled = true; button.textContent = "Confirming…"; }
+      try {
+        const { error } = await supabaseClient.from("rga_personal_ai_adult_access")
+          .insert({ user_id: currentAuthUser.id });
+        if (error && error.code !== "23505") throw error;
+        personalAIAdultAccessConfirmed = true;
+        personalAIAdultAccessChecked = true;
+        hidePersonalAIAdultGate();
+        await loadPersonalAIHistory();
+      } catch (error) {
+        console.error("RATHOD AI age confirmation failed:", error);
+        showToast(error?.message || "Age confirmation save nahi hui. Dobara try karo.");
+      } finally {
+        if (button) { button.disabled = false; button.textContent = "Continue to RATHOD AI"; }
+      }
+    }
+
     async function loadPersonalAIHistory() {
       const container = document.getElementById("personal-ai-messages");
       if (!container || !supabaseClient) return;
@@ -10505,6 +10573,19 @@
         const note = document.createElement("div");
         note.className = "max-w-xl mx-auto my-12 rounded-2xl border border-amber-400/20 bg-zinc-900/60 p-5 text-center text-sm text-zinc-300";
         note.textContent = "Personal AI use karne ke liye Google account connect karo.";
+        container.appendChild(note);
+        return;
+      }
+      try {
+        const allowed = await checkPersonalAIAdultAccess();
+        if (!allowed) return;
+      } catch (ageError) {
+        showPersonalAIAdultGate();
+        console.error("RATHOD AI age access check failed:", ageError);
+        container.replaceChildren();
+        const note = document.createElement("div");
+        note.className = "max-w-xl mx-auto my-12 rounded-2xl border border-amber-400/20 bg-zinc-900/60 p-5 text-center text-sm text-zinc-300";
+        note.textContent = "18+ access check nahi ho paya. Internet check karke refresh karo.";
         container.appendChild(note);
         return;
       }
@@ -10701,6 +10782,7 @@
       const selectedImage = personalAIImageAttachment;
       if ((!typedText && !selectedImage) || personalAISending) return;
       if (!ensureOnlineAllowed()) return;
+      if (!personalAIAdultAccessConfirmed || !personalAIAdultAccessChecked) { showPersonalAIAdultGate(); return; }
       if (!hasRgaGoogleIdentity() || !currentAuthUser?.id) {
         showGoogleGate("ai");
         return;
