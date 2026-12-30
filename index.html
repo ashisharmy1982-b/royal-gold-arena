@@ -1953,9 +1953,11 @@
             <h2>What can I help with?</h2>
             <div class="rga-ai-suggestions">
               <button type="button" onclick="usePersonalAISuggestion('Explain a difficult topic to me step by step.')" class="rga-ai-suggestion"><b>Explain a topic</b><small>Clear, step-by-step answers</small></button>
-              <button type="button" onclick="usePersonalAISuggestion('Help me understand this question and show the reasoning.')" class="rga-ai-suggestion"><b>Understand a question</b><small>Work through a problem</small></button>
+              <button type="button" onclick="usePersonalAISuggestion('Act as a senior software engineer. Help me build or debug a complete solution.')" class="rga-ai-suggestion"><b>Write &amp; debug code</b><small>Build apps, websites and scripts</small></button>
+              <button type="button" onclick="usePersonalAISuggestion('Analyze this problem carefully and solve it step by step.')" class="rga-ai-suggestion"><b>Analyze &amp; solve</b><small>Reasoning, maths and problem solving</small></button>
               <button type="button" onclick="usePersonalAISuggestion('Help me write something creative and engaging.')" class="rga-ai-suggestion"><b>Write something</b><small>Ideas, captions and drafts</small></button>
               <button type="button" onclick="usePersonalAISuggestion('I want to talk. Start a friendly conversation with me.')" class="rga-ai-suggestion"><b>Just talk</b><small>A friendly conversation</small></button>
+              <button type="button" onclick="usePersonalAISuggestion('Let’s talk openly about adult relationships, intimacy, consent and sexual wellbeing.')" class="rga-ai-suggestion"><b>Adult relationships</b><small>Mature, respectful conversations</small></button>
             </div>
           </div>
         </div>
@@ -10330,11 +10332,10 @@
     function setPersonalAIHeader(title) {
       const titleEl = document.getElementById("personal-ai-current-title");
       if (titleEl) titleEl.textContent = title || "New chat";
-      const name = String(profile?.name || currentAuthUser?.user_metadata?.full_name || "Your account").trim();
       const userName = document.getElementById("personal-ai-user-name");
       const avatar = document.getElementById("personal-ai-user-avatar");
-      if (userName) userName.textContent = name;
-      if (avatar) avatar.textContent = (name[0] || "U").toUpperCase();
+      if (userName) userName.textContent = "Personal account";
+      if (avatar) avatar.textContent = "R";
     }
 
     function renderPersonalAIConversationList() {
