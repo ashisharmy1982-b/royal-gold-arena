@@ -5361,6 +5361,20 @@
       return meteredTurnPromise;
     }
 
+    async function applyHighQualityVideoSender(sender) {
+      if (!sender || sender.track?.kind !== "video" || !sender.getParameters || !sender.setParameters) return;
+      try {
+        const params = sender.getParameters() || {};
+        if (!Array.isArray(params.encodings) || !params.encodings.length) params.encodings = [{}];
+        params.encodings[0].maxBitrate = 2500000;
+        params.encodings[0].maxFramerate = 30;
+        params.degradationPreference = "maintain-resolution";
+        await sender.setParameters(params);
+      } catch (error) {
+        console.info("High-quality video sender settings unavailable; browser defaults remain active:", error?.message || error);
+      }
+    }
+
     async function createRemotePeer(peerId, info, initiator, sigCol) {
       await ensureMeteredTurnServers();
       if (vcPeers[peerId]) return vcPeers[peerId];
@@ -5399,7 +5413,7 @@
 
       try {
         if (vcLocalStream) {
-          vcLocalStream.getTracks().filter(t => t.readyState === "live").forEach(t => pc.addTrack(t, vcLocalStream));
+          vcLocalStream.getTracks().filter(t => t.readyState === "live").forEach(t => { const sender = pc.addTrack(t, vcLocalStream); if (t.kind === "video") void applyHighQualityVideoSender(sender); });
         }
 
         pc.ontrack = (ev) => {
@@ -10020,7 +10034,7 @@
       call.pc = pc;
       const localTracks = call.localStream?.getTracks() || [];
       const localKinds = new Set(localTracks.map(track => track.kind));
-      localTracks.forEach(track => pc.addTrack(track, call.localStream));
+      localTracks.forEach(track => { const sender = pc.addTrack(track, call.localStream); if (track.kind === "video") void applyHighQualityVideoSender(sender); });
       // Explicit recvonly transceivers are required when this device has no
       // capture device; otherwise WebRTC may negotiate no incoming media.
       if (!localKinds.has("audio")) pc.addTransceiver("audio", { direction: "recvonly" });
@@ -10239,7 +10253,7 @@
           }
           if (!newTrack) throw lastError || new Error("No camera is available.");
           newTrack.enabled = oldEnabled;
-          if (videoSender) await videoSender.replaceTrack(newTrack);
+          if (videoSender) { await videoSender.replaceTrack(newTrack); void applyHighQualityVideoSender(videoSender); }
           call.localStream.addTrack(newTrack);
           call.cameraFacing = newTrack.getSettings?.().facingMode || oldFacing;
           call.cameraOn = oldEnabled;
@@ -10248,7 +10262,7 @@
         }
 
         newTrack.enabled = oldEnabled;
-        if (videoSender) await videoSender.replaceTrack(newTrack);
+        if (videoSender) { await videoSender.replaceTrack(newTrack); void applyHighQualityVideoSender(videoSender); }
         call.localStream.addTrack(newTrack);
         call.cameraFacing = newTrack.getSettings?.().facingMode || nextFacing;
         call.cameraOn = oldEnabled;
