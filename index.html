@@ -10604,8 +10604,8 @@
       for (const row of rows) {
         const isUser = row.role === "user";
         const bodyText = String(row.body || "");
-        const photoMatch = bodyText.match(/\\n?\\[Photo attached: ([^\\]]+)\\]/i);
-        const visibleText = bodyText.replace(/\\n?\\[Photo attached: [^\\]]+\\]/i, "").trim();
+        const photoMatch = bodyText.match(/\n?\[Photo attached: ([^\]]+)\]/i);
+        const visibleText = bodyText.replace(/\n?\[Photo attached: [^\]]+\]/i, "").trim();
         const wrap = document.createElement("div");
         wrap.className = "rga-ai-message-row" + (isUser ? " user" : "");
         const avatar = document.createElement("div");
