@@ -8491,6 +8491,22 @@
         .trim();
     }
 
+    function isRgaRomanHindiSegment(text) {
+      const words = String(text || "").toLowerCase().match(/[a-z]+/g) || [];
+      const hindiHints = new Set([
+        "aap","ap","mai","main","me","mujhe","mera","meri","mere","hum","ham",
+        "tum","tumhe","tumhara","tera","teri","hai","hain","ho","tha","thi",
+        "the","kya","kaise","kyu","kyun","nahi","nahin","haan","han","ji",
+        "acha","achha","accha","theek","thik","raha","rahi","rahe","kar",
+        "karo","kare","karti","karte","ke","ki","ka","ko","se","mein","par",
+        "aur","bhi","abhi","aaj","kal","chalo","bilkul","bahut","bohot",
+        "kyunki","lekin","agar","toh","to","wala","wali","waale","shukriya",
+        "dhanyavaad","namaste","samjha","batao","suno","dekho","kuch","koi"
+      ]);
+      const matches = words.filter(word => hindiHints.has(word)).length;
+      return matches >= 2 || (matches >= 1 && words.length <= 5);
+    }
+
     function splitRgaSpeechText(text) {
       const preference = (() => {
         try { return getSakhiLanguagePreference(); } catch (_) { return "auto"; }
@@ -8500,8 +8516,9 @@
         const clean = chunk.trim();
         if (!clean) return null;
         const hasDevanagari = /[\u0900-\u097F]/.test(clean);
-        // In Hinglish mode, roman Hindi is best sent to the installed Hindi voice.
-        const language = hasDevanagari || preference === "hi" || preference === "hinglish" ? "hi" : "en";
+        const hasRomanHindi = !hasDevanagari && isRgaRomanHindiSegment(clean);
+        // Route Devanagari and common Roman-Hindi/Hinglish sentences to the Hindi voice.
+        const language = hasDevanagari || hasRomanHindi || preference === "hi" || preference === "hinglish" ? "hi" : "en";
         return { text: clean, language };
       }).filter(Boolean);
     }
@@ -8553,9 +8570,9 @@
       }
 
       let warnedFallback = false;
-      if (hasHindiSegment && hindiVoice && !/swara|female|heera|kalpana|google.*(हिन्दी|hindi)/i.test(hindiVoice.name || "")) {
-        warnedFallback = true;
-      }
+      const likelyFemaleHindiVoice = hindiVoice &&
+        /swara|female|heera|kalpana|neerja|aarti|aditi|priya|meera|lekha|veena|suhani|kavya|parul|google.*(हिन्दी|hindi)/i.test(hindiVoice.name || "");
+      if (hasHindiSegment && !likelyFemaleHindiVoice) warnedFallback = true;
       const utterances = segments.map(segment => {
         const utterance = new SpeechSynthesisUtterance(segment.text);
         const selectedVoice = segment.language === "hi" ? (hindiVoice || fallbackVoice) : (englishVoice || hindiVoice || fallbackVoice);
