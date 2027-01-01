@@ -1318,6 +1318,10 @@
     .rga-call-video-waiting-mark { display:grid; place-items:center; width:66px; height:66px; border-radius:50%; border:1px solid rgba(232,194,90,.55); background:linear-gradient(145deg,#e7c76b,#9b6f1d); color:#221b09; font-family:Georgia,serif; font-size:34px; font-weight:900; box-shadow:0 0 34px rgba(212,175,55,.18); }
     .rga-call-video-waiting strong { font-size:13px; letter-spacing:.04em; }
     .rga-call-video-waiting small { color:#9ba39d; font-size:11px; }
+    .rga-call-camera-status { display:inline-flex; align-items:center; gap:8px; margin-top:8px; padding:8px 13px; border:1px solid rgba(245,200,76,.42); border-radius:999px; background:rgba(8,8,8,.72); color:#f5c84c; font-size:10px; font-weight:800; letter-spacing:.025em; box-shadow:0 0 18px rgba(212,175,55,.08); }
+    .rga-call-camera-status-dot { width:8px; height:8px; flex:0 0 8px; border-radius:50%; background:#e5b93e; box-shadow:0 0 9px currentColor; }
+    .rga-call-video-waiting.camera-off .rga-call-camera-status { border-color:rgba(248,83,83,.48); color:#ff7777; }
+    .rga-call-video-waiting.camera-off .rga-call-camera-status-dot { background:#ff5555; }
     #dm-call-local-video { position:absolute; right:12px; bottom:12px; width:88px; height:118px; object-fit:cover; border:1px solid rgba(255,224,139,.68); border-radius:15px; background:#101114; box-shadow:0 5px 20px rgba(0,0,0,.5); }
     .rga-call-video-name { position:absolute; left:12px; bottom:13px; max-width:65%; padding:7px 11px; border:1px solid rgba(255,255,255,.12); border-radius:99px; color:#fff; background:rgba(0,0,0,.55); backdrop-filter:blur(12px); font-size:10px; font-weight:700; }
     #dm-call-incoming-actions:not(.hidden) { display:grid; grid-template-columns:1fr 1fr; align-items:center; gap:clamp(18px,8vw,46px); padding:15px 8px 22px; }
@@ -2452,6 +2456,10 @@
             <span class="rga-call-video-waiting-mark">R</span>
             <strong>Waiting for video</strong>
             <small>Other person's video will appear here.</small>
+            <div class="rga-call-camera-status" aria-live="polite">
+              <span class="rga-call-camera-status-dot"></span>
+              <span id="dm-call-camera-status-text">Camera status: checking…</span>
+            </div>
           </div>
           <video id="dm-call-local-video" autoplay playsinline muted></video>
           <div id="dm-call-video-peer-name" class="rga-call-video-name"></div>
@@ -9738,8 +9746,14 @@
         waitingVideo.classList.toggle("hidden", hasRemoteVideo);
         const heading = waitingVideo.querySelector("strong");
         const detail = waitingVideo.querySelector("small");
-        if (heading) heading.textContent = call.state === "connecting" ? "Connecting video…" : (call.remoteStream ? "Camera is off" : "Waiting for video");
-        if (detail) detail.textContent = call.remoteStream ? "The other person can turn their camera on anytime." : "Video will appear when the other person joins with camera on.";
+        const cameraStatusText = document.getElementById("dm-call-camera-status-text");
+        const remoteVideoTrack = call.remoteStream?.getVideoTracks?.()[0] || null;
+        const cameraOff = !!remoteVideoTrack && (remoteVideoTrack.enabled === false || remoteVideoTrack.muted || remoteVideoTrack.readyState !== "live");
+        const statusLabel = hasRemoteVideo ? "Camera: ON" : (cameraOff ? "Camera: OFF" : (call.state === "connecting" ? "Camera: CONNECTING" : "Camera: NO VIDEO"));
+        if (heading) heading.textContent = call.state === "connecting" ? "Connecting video…" : (cameraOff ? "Camera is off" : (call.remoteStream ? "Video unavailable" : "Waiting for video"));
+        if (detail) detail.textContent = cameraOff ? "The other person has turned their camera off." : "Video appears when the other person shares their camera.";
+        if (cameraStatusText) cameraStatusText.textContent = statusLabel;
+        waitingVideo.classList.toggle("camera-off", cameraOff);
       }
       const minimizeBtn = document.getElementById("dm-call-minimize-btn");
       if (minimizeBtn) minimizeBtn.classList.toggle("hidden", call.state === "incoming");
