@@ -8363,7 +8363,100 @@
           :(message||"Rathod AI could not reply right now."));
       }
     }
-    function makeRathodAIBubble(body,createdAt,kind="reply",scope="private",messageId=null,provider="") {
+    // Browser-native Sakhi voice playback. No API key, network request or server cost.
+    let rgaAutoSpeakRequest = null;
+    let rgaActiveSpeechButton = null;
+
+    function isRgaVoiceSpeakRequest(text) {
+      return /\\bvoice\\s*(?:mein|me)\\b|\\b(?:awaaz|awaz)\\s*(?:mein|me)\\b|आवाज़?\\s*(?:में|मे)|\\b(?:bol(?:ke|kar)\\s*sunao|suna\\s*do|read\\s*aloud)\\b/i.test(String(text || ""));
+    }
+
+    function getRgaHindiFemaleVoice() {
+      if (!("speechSynthesis" in window)) return null;
+      const voices = window.speechSynthesis.getVoices() || [];
+      const hindiVoices = voices.filter(voice => /^hi(?:-|$)/i.test(voice.lang || ""));
+      const femaleName = /female|swara|heera|kalpana|neerja|aarti|aditi|priya|meera|lekha|veena|suhani|kavya|parul/i;
+      return hindiVoices.find(voice => femaleName.test(voice.name || "")) ||
+        hindiVoices.find(voice => /google|microsoft/i.test(voice.name || "")) ||
+        hindiVoices[0] ||
+        voices.find(voice => /^en-IN(?:-|$)/i.test(voice.lang || "")) ||
+        null;
+    }
+
+    function stopRgaSpeech() {
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      if (rgaActiveSpeechButton && rgaActiveSpeechButton.isConnected) {
+        rgaActiveSpeechButton.textContent = "▶ सुनें";
+        rgaActiveSpeechButton.setAttribute("aria-label", "Sakhi ka jawab awaaz mein sunein");
+      }
+      rgaActiveSpeechButton = null;
+    }
+
+    function speakRgaText(text, button) {
+      if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
+        showToast("Is browser mein text-to-speech available nahi hai.");
+        return;
+      }
+      const spokenText = String(text || "").trim();
+      if (!spokenText) return;
+
+      const synth = window.speechSynthesis;
+      if (rgaActiveSpeechButton === button && (synth.speaking || synth.pending)) {
+        stopRgaSpeech();
+        return;
+      }
+      stopRgaSpeech();
+
+      const utterance = new SpeechSynthesisUtterance(spokenText);
+      const voice = getRgaHindiFemaleVoice();
+      utterance.lang = voice?.lang || "hi-IN";
+      if (voice) utterance.voice = voice;
+      utterance.rate = 0.95;
+      utterance.pitch = 1.12;
+      utterance.volume = 1;
+
+      rgaActiveSpeechButton = button || null;
+      if (button) {
+        button.textContent = "⏸ रोकें";
+        button.setAttribute("aria-label", "Sakhi ki awaaz rokein");
+      }
+      const resetButton = () => {
+        if (rgaActiveSpeechButton === button) {
+          if (button && button.isConnected) {
+            button.textContent = "▶ सुनें";
+            button.setAttribute("aria-label", "Sakhi ka jawab awaaz mein sunein");
+          }
+          rgaActiveSpeechButton = null;
+        }
+      };
+      utterance.onend = resetButton;
+      utterance.onerror = event => {
+        resetButton();
+        if (event?.error && !["canceled", "interrupted"].includes(event.error)) {
+          showToast("Voice playback start nahi hua. Browser ki Hindi voice settings check karo.");
+        }
+      };
+      synth.speak(utterance);
+    }
+
+    function maybeAutoSpeakRgaReply(scope, sourceMessageKey, body, button) {
+      const pending = rgaAutoSpeakRequest;
+      if (!pending) return;
+      if (Date.now() - pending.requestedAt > 180000) {
+        rgaAutoSpeakRequest = null;
+        return;
+      }
+      if (scope !== "private" ||
+          pending.sourceMessageKey !== String(sourceMessageKey || "") ||
+          pending.targetId !== String(dmSelectedUser?.id || "")) return;
+
+      rgaAutoSpeakRequest = null;
+      window.setTimeout(() => {
+        if (button?.isConnected) speakRgaText(body, button);
+      }, 180);
+    }
+
+    function makeRathodAIBubble(body,createdAt,kind="reply",scope="private",messageId=null,provider="",sourceMessageKey="") {
       const wrap=document.createElement("div");wrap.className="flex items-end gap-2 justify-start";
       const avatar=document.createElement("span");
       avatar.className="w-7 h-7 rounded-full border border-emerald-300/40 bg-emerald-950/70 flex items-center justify-center text-base shrink-0";
@@ -8378,6 +8471,17 @@
       const time=document.createElement("span");time.className="text-[9px] text-zinc-500";
       time.textContent=createdAt?new Date(createdAt).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}):"";
       meta.append(time);
+      let speakButton = null;
+      if (scope === "private" && kind !== "notice" && body) {
+        speakButton = document.createElement("button");
+        speakButton.type = "button";
+        speakButton.className = "text-[10px] font-bold text-emerald-200 border border-emerald-300/25 rounded-lg px-2 py-1 hover:bg-emerald-400/10";
+        speakButton.textContent = "▶ सुनें";
+        speakButton.setAttribute("aria-label", "Sakhi ka jawab awaaz mein sunein");
+        speakButton.title = "Sakhi ka jawab browser Hindi voice mein sunein";
+        speakButton.addEventListener("click", () => speakRgaText(body, speakButton));
+        meta.append(speakButton);
+      }
       const aiModeActive=scope==="group"?rgaGroupAiActive:rgaPrivateAiActive;
       if(kind!=="notice"&&messageId&&aiModeActive){
         const reply=document.createElement("button");reply.type="button";
@@ -8389,7 +8493,9 @@
         });
         meta.append(reply);
       }
-      bubble.append(textNode,meta);stack.append(label,bubble);wrap.append(avatar,stack);return wrap;
+      bubble.append(textNode,meta);stack.append(label,bubble);wrap.append(avatar,stack);
+      maybeAutoSpeakRgaReply(scope,sourceMessageKey,body,speakButton);
+      return wrap;
     }
 
     async function loadDmMessages(loadOlder = false) {
@@ -8485,7 +8591,7 @@
         let aiPage=[];
         if(!loadOlder || dmHasOlderAiMessages){
           let aiQuery=supabaseClient.from("rga_ai_chat_messages")
-            .select("id,body,created_at,message_kind,provider").eq("conversation_key",aiConversationKey)
+            .select("id,body,created_at,message_kind,provider,source_message_key").eq("conversation_key",aiConversationKey)
             .order("created_at",{ascending:false});
           if(loadOlder && dmOldestAiMessageAt)aiQuery=aiQuery.lt("created_at",dmOldestAiMessageAt);
           const aiResult=await aiQuery.limit(DM_MESSAGE_PAGE_SIZE);
@@ -8533,7 +8639,7 @@
         }
         for (const m of renderMessages) {
           if(m.isRathodAI){
-            area.append(makeRathodAIBubble(m.body,m.created_at,m.message_kind||"reply","private",m.id,m.provider));
+            area.append(makeRathodAIBubble(m.body,m.created_at,m.message_kind||"reply","private",m.id,m.provider,m.source_message_key));
             continue;
           }
           const mine = m.sender_id === profile.id;
@@ -8784,10 +8890,20 @@
       const body = (input?.value || "").trim();
       if (!body) return;
       const replyToAI=!!dmReplyTarget?.isRathodAI;
+      const targetId = dmSelectedUser.id;
+      const wantsVoiceReply = isRgaVoiceSpeakRequest(body);
+      rgaAutoSpeakRequest = null;
       dmSending = true;
       try {
         const savedMessage=await insertPrivateMessage(body, "text");
-        void requestRathodAI("private",dmSelectedUser.id,savedMessage?.id,body,replyToAI);
+        if (wantsVoiceReply && savedMessage?.id) {
+          rgaAutoSpeakRequest = {
+            targetId: String(targetId),
+            sourceMessageKey: "private:" + savedMessage.id,
+            requestedAt: Date.now()
+          };
+        }
+        void requestRathodAI("private",targetId,savedMessage?.id,body,replyToAI);
         input.value = "";
         resizeDmComposer(input);
         input.focus();
