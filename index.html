@@ -8404,26 +8404,110 @@
       }
     }
     // Browser-native Sakhi voice playback. No API key, network request or server cost.
+    // The voice list may arrive asynchronously, so wait for it before selecting a voice.
     let rgaAutoSpeakRequest = null;
     let rgaActiveSpeechButton = null;
+    let rgaSpeechSessionId = 0;
+    let rgaVoiceLoadPromise = null;
 
     function isRgaVoiceSpeakRequest(text) {
       return /\bvoice\s*(?:mein|me)\b|\b(?:awaaz|awaz)\s*(?:mein|me)\b|आवाज़?\s*(?:में|मे)|\b(?:bol(?:ke|kar)\s*sunao|suna\s*do|read\s*aloud)\b/i.test(String(text || ""));
     }
 
-    function getRgaHindiFemaleVoice() {
-      if (!("speechSynthesis" in window)) return null;
-      const voices = window.speechSynthesis.getVoices() || [];
-      const hindiVoices = voices.filter(voice => /^hi(?:-|$)/i.test(voice.lang || ""));
-      const femaleName = /female|swara|heera|kalpana|neerja|aarti|aditi|priya|meera|lekha|veena|suhani|kavya|parul/i;
-      return hindiVoices.find(voice => femaleName.test(voice.name || "")) ||
-        hindiVoices.find(voice => /google|microsoft/i.test(voice.name || "")) ||
-        hindiVoices[0] ||
-        voices.find(voice => /^en-IN(?:-|$)/i.test(voice.lang || "")) ||
-        null;
+    function loadRgaSpeechVoices() {
+      if (!("speechSynthesis" in window)) return Promise.resolve([]);
+      const synth = window.speechSynthesis;
+      const readyVoices = synth.getVoices() || [];
+      if (readyVoices.length) return Promise.resolve(readyVoices);
+      if (rgaVoiceLoadPromise) return rgaVoiceLoadPromise;
+
+      rgaVoiceLoadPromise = new Promise(resolve => {
+        let finished = false;
+        const startedAt = Date.now();
+        let pollTimer = null;
+        let timeoutTimer = null;
+        const finish = () => {
+          if (finished) return;
+          const voices = synth.getVoices() || [];
+          if (!voices.length && Date.now() - startedAt < 2200) return;
+          finished = true;
+          if (pollTimer) clearInterval(pollTimer);
+          if (timeoutTimer) clearTimeout(timeoutTimer);
+          synth.removeEventListener?.("voiceschanged", finish);
+          resolve(voices);
+        };
+        synth.addEventListener?.("voiceschanged", finish);
+        pollTimer = setInterval(finish, 120);
+        timeoutTimer = setTimeout(finish, 2300);
+        finish();
+      }).finally(() => { rgaVoiceLoadPromise = null; });
+      return rgaVoiceLoadPromise;
+    }
+
+    function scoreRgaSpeechVoice(voice, language) {
+      const lang = String(voice?.lang || "");
+      const name = String(voice?.name || "");
+      const isHindi = /^hi(?:-|$)/i.test(lang);
+      const isIndianEnglish = /^en-IN(?:-|$)/i.test(lang);
+      if (language === "hi" && !isHindi) return -1000;
+      if (language === "en" && !isIndianEnglish) return -1000;
+
+      let score = 0;
+      if (/swara/i.test(name)) score += 130;
+      if (/google.*(हिन्दी|hindi)|hindi.*google/i.test(name)) score += 112;
+      if (/natural|neural|online/i.test(name)) score += 45;
+      if (/female|heera|kalpana|neerja|aarti|aditi|priya|meera|lekha|veena|suhani|kavya|parul|zira|aria|jenny|sonia|sara/i.test(name)) score += 55;
+      if (/google|microsoft/i.test(name)) score += 18;
+      if (voice.localService === false) score += 18;
+      if (voice.default) score += 2;
+      if (/hemant|madhur|ravi|david|mark|guy/i.test(name)) score -= 90;
+      if (isHindi) score += 30;
+      if (isIndianEnglish) score += 30;
+      return score;
+    }
+
+    function pickRgaSpeechVoice(voices, language) {
+      const eligible = (voices || []).filter(voice => language === "hi"
+        ? /^hi(?:-|$)/i.test(voice.lang || "")
+        : /^en-IN(?:-|$)/i.test(voice.lang || ""));
+      if (!eligible.length) return null;
+      return eligible.sort((a, b) => scoreRgaSpeechVoice(b, language) - scoreRgaSpeechVoice(a, language))[0];
+    }
+
+    function cleanRgaSpeechText(value) {
+      return String(value || "")
+        .replace(/\[Photo attached:[^\]]*\]/gi, " ")
+        .replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g, "$1")
+        .replace(/https?:\/\/\S+/g, " ")
+        .replace(/\x60{3}[\s\S]*?\x60{3}/g, " code block skipped. ")
+        .replace(/\x60([^\x60]+)\x60/g, "$1")
+        .replace(/^\s{0,3}#{1,6}\s*/gm, "")
+        .replace(/^\s*[-*•]\s+/gm, "")
+        .replace(/\*\*|__|~~|\*/g, "")
+        .replace(/[ \t]+/g, " ")
+        .replace(/\n{2,}/g, ". ")
+        .replace(/\s*\n\s*/g, ". ")
+        .replace(/([.!?।])\1{1,}/g, "$1")
+        .trim();
+    }
+
+    function splitRgaSpeechText(text) {
+      const preference = (() => {
+        try { return getSakhiLanguagePreference(); } catch (_) { return "auto"; }
+      })();
+      const chunks = String(text || "").match(/[^.!?।\n]+[.!?।]?/g) || [String(text || "")];
+      return chunks.map(chunk => {
+        const clean = chunk.trim();
+        if (!clean) return null;
+        const hasDevanagari = /[\u0900-\u097F]/.test(clean);
+        // In Hinglish mode, roman Hindi is best sent to the installed Hindi voice.
+        const language = hasDevanagari || preference === "hi" || preference === "hinglish" ? "hi" : "en";
+        return { text: clean, language };
+      }).filter(Boolean);
     }
 
     function stopRgaSpeech() {
+      rgaSpeechSessionId += 1;
       if ("speechSynthesis" in window) window.speechSynthesis.cancel();
       if (rgaActiveSpeechButton && rgaActiveSpeechButton.isConnected) {
         rgaActiveSpeechButton.textContent = "▶ सुनें";
@@ -8432,12 +8516,12 @@
       rgaActiveSpeechButton = null;
     }
 
-    function speakRgaText(text, button) {
+    async function speakRgaText(text, button) {
       if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
         showToast("Is browser mein text-to-speech available nahi hai.");
         return;
       }
-      const spokenText = String(text || "").trim();
+      const spokenText = cleanRgaSpeechText(text);
       if (!spokenText) return;
 
       const synth = window.speechSynthesis;
@@ -8446,21 +8530,53 @@
         return;
       }
       stopRgaSpeech();
-
-      const utterance = new SpeechSynthesisUtterance(spokenText);
-      const voice = getRgaHindiFemaleVoice();
-      utterance.lang = voice?.lang || "hi-IN";
-      if (voice) utterance.voice = voice;
-      utterance.rate = 0.95;
-      utterance.pitch = 1.12;
-      utterance.volume = 1;
-
+      const sessionId = rgaSpeechSessionId;
       rgaActiveSpeechButton = button || null;
+      if (button) {
+        button.textContent = "… आवाज़ तैयार हो रही है";
+        button.setAttribute("aria-label", "Sakhi ki female voice taiyar ho rahi hai");
+      }
+
+      const voices = await loadRgaSpeechVoices();
+      if (sessionId !== rgaSpeechSessionId) return;
+      const segments = splitRgaSpeechText(spokenText);
+      const hasHindiSegment = segments.some(segment => segment.language === "hi");
+      const hasEnglishSegment = segments.some(segment => segment.language === "en");
+      const hindiVoice = pickRgaSpeechVoice(voices, "hi");
+      const englishVoice = pickRgaSpeechVoice(voices, "en");
+      const fallbackVoice = hindiVoice || englishVoice || voices.find(voice => voice.default) || voices[0] || null;
+      if (hasHindiSegment && !hindiVoice && !fallbackVoice) {
+        if (button && button.isConnected) button.textContent = "▶ सुनें";
+        rgaActiveSpeechButton = null;
+        showToast("इस डिवाइस पर Hindi voice उपलब्ध नहीं है। Windows/Android में Hindi female voice install करें।");
+        return;
+      }
+
+      let warnedFallback = false;
+      if (hasHindiSegment && hindiVoice && !/swara|female|heera|kalpana|google.*(हिन्दी|hindi)/i.test(hindiVoice.name || "")) {
+        warnedFallback = true;
+      }
+      const utterances = segments.map(segment => {
+        const utterance = new SpeechSynthesisUtterance(segment.text);
+        const selectedVoice = segment.language === "hi" ? (hindiVoice || fallbackVoice) : (englishVoice || hindiVoice || fallbackVoice);
+        utterance.lang = selectedVoice?.lang || (segment.language === "hi" ? "hi-IN" : "en-IN");
+        if (selectedVoice) utterance.voice = selectedVoice;
+        // A slightly slower pace and neutral pitch make words easier to understand;
+        // pitch is not used to fake a female-sounding voice.
+        utterance.rate = 0.88;
+        utterance.pitch = 1.0;
+        utterance.volume = 1;
+        return utterance;
+      });
+
       if (button) {
         button.textContent = "⏸ रोकें";
         button.setAttribute("aria-label", "Sakhi ki awaaz rokein");
+        const selectedNames = [...new Set(utterances.map(item => item.voice?.name).filter(Boolean))];
+        button.title = selectedNames.length ? "Voice: " + selectedNames.join(" / ") : "Browser ki default voice";
       }
       const resetButton = () => {
+        if (rgaSpeechSessionId !== sessionId) return;
         if (rgaActiveSpeechButton === button) {
           if (button && button.isConnected) {
             button.textContent = "▶ सुनें";
@@ -8469,14 +8585,22 @@
           rgaActiveSpeechButton = null;
         }
       };
-      utterance.onend = resetButton;
-      utterance.onerror = event => {
-        resetButton();
-        if (event?.error && !["canceled", "interrupted"].includes(event.error)) {
-          showToast("Voice playback start nahi hua. Browser ki Hindi voice settings check karo.");
-        }
-      };
-      synth.speak(utterance);
+      utterances.forEach((utterance, index) => {
+        utterance.onend = () => {
+          if (index === utterances.length - 1) resetButton();
+        };
+        utterance.onerror = event => {
+          if (rgaSpeechSessionId !== sessionId) return;
+          if (event?.error && !["canceled", "interrupted"].includes(event.error)) {
+            resetButton();
+            showToast("Voice playback mein problem hui. Browser ki Hindi voice settings check karo.");
+          }
+        };
+      });
+      if (warnedFallback) {
+        showToast("Natural female Hindi voice install nahi mili; device ki best available Hindi voice use ho rahi hai.");
+      }
+      utterances.forEach(utterance => synth.speak(utterance));
     }
 
     function maybeAutoSpeakRgaReply(scope, sourceMessageKey, body, button) {
