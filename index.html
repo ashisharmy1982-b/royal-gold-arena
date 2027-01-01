@@ -9808,9 +9808,17 @@
         const heading = waitingVideo.querySelector("strong");
         const detail = waitingVideo.querySelector("small");
         const cameraStatusText = document.getElementById("dm-call-camera-status-text");
-        const statusLabel = hasRemoteVideo ? "Camera: ON" : (remoteCameraOff ? "Camera: OFF" : ((remoteVideoPending || call.state === "connecting") ? "Camera: CONNECTING" : "Camera: NO VIDEO"));
-        if (heading) heading.textContent = remoteCameraOff ? "Camera is off" : ((remoteVideoPending || call.state === "connecting") ? "Connecting video…" : (call.remoteStream ? "Video unavailable" : "Waiting for video"));
-        if (detail) detail.textContent = remoteCameraOff ? "The other person has turned their camera off." : "Video appears when the other person shares their camera.";
+        const statusLabel = hasRemoteVideo ? "Other camera: ON" : (remoteCameraOff ? "Other camera: OFF" : ((remoteVideoPending || call.state === "connecting") ? "Other camera: CONNECTING" : "Other camera: NO VIDEO"));
+        if (heading) {
+          heading.textContent = showLocalPreview && !hasRemoteVideo
+            ? "Your camera is on"
+            : (remoteCameraOff ? "Camera is off" : ((remoteVideoPending || call.state === "connecting") ? "Connecting video…" : (call.remoteStream ? "Video unavailable" : "Waiting for video")));
+        }
+        if (detail) {
+          detail.textContent = showLocalPreview && !hasRemoteVideo
+            ? "Your live preview is shown here while waiting for the other person."
+            : (remoteCameraOff ? "The other person has turned their camera off." : "Video appears when the other person shares their camera.");
+        }
         if (cameraStatusText) cameraStatusText.textContent = statusLabel;
         waitingVideo.classList.toggle("camera-off", remoteCameraOff);
       }
