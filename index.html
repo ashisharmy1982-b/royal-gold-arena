@@ -1555,22 +1555,36 @@
       .rga-call-brand-mark { width:46px; height:46px; border-radius:14px; font-size:30px; }
       .rga-call-secure { padding:8px 10px; font-size:9px; }
       .rga-call-minimize-btn { width:42px; height:42px; }
-      .rga-call-main-layout { display:flex; flex-direction:column; flex:1 1 auto; min-height:0; }
-      .rga-call-video-column { flex:1 1 auto; min-height:0; }
-      .rga-call-video-stage { flex:1 1 auto; width:100%; height:clamp(190px,37vh,340px); min-height:190px; max-height:none; }
-      .rga-call-status-sidebar { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; padding:9px 8px; border-left:0; border-top:1px solid rgba(234,195,92,.35); }
-      .rga-call-status-block { display:contents; }
-      .rga-call-side-heading { grid-column:1/-1; font-size:11px; gap:6px; }
+      /* Keep the reference design's side status rail visible on phones too. */
+      .rga-call-main-layout {
+        display:grid; grid-template-columns:minmax(0,1fr) minmax(116px,32%);
+        flex:1 1 auto; min-height:0;
+      }
+      .rga-call-video-column { flex:1 1 auto; min-width:0; min-height:0; }
+      .rga-call-video-stage {
+        flex:1 1 auto; width:100%; height:clamp(210px,42vh,390px);
+        min-width:0; min-height:190px; max-height:none;
+      }
+      .rga-call-status-sidebar {
+        display:flex; flex-direction:column; justify-content:space-between; gap:10px;
+        min-width:0; padding:12px 8px; border-left:1px solid rgba(234,195,92,.35);
+        border-top:0;
+      }
+      .rga-call-status-block { display:flex; flex-direction:column; gap:10px; }
+      .rga-call-side-heading { font-size:clamp(10px,2.2vw,13px); gap:5px; line-height:1.2; }
       .rga-call-side-heading span { font-size:15px; }
-      .rga-call-side-camera-pill { padding:6px 9px; font-size:10px; gap:7px; }
+      .rga-call-side-camera-pill { align-self:flex-start; padding:7px 8px; font-size:9px; gap:6px; }
       .rga-call-side-camera-pill span { width:7px; height:7px; }
-      .rga-call-side-divider { display:none; }
-      .rga-call-side-stat { gap:5px; font-size:10px; }
-      .rga-call-side-stat-icon { width:17px; flex-basis:17px; font-size:15px; }
-      .rga-call-peer-card { grid-column:1/-1; flex-direction:row; justify-content:flex-start; padding:6px 8px; gap:8px; border-radius:13px; }
-      .rga-call-peer-card-avatar { width:36px; height:36px; flex:0 0 36px; font-size:16px; }
-      .rga-call-peer-card b { font-size:11px; }
-      .rga-call-peer-card small { margin-left:auto; font-size:9px; }
+      .rga-call-side-divider { display:block; }
+      .rga-call-side-stat { align-items:flex-start; gap:5px; font-size:clamp(9px,1.9vw,11px); line-height:1.35; }
+      .rga-call-side-stat-icon { width:16px; flex-basis:16px; font-size:14px; }
+      .rga-call-peer-card {
+        display:flex; flex-direction:column; align-items:center; justify-content:center;
+        padding:8px 4px; gap:5px; border-radius:13px; text-align:center;
+      }
+      .rga-call-peer-card-avatar { width:clamp(42px,10vw,62px); height:clamp(42px,10vw,62px); flex:0 0 auto; font-size:18px; }
+      .rga-call-peer-card b { width:100%; font-size:clamp(9px,1.8vw,11px); white-space:normal; overflow-wrap:anywhere; }
+      .rga-call-peer-card small { margin-left:0; font-size:9px; }
       .rga-call-session-copy { padding:7px 4px 1px; }
       .rga-call-type { font-size:10px; }
       .rga-call-status { margin-top:3px; font-size:11px; }
@@ -12473,10 +12487,24 @@
   // Register the installable PWA shell. The worker caches only app files and public libraries,
   // never private chat, authentication, or Supabase responses.
   if ("serviceWorker" in navigator && location.protocol === "https:") {
+    // Reload once when a newer worker takes control, but never interrupt an active call.
+    let rgaHadController = !!navigator.serviceWorker.controller;
+    let rgaReloadingForWorkerUpdate = false;
+    navigator.serviceWorker.addEventListener("controllerchange", function () {
+      if (!rgaHadController) { rgaHadController = true; return; }
+      if (rgaReloadingForWorkerUpdate) return;
+      const callOverlay = document.getElementById("dm-call-overlay");
+      const activeCallVisible = callOverlay && !callOverlay.classList.contains("hidden");
+      if (activeCallVisible) {
+        window.__rgaPendingWorkerRefresh = true;
+        return;
+      }
+      rgaReloadingForWorkerUpdate = true;
+      window.location.reload();
+    });
     window.addEventListener("load", function () {
       navigator.serviceWorker.register("./sw.js", { scope: "./", updateViaCache: "none" })
         .then(function (registration) {
-          // Check for a newer app shell each time the app opens.
           return registration.update().catch(function (error) {
             console.warn("PWA update check failed:", error);
           });
