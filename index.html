@@ -9714,8 +9714,10 @@
       const cameraButton = document.getElementById("dm-call-camera-btn");
       const switchButton = document.getElementById("dm-call-switch-camera-btn");
       const screenButton = document.getElementById("dm-call-screen-btn");
-      const hasMic = !!call.localStream?.getAudioTracks().length;
-      const hasCamera = !!call.localStream?.getVideoTracks().length;
+      const hasMic = !!call.localStream?.getAudioTracks().some(track => track.readyState === "live");
+      const liveCameraTrack = call.localStream?.getVideoTracks().find(track => track.readyState === "live") || null;
+      const hasCamera = !!liveCameraTrack;
+      const canRequestCamera = !!navigator.mediaDevices?.getUserMedia;
       const videoCall = call.type === "video" && call.state !== "incoming";
       if (micButton) {
         micButton.disabled = !hasMic;
@@ -9730,10 +9732,11 @@
       }
       if (cameraButton) {
         cameraButton.classList.toggle("hidden", !videoCall);
-        cameraButton.disabled = !hasCamera || !!call.screenSharing;
+        cameraButton.disabled = !!call.cameraPending || (!hasCamera && !canRequestCamera) || !!call.screenSharing;
         cameraButton.classList.toggle("active", !call.cameraOn && hasCamera);
-        cameraButton.querySelector("span").textContent = call.cameraOn ? "📹" : "🚫";
-        cameraButton.querySelector("small").textContent = !hasCamera ? "No camera" : (call.cameraOn ? "Camera" : "Cam off");
+        cameraButton.querySelector("span").textContent = call.cameraPending ? "…" : (call.cameraOn ? "📹" : (hasCamera ? "🚫" : "＋"));
+        cameraButton.querySelector("small").textContent = call.cameraPending ? "Starting…" : (!hasCamera ? (canRequestCamera ? "Enable camera" : "No camera") : (call.cameraOn ? "Camera" : "Cam off"));
+        cameraButton.title = call.cameraError ? describePrivateCameraError(call.cameraError) : (hasCamera ? "Turn your camera on or off" : "Try to enable your camera");
       }
       if (switchButton) {
         switchButton.classList.toggle("hidden", !videoCall);
@@ -9753,28 +9756,39 @@
         screenButton.title = !canCaptureScreen ? "Screen sharing is not supported by this browser/app" : (connectionReady ? "Share your screen" : "Available after the video call connects");
       }
       const localVideo = document.getElementById("dm-call-local-video");
+      const localCameraTrack = call.localStream?.getVideoTracks?.().find(track => track.readyState === "live") || null;
+      const localCameraActive = !!localCameraTrack && !!call.cameraOn && localCameraTrack.enabled !== false;
+      const showLocalPreview = !!call.screenSharing || localCameraActive;
       if (localVideo) {
-        const showLocalPreview = !!call.cameraOn || !!call.screenSharing;
+        localVideo.muted = true;
+        localVideo.autoplay = true;
+        localVideo.playsInline = true;
+        localVideo.setAttribute("playsinline", "");
         localVideo.classList.toggle("hidden", !showLocalPreview);
-        if (showLocalPreview && localVideo.srcObject !== (call.screenSharing ? call.screenStream : call.localStream)) {
-          localVideo.srcObject = call.screenSharing ? call.screenStream : call.localStream;
+        const localPreviewStream = call.screenSharing ? call.screenStream : call.localStream;
+        if (showLocalPreview && localPreviewStream && localVideo.srcObject !== localPreviewStream) {
+          localVideo.srcObject = localPreviewStream;
         }
-        if (showLocalPreview && localVideo.paused) localVideo.play().catch(() => {});
+        if (showLocalPreview && localVideo.paused) {
+          localVideo.play().catch(error => console.info("Local call preview is waiting for playback:", error?.message || error));
+        }
       }
       const waitingVideo = document.getElementById("dm-call-video-waiting");
-      const hasRemoteVideo = !!call.remoteStream?.getVideoTracks().some(track => track.readyState === "live" && track.enabled !== false);
+      const remoteVideoTrack = call.remoteStream?.getVideoTracks?.()[0] || null;
+      const remoteTrackLive = !!remoteVideoTrack && remoteVideoTrack.readyState === "live";
+      const hasRemoteVideo = remoteTrackLive && remoteVideoTrack.enabled !== false && remoteVideoTrack.muted === false;
+      const remoteCameraOff = remoteTrackLive && remoteVideoTrack.enabled === false;
+      const remoteVideoPending = remoteTrackLive && remoteVideoTrack.muted === true;
       if (waitingVideo) {
         waitingVideo.classList.toggle("hidden", hasRemoteVideo);
         const heading = waitingVideo.querySelector("strong");
         const detail = waitingVideo.querySelector("small");
         const cameraStatusText = document.getElementById("dm-call-camera-status-text");
-        const remoteVideoTrack = call.remoteStream?.getVideoTracks?.()[0] || null;
-        const cameraOff = !!remoteVideoTrack && (remoteVideoTrack.enabled === false || remoteVideoTrack.muted || remoteVideoTrack.readyState !== "live");
-        const statusLabel = hasRemoteVideo ? "Camera: ON" : (cameraOff ? "Camera: OFF" : (call.state === "connecting" ? "Camera: CONNECTING" : "Camera: NO VIDEO"));
-        if (heading) heading.textContent = call.state === "connecting" ? "Connecting video…" : (cameraOff ? "Camera is off" : (call.remoteStream ? "Video unavailable" : "Waiting for video"));
-        if (detail) detail.textContent = cameraOff ? "The other person has turned their camera off." : "Video appears when the other person shares their camera.";
+        const statusLabel = hasRemoteVideo ? "Camera: ON" : (remoteCameraOff ? "Camera: OFF" : ((remoteVideoPending || call.state === "connecting") ? "Camera: CONNECTING" : "Camera: NO VIDEO"));
+        if (heading) heading.textContent = remoteCameraOff ? "Camera is off" : ((remoteVideoPending || call.state === "connecting") ? "Connecting video…" : (call.remoteStream ? "Video unavailable" : "Waiting for video"));
+        if (detail) detail.textContent = remoteCameraOff ? "The other person has turned their camera off." : "Video appears when the other person shares their camera.";
         if (cameraStatusText) cameraStatusText.textContent = statusLabel;
-        waitingVideo.classList.toggle("camera-off", cameraOff);
+        waitingVideo.classList.toggle("camera-off", remoteCameraOff);
       }
       const minimizeBtn = document.getElementById("dm-call-minimize-btn");
       if (minimizeBtn) minimizeBtn.classList.toggle("hidden", call.state === "incoming");
@@ -9835,34 +9849,98 @@
       });
     }
 
-    async function preparePrivateCallMedia(call) {
-      // Receive-only calls must work even when this device has no mic/camera,
-      // or when the user denies those permissions.
-      const stream = new MediaStream();
-      const audioConstraints = { ...AUDIO_CONSTRAINTS, autoGainControl: false };
-      if (navigator.mediaDevices?.getUserMedia) {
+    function describePrivateCameraError(error) {
+      const name = error?.name || "";
+      if (name === "NotAllowedError" || name === "PermissionDeniedError" || name === "SecurityError") {
+        return "Camera permission blocked. Browser site settings mein Camera ko Allow karo.";
+      }
+      if (name === "NotFoundError" || name === "DevicesNotFoundError") {
+        return "Is device par camera nahi mila.";
+      }
+      if (name === "NotReadableError" || name === "TrackStartError") {
+        return "Camera kisi doosre app mein busy hai. Use band karke dobara try karo.";
+      }
+      if (name === "OverconstrainedError") return "Camera quality setting supported nahi hai.";
+      return error?.message || "Camera start nahi ho paya.";
+    }
+
+    async function capturePrivateCallCamera() {
+      if (!navigator.mediaDevices?.getUserMedia) {
+        throw new Error("Is browser mein camera access available nahi hai. HTTPS par app open karo.");
+      }
+      const videoOptions = [
+        { facingMode: { ideal: "user" }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30, max: 30 } },
+        { facingMode: { ideal: "user" }, frameRate: { ideal: 24 } },
+        true
+      ];
+      let lastError = null;
+      for (const video of videoOptions) {
+        let candidate = null;
         try {
-          const audioStream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints, video: false });
-          audioStream.getAudioTracks().forEach(track => stream.addTrack(track));
+          candidate = await navigator.mediaDevices.getUserMedia({ audio: false, video });
+          const track = candidate.getVideoTracks()[0] || null;
+          if (track) return { stream: candidate, track };
+          candidate.getTracks().forEach(item => item.stop());
         } catch (error) {
-          console.info("Private call microphone unavailable; continuing receive-only:", error?.message || error);
-        }
-        if (call.type === "video") {
-          try {
-            const videoStream = await navigator.mediaDevices.getUserMedia({
-              audio: false,
-              video: { facingMode: "user", width: { ideal: 1280, max: 1920 }, height: { ideal: 720, max: 1080 }, frameRate: { ideal: 30, max: 30 } }
-            });
-            videoStream.getVideoTracks().forEach(track => stream.addTrack(track));
-          } catch (error) {
-            console.info("Private call camera unavailable; continuing without local video:", error?.message || error);
-          }
+          lastError = error;
+          console.info("Private call camera attempt failed; trying a simpler camera mode:", error?.name || error);
         }
       }
+      throw lastError || new Error("Device camera could not be opened.");
+    }
+
+    async function preparePrivateCallMedia(call) {
+      // Try a combined request first for mobile browsers, then fall back to
+      // separate camera and microphone requests so either one can still work.
+      const stream = new MediaStream();
+      const audioConstraints = { ...AUDIO_CONSTRAINTS, autoGainControl: false };
+      let cameraError = null;
+      if (navigator.mediaDevices?.getUserMedia) {
+        let combinedCapture = false;
+        if (call.type === "video") {
+          try {
+            const combined = await navigator.mediaDevices.getUserMedia({
+              audio: audioConstraints,
+              video: { facingMode: { ideal: "user" }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30, max: 30 } }
+            });
+            combined.getTracks().forEach(track => stream.addTrack(track));
+            combinedCapture = true;
+          } catch (error) {
+            cameraError = error;
+            console.info("Combined private call media request failed; retrying devices separately:", error?.name || error);
+          }
+        }
+        if (call.type === "video" && !stream.getVideoTracks().length) {
+          try {
+            const cameraCapture = await capturePrivateCallCamera();
+            stream.addTrack(cameraCapture.track);
+            cameraError = null;
+          } catch (error) {
+            cameraError = error;
+            console.info("Private call camera unavailable; continuing without local video:", error?.name || error);
+          }
+        }
+        if (!stream.getAudioTracks().length) {
+          try {
+            const audioStream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints, video: false });
+            audioStream.getAudioTracks().forEach(track => stream.addTrack(track));
+          } catch (error) {
+            console.info("Private call microphone unavailable; continuing receive-only:", error?.message || error);
+          }
+        }
+        if (call.type === "video" && !stream.getVideoTracks().length && !cameraError) {
+          cameraError = new Error("Device camera could not be opened.");
+        }
+        if (combinedCapture && stream.getVideoTracks().length) cameraError = null;
+      } else if (call.type === "video") {
+        cameraError = new Error("Is browser mein camera access available nahi hai. HTTPS par app open karo.");
+      }
       call.localStream = stream;
-      call.micOn = stream.getAudioTracks().length > 0;
-      call.cameraOn = call.type === "video" && stream.getVideoTracks().length > 0;
-      const initialVideoTrack = stream.getVideoTracks()[0];
+      call.cameraError = cameraError;
+      call.cameraPending = false;
+      call.micOn = stream.getAudioTracks().some(track => track.readyState === "live");
+      const initialVideoTrack = stream.getVideoTracks().find(track => track.readyState === "live") || null;
+      call.cameraOn = call.type === "video" && !!initialVideoTrack && initialVideoTrack.enabled !== false;
       call.cameraFacing = initialVideoTrack?.getSettings?.().facingMode || "user";
       call.listenOnly = !call.micOn && !call.cameraOn;
       const localVideo = document.getElementById("dm-call-local-video");
@@ -9876,15 +9954,79 @@
         if (call.cameraOn) {
           const startLocalPreview = () => localVideo.play().catch(error => console.info("Local camera preview play pending:", error?.message || error));
           localVideo.onloadedmetadata = startLocalPreview;
+          localVideo.oncanplay = startLocalPreview;
           startLocalPreview();
         }
       }
       call.speakerOn = call.speakerOn === true;
       if (call.listenOnly) updatePrivateCallStatus("Listen-only mode");
       else if (!call.micOn && call.type === "video") updatePrivateCallStatus("Mic unavailable");
-      else if (!call.cameraOn && call.type === "video") updatePrivateCallStatus("Camera unavailable");
+      else if (!call.cameraOn && call.type === "video") updatePrivateCallStatus("Camera permission needed • Tap Enable camera");
       setPrivateCallStage();
       return stream;
+    }
+
+    async function startPrivateCallCamera(call = privateCall) {
+      if (!call || call.type !== "video" || call.cameraPending) return false;
+      call.cameraPending = true;
+      call.cameraError = null;
+      setPrivateCallStage();
+      let capture = null;
+      try {
+        capture = await capturePrivateCallCamera();
+        const newTrack = capture.track;
+        const stream = call.localStream || new MediaStream();
+        const oldVideoTracks = stream.getVideoTracks();
+        let sender = call.pc ? getPrivateCallVideoSender(call) : null;
+        if (call.pc && !sender) sender = call.pc.addTransceiver("video", { direction: "sendrecv" }).sender;
+        if (sender) await sender.replaceTrack(newTrack);
+        oldVideoTracks.forEach(track => {
+          stream.removeTrack(track);
+          if (track !== newTrack) track.stop();
+        });
+        stream.addTrack(newTrack);
+        call.localStream = stream;
+        call.cameraOn = true;
+        call.cameraError = null;
+        call.cameraFacing = newTrack.getSettings?.().facingMode || "user";
+        call.listenOnly = !call.micOn;
+        if (sender) void applyHighQualityVideoSender(sender);
+        newTrack.addEventListener("ended", () => {
+          if (privateCall !== call) return;
+          call.cameraOn = false;
+          call.cameraError = new Error("Camera stopped.");
+          setPrivateCallStage();
+        }, { once: true });
+        const preview = document.getElementById("dm-call-local-video");
+        if (preview) {
+          preview.muted = true;
+          preview.autoplay = true;
+          preview.playsInline = true;
+          preview.setAttribute("playsinline", "");
+          preview.srcObject = stream;
+          preview.classList.remove("hidden");
+          preview.onloadedmetadata = () => preview.play().catch(() => {});
+          preview.oncanplay = () => preview.play().catch(() => {});
+          preview.play().catch(() => {});
+        }
+        setPrivateCallStage();
+        showToast("Camera started • Your preview is on.");
+        return true;
+      } catch (error) {
+        call.cameraError = error;
+        console.warn("Private call camera retry failed:", error);
+        setPrivateCallStage();
+        showToast(describePrivateCameraError(error));
+        return false;
+      } finally {
+        call.cameraPending = false;
+        if (privateCall === call) setPrivateCallStage();
+        if (capture?.stream) {
+          capture.stream.getTracks().forEach(track => {
+            if (track !== capture.track) track.stop();
+          });
+        }
+      }
     }
 
     async function startPrivateCall(type) {
@@ -10070,6 +10212,20 @@
           const remoteVideo = document.getElementById("dm-call-remote-video");
           remoteVideo.srcObject = stream;
           remoteVideo.muted = true;
+          remoteVideo.autoplay = true;
+          remoteVideo.playsInline = true;
+          remoteVideo.setAttribute("playsinline", "");
+          const remoteVideoTrack = event.track?.kind === "video" ? event.track : null;
+          const refreshRemoteVideo = () => {
+            if (privateCall !== call) return;
+            if (remoteVideoTrack && !remoteVideoTrack.muted) remoteVideo.play().catch(() => {});
+            setPrivateCallStage();
+          };
+          if (remoteVideoTrack) {
+            remoteVideoTrack.addEventListener("unmute", refreshRemoteVideo);
+            remoteVideoTrack.addEventListener("mute", refreshRemoteVideo);
+            remoteVideoTrack.addEventListener("ended", refreshRemoteVideo);
+          }
           remoteVideo.play().catch(() => {});
           setPrivateCallStage();
         }
@@ -10187,11 +10343,24 @@
       setPrivateCallStage();
     }
 
-    function togglePrivateCallCamera() {
+    async function togglePrivateCallCamera() {
       const call = privateCall;
-      if (!call?.localStream || call.type !== "video" || !call.localStream.getVideoTracks().length) return;
+      if (!call || call.type !== "video" || call.screenSharing) return;
+      const tracks = call.localStream?.getVideoTracks?.().filter(track => track.readyState === "live") || [];
+      if (!tracks.length) {
+        await startPrivateCallCamera(call);
+        return;
+      }
       call.cameraOn = !call.cameraOn;
-      call.localStream.getVideoTracks().forEach(track => { track.enabled = call.cameraOn; });
+      tracks.forEach(track => { track.enabled = call.cameraOn; });
+      if (call.cameraOn) {
+        const preview = document.getElementById("dm-call-local-video");
+        if (preview) {
+          preview.srcObject = call.localStream;
+          preview.classList.remove("hidden");
+          preview.play().catch(() => {});
+        }
+      }
       setPrivateCallStage();
     }
 
