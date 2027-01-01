@@ -8368,7 +8368,7 @@
     let rgaActiveSpeechButton = null;
 
     function isRgaVoiceSpeakRequest(text) {
-      return /\\bvoice\\s*(?:mein|me)\\b|\\b(?:awaaz|awaz)\\s*(?:mein|me)\\b|आवाज़?\\s*(?:में|मे)|\\b(?:bol(?:ke|kar)\\s*sunao|suna\\s*do|read\\s*aloud)\\b/i.test(String(text || ""));
+      return /\bvoice\s*(?:mein|me)\b|\b(?:awaaz|awaz)\s*(?:mein|me)\b|आवाज़?\s*(?:में|मे)|\b(?:bol(?:ke|kar)\s*sunao|suna\s*do|read\s*aloud)\b/i.test(String(text || ""));
     }
 
     function getRgaHindiFemaleVoice() {
