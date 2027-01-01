@@ -10577,6 +10577,8 @@
       }
     }
 
+    let rgaPersonalAutoSpeakRequested = false;
+
     function renderPersonalAIMessages(rows) {
       const container = document.getElementById("personal-ai-messages");
       if (!container) return;
@@ -10588,8 +10590,8 @@
       for (const row of rows) {
         const isUser = row.role === "user";
         const bodyText = String(row.body || "");
-        const photoMatch = bodyText.match(/\n?\[Photo attached: ([^\]]+)\]/i);
-        const visibleText = bodyText.replace(/\n?\[Photo attached: [^\]]+\]/i, "").trim();
+        const photoMatch = bodyText.match(/\\n?\\[Photo attached: ([^\\]]+)\\]/i);
+        const visibleText = bodyText.replace(/\\n?\\[Photo attached: [^\\]]+\\]/i, "").trim();
         const wrap = document.createElement("div");
         wrap.className = "rga-ai-message-row" + (isUser ? " user" : "");
         const avatar = document.createElement("div");
@@ -10613,14 +10615,33 @@
         }
         const meta = document.createElement("div");
         meta.className = "rga-ai-message-meta";
-        meta.textContent = formatPersonalAITime(row.created_at);
+        const time = document.createElement("span");
+        time.textContent = formatPersonalAITime(row.created_at);
+        meta.appendChild(time);
+
+        if (!isUser && visibleText) {
+          const voiceButton = document.createElement("button");
+          voiceButton.type = "button";
+          voiceButton.className = "ml-3 inline-flex items-center gap-1 rounded-lg border border-amber-300/25 px-2 py-1 text-[10px] font-bold text-amber-200 hover:bg-amber-300/10";
+          voiceButton.textContent = "▶ सुनें";
+          voiceButton.title = "Sakhi ka jawab female Hindi voice mein sunen (browser voice)";
+          voiceButton.setAttribute("aria-label", "Sakhi ka jawab awaaz mein sunein");
+          voiceButton.addEventListener("click", () => speakRgaText(visibleText, voiceButton));
+          meta.appendChild(voiceButton);
+
+          if (rgaPersonalAutoSpeakRequested) {
+            rgaPersonalAutoSpeakRequested = false;
+            window.setTimeout(() => {
+              if (voiceButton.isConnected) speakRgaText(visibleText, voiceButton);
+            }, 220);
+          }
+        }
         content.append(label, bubble, meta);
         wrap.append(avatar, content);
         container.appendChild(wrap);
       }
       container.scrollTop = container.scrollHeight;
     }
-
     function togglePersonalAISidebar(forceOpen) {
       const sidebar = document.getElementById("personal-ai-sidebar");
       const backdrop = document.getElementById("personal-ai-sidebar-backdrop");
@@ -10954,6 +10975,8 @@
       const sendButton = document.getElementById("personal-ai-send");
       const typedText = String(input?.value || "").trim();
       const selectedImage = personalAIImageAttachment;
+      const wantsVoiceReply = isRgaVoiceSpeakRequest(typedText);
+      rgaPersonalAutoSpeakRequested = wantsVoiceReply;
       if ((!typedText && !selectedImage) || personalAISending) return;
       if (!ensureOnlineAllowed()) return;
       if (!personalAIAdultAccessConfirmed || !personalAIAdultAccessChecked) { showPersonalAIAdultGate(); return; }
@@ -11015,6 +11038,7 @@
         if (data?.error) throw new Error(data.error);
         await loadPersonalAIHistory();
       } catch (error) {
+        rgaPersonalAutoSpeakRequested = false;
         console.error("Personal Rathod AI request failed:", error);
         typing.remove();
         const failed = document.createElement("div");
