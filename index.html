@@ -5082,7 +5082,7 @@
         if (vcLocalStream) vcLocalStream.getTracks().forEach((t) => t.stop());
         vcLocalStream = null;
         const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: vcFacingMode, width: { ideal: 640 }, height: { ideal: 480 } },
+          video: { facingMode: vcFacingMode, width: { ideal: 1280, max: 1920 }, height: { ideal: 720, max: 1080 }, frameRate: { ideal: 30, max: 30 } },
           audio: AUDIO_CONSTRAINTS
         });
         if (!stream.getVideoTracks().length || !stream.getAudioTracks().length) {
@@ -5506,7 +5506,7 @@
       vcFacingMode = vcFacingMode === "user" ? "environment" : "user";
       try {
         const newStream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: vcFacingMode, width: { ideal: 640 }, height: { ideal: 480 } },
+          video: { facingMode: vcFacingMode, width: { ideal: 1280, max: 1920 }, height: { ideal: 720, max: 1080 }, frameRate: { ideal: 30, max: 30 } },
           audio: false
         });
         const newTrack = newStream.getVideoTracks()[0];
@@ -9830,7 +9830,7 @@
           try {
             const videoStream = await navigator.mediaDevices.getUserMedia({
               audio: false,
-              video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } }
+              video: { facingMode: "user", width: { ideal: 1280, max: 1920 }, height: { ideal: 720, max: 1080 }, frameRate: { ideal: 30, max: 30 } }
             });
             videoStream.getVideoTracks().forEach(track => stream.addTrack(track));
           } catch (error) {
@@ -10212,8 +10212,8 @@
         let nextStream = null;
         let lastError = null;
         for (const videoConstraint of [
-          { facingMode: { exact: nextFacing }, width: { ideal: 640 }, height: { ideal: 480 } },
-          { facingMode: { ideal: nextFacing }, width: { ideal: 640 }, height: { ideal: 480 } }
+          { facingMode: { exact: nextFacing }, width: { ideal: 1280, max: 1920 }, height: { ideal: 720, max: 1080 }, frameRate: { ideal: 30, max: 30 } },
+          { facingMode: { ideal: nextFacing }, width: { ideal: 1280, max: 1920 }, height: { ideal: 720, max: 1080 }, frameRate: { ideal: 30, max: 30 } }
         ]) {
           try {
             nextStream = await navigator.mediaDevices.getUserMedia({ audio: false, video: videoConstraint });
@@ -10231,7 +10231,7 @@
           try {
             nextStream = await navigator.mediaDevices.getUserMedia({
               audio: false,
-              video: { facingMode: { ideal: oldFacing }, width: { ideal: 640 }, height: { ideal: 480 } }
+              video: { facingMode: { ideal: oldFacing }, width: { ideal: 1280, max: 1920 }, height: { ideal: 720, max: 1080 }, frameRate: { ideal: 30, max: 30 } }
             });
             newTrack = nextStream.getVideoTracks()[0] || null;
           } catch (restoreError) {
