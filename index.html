@@ -1322,7 +1322,7 @@
     .rga-call-camera-status-dot { width:8px; height:8px; flex:0 0 8px; border-radius:50%; background:#e5b93e; box-shadow:0 0 9px currentColor; }
     .rga-call-video-waiting.camera-off .rga-call-camera-status { border-color:rgba(248,83,83,.48); color:#ff7777; }
     .rga-call-video-waiting.camera-off .rga-call-camera-status-dot { background:#ff5555; }
-    #dm-call-local-video { position:absolute; right:12px; bottom:12px; width:88px; height:118px; object-fit:cover; border:1px solid rgba(255,224,139,.68); border-radius:15px; background:#101114; box-shadow:0 5px 20px rgba(0,0,0,.5); }
+    #dm-call-local-video { position:absolute; z-index:8; right:12px; top:12px; bottom:auto; width:clamp(92px,24vw,132px); height:clamp(124px,30vw,176px); object-fit:cover; object-position:center; transform:scaleX(-1); border:2px solid rgba(255,224,139,.88); border-radius:18px; background:#101114; box-shadow:0 8px 28px rgba(0,0,0,.62),0 0 18px rgba(212,175,55,.2); }\n    #dm-call-local-video.hidden { display:none !important; }\n    @media (max-width:640px) { #dm-call-local-video { right:9px; top:9px; width:100px; height:136px; border-radius:15px; } }
     .rga-call-video-name { position:absolute; left:12px; bottom:13px; max-width:65%; padding:7px 11px; border:1px solid rgba(255,255,255,.12); border-radius:99px; color:#fff; background:rgba(0,0,0,.55); backdrop-filter:blur(12px); font-size:10px; font-weight:700; }
     #dm-call-incoming-actions:not(.hidden) { display:grid; grid-template-columns:1fr 1fr; align-items:center; gap:clamp(18px,8vw,46px); padding:15px 8px 22px; }
     .rga-call-answer-choice { display:flex; min-width:0; flex-direction:column; align-items:center; justify-content:center; gap:7px; border:0; background:transparent; color:#e8eee9; touch-action:manipulation; }
@@ -9753,7 +9753,14 @@
         screenButton.title = !canCaptureScreen ? "Screen sharing is not supported by this browser/app" : (connectionReady ? "Share your screen" : "Available after the video call connects");
       }
       const localVideo = document.getElementById("dm-call-local-video");
-      localVideo?.classList.toggle("hidden", !call.cameraOn && !call.screenSharing);
+      if (localVideo) {
+        const showLocalPreview = !!call.cameraOn || !!call.screenSharing;
+        localVideo.classList.toggle("hidden", !showLocalPreview);
+        if (showLocalPreview && localVideo.srcObject !== (call.screenSharing ? call.screenStream : call.localStream)) {
+          localVideo.srcObject = call.screenSharing ? call.screenStream : call.localStream;
+        }
+        if (showLocalPreview && localVideo.paused) localVideo.play().catch(() => {});
+      }
       const waitingVideo = document.getElementById("dm-call-video-waiting");
       const hasRemoteVideo = !!call.remoteStream?.getVideoTracks().some(track => track.readyState === "live" && track.enabled !== false);
       if (waitingVideo) {
@@ -9860,8 +9867,17 @@
       call.listenOnly = !call.micOn && !call.cameraOn;
       const localVideo = document.getElementById("dm-call-local-video");
       if (call.type === "video" && localVideo) {
+        localVideo.muted = true;
+        localVideo.autoplay = true;
+        localVideo.playsInline = true;
+        localVideo.setAttribute("playsinline", "");
         localVideo.srcObject = stream;
-        if (call.cameraOn) localVideo.play().catch(() => {});
+        localVideo.classList.toggle("hidden", !call.cameraOn);
+        if (call.cameraOn) {
+          const startLocalPreview = () => localVideo.play().catch(error => console.info("Local camera preview play pending:", error?.message || error));
+          localVideo.onloadedmetadata = startLocalPreview;
+          startLocalPreview();
+        }
       }
       call.speakerOn = call.speakerOn === true;
       if (call.listenOnly) updatePrivateCallStatus("Listen-only mode");
